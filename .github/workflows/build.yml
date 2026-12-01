@@ -48,12 +48,12 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.11
-          name: WAOSVersion 0.3.11
+          tag_name: v0.3.12
+          name: WAOSVersion 0.3.12
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
           body: |
-            Read configuration from an app-local settings copy. Open WAOSVersion Settings once after upgrade to migrate existing switch selections, then fully close and reopen WhatsApp.
-            Settings sync verifies the complete dictionary and reports failures. Missing settings remain fail closed; no changes to hook implementations or the physical master switch.
-            Automatic logging uses the same app-local settings. Device validation is still required.
+            Use the same app Documents directory for configuration and diagnostics, rather than NSHomeDirectory. Copy the bundled OS profile with the settings and report the actual startup/current read results.
+            Existing switch selections are preserved. Open WAOSVersion in Settings after installation and fully close and reopen WhatsApp. Missing settings still fail closed.
+            Hook implementations and physical master switch are unchanged. Device validation is still required.

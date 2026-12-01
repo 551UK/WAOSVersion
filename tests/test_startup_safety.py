@@ -14,8 +14,14 @@ assert 'CFPreferencesCopyAppValue' not in source
 prefs=(root/'prefs/WAPreferences.m').read_text()
 assert 'WAReadSettings()' in prefs
 assert 'WAReadSettings()' not in source
-assert 'WAReadProcessSettings()' in constructor
-assert 'WAContainerSettingsPath(NSHomeDirectory())' in (root/'WASettings.h').read_text()
+assert 'WAReadSettingsAtPath(startupSettingsPath,&readError)' in constructor
+header=(root/'WASettings.h').read_text()
+assert 'WASettingsPathForDocuments(WAProcessDocumentsDirectory())' in header
+assert 'WASettingsPathForDocuments(WADocumentsDirectoryForContainer(home))' in prefs
+assert 'WAProcessDocumentsDirectory() stringByAppendingPathComponent:@"WAOSVersion/diagnostics.log"' in constructor
+assert 'NSHomeDirectory()' not in header
+assert 'payload[@"WAOSVersionProfile"]=profile' in prefs
+assert 'settings[@"WAOSVersionProfile"]' in constructor
 assert 'syncSettings(WAReadSettings())' in prefs
 assert 'syncSettings(saved)' in prefs
 assert '[saved isEqualToDictionary:settings]' in prefs

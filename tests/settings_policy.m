@@ -3,9 +3,21 @@
 #include <assert.h>
 int main(void) {
     @autoreleasepool {
-        assert([WAContainerSettingsPath(@"/tmp/example") isEqualToString:@"/tmp/example/Library/Preferences/uk.local.waosversion.settings.plist"]);
-        assert(!WAContainerSettingsPath(nil));
-        assert(!WAContainerSettingsPath(@""));
+        assert([WASettingsPathForDocuments(WADocumentsDirectoryForContainer(@"/tmp/example")) isEqualToString:@"/tmp/example/Documents/WAOSVersion/settings.plist"]);
+        assert(!WASettingsPathForDocuments(nil));
+        assert(!WADocumentsDirectoryForContainer(@""));
+        NSString *tmp=[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+        NSString *path=WASettingsPathForDocuments(WADocumentsDirectoryForContainer(tmp));
+        NSError *error=nil;
+        assert(!WAReadSettingsAtPath(path,&error) && error);
+        assert([NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:NULL]);
+        NSDictionary *sample=@{@"LoggingEnabled":@YES,@"HookDeviceVersion":@NO,@"WAOSVersionProfile":@{@"ProductVersion":@"16.3"}};
+        assert([sample writeToFile:path atomically:YES]);
+        assert([WAReadSettingsAtPath(path,NULL) isEqualToDictionary:sample]);
+        assert([@"not a plist" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL]);
+        error=nil;
+        assert(!WAReadSettingsAtPath(path,&error) && error);
+        [NSFileManager.defaultManager removeItemAtPath:tmp error:NULL];
         NSMutableDictionary *off=[NSMutableDictionary new];
         for (NSString *key in WAHookKeys()) off[key]=@NO;
         for (NSString *key in WAHookKeys()) {

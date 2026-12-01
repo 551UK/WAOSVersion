@@ -31,28 +31,28 @@ static NSString *appContainer(NSString *identifier) {
     return [url isKindOfClass:NSURL.class] && url.isFileURL ? url.path : nil;
 }
 static NSString *logLocation(void) {
-    return [appContainer(@"net.whatsapp.WhatsApp") stringByAppendingPathComponent:@"Documents/WAOSVersion/diagnostics.log"];
+    return [WADocumentsDirectoryForContainer(appContainer(@"net.whatsapp.WhatsApp")) stringByAppendingPathComponent:@"WAOSVersion/diagnostics.log"];
 }
 // Copy only our own settings into each installed application's data container.
 // Verify the entire dictionary, not just the last switch. Preserve explicit OFFs.
 static BOOL syncSettings(NSDictionary *settings) {
     BOOL success=YES;
+    NSDictionary *profile=[NSDictionary dictionaryWithContentsOfFile:WA_PROFILE_PATH];
+    if (!settings || !profile) return NO;
+    NSMutableDictionary *payload=[settings mutableCopy];
+    payload[@"WAOSVersionProfile"]=profile;
     for (NSString *identifier in @[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"]) {
         NSString *home=appContainer(identifier);
         if (!home.length) {
             if ([identifier isEqual:@"net.whatsapp.WhatsApp"]) success=NO;
             continue;
         }
-        NSString *path=WAContainerSettingsPath(home);
+        NSString *path=WASettingsPathForDocuments(WADocumentsDirectoryForContainer(home));
         NSFileManager *fm=NSFileManager.defaultManager;
-        if (!settings) {
-            if ([fm fileExistsAtPath:path] && ![fm removeItemAtPath:path error:nil]) success=NO;
-            continue;
-        }
-        if (![[NSDictionary dictionaryWithContentsOfFile:path] isEqualToDictionary:settings]) {
+        if (![WAReadSettingsAtPath(path,NULL) isEqualToDictionary:payload]) {
             if (![fm createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil] ||
-                ![settings writeToFile:path atomically:YES] ||
-                ![[NSDictionary dictionaryWithContentsOfFile:path] isEqualToDictionary:settings]) {
+                ![payload writeToFile:path atomically:YES] ||
+                ![WAReadSettingsAtPath(path,NULL) isEqualToDictionary:payload]) {
                 // Best effort remove an older copy, so failed sync does not leave old choices active.
                 [fm removeItemAtPath:path error:nil];
                 success=NO;
@@ -178,6 +178,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 - (void)runDiagnostics {
     if (!injectionEnabled()) { [self showMessage:@"Injection is OFF. No tweak or logger will load in a fresh WhatsApp process. Enable it, respring and relaunch WhatsApp first."]; return; }
     if (!WASettingBool(WAReadSettings(),@"LoggingEnabled")) { [self showMessage:@"Turn Logging ON first."]; return; }
+    if (!syncSettings(WAReadSettings())) { [self showMessage:@"Settings sync failed. Check the application container and configuration file."]; return; }
     CFNotificationCenterRef center=CFNotificationCenterGetDarwinNotifyCenter();
     CFNotificationCenterRemoveEveryObserver(center,(__bridge void *)self);
     for (NSString *name in @[@"uk.local.waosversion/logWritten",@"uk.local.waosversion/logFailed",@"uk.local.waosversion/loggingOff"])

@@ -34,6 +34,8 @@ static NSMutableSet *seenHits;
 static NSMutableDictionary *hitCounts;
 static NSMutableArray *installedHooks;
 static NSString *logPath;
+static NSString *startupSettingsPath;
+static NSString *startupSettingsError;
 static BOOL hookEnabled(NSString *key) {
     BOOL active=WAHookEnabled(hookSettings,key);
     if (!active) [installedHooks addObject:[key stringByAppendingString:@"=OFF (not installed)"]];
@@ -424,7 +426,11 @@ static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     // Passive snapshot only. Do not invoke any spoofed getter, parser, file read
     // or stack symbolication just to produce diagnostic output.
-    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.11 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.12 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    writeLine([NSString stringWithFormat:@"SETTINGS startup path=%@ result=%@",startupSettingsPath ?: @"unavailable",startupSettingsError ?: @"readable"]);
+    NSError *currentError=nil;
+    NSDictionary *currentSettings=WAReadSettingsAtPath(WAProcessSettingsPath(),&currentError);
+    writeLine([NSString stringWithFormat:@"SETTINGS current path=%@ result=%@ restartRequired=%@",WAProcessSettingsPath() ?: @"unavailable",currentSettings ? @"readable" : (currentError.localizedDescription ?: @"unreadable"),(currentSettings && ![currentSettings isEqualToDictionary:hookSettings])?@"YES":@"NO"]);
     for (NSString *key in WAHookKeys()) writeLine([NSString stringWithFormat:@"HOOK_CONFIG %@=%@",key,WAHookEnabled(hookSettings,key)?@"ON":@"OFF"]);
     if (!hooksReady) return;
     writeLine([NSString stringWithFormat:@"SESSION pid=%d actual=%@ (%@) target=%@ (%@)",getpid(),realVersion,realBuild,version,build]);
@@ -444,7 +450,10 @@ __attribute__((constructor)) static void initialize(void) {
         if (![bundleID isEqual:@"net.whatsapp.WhatsApp"] && !business) return;
         // Physical loader state is authoritative. Old Enabled preferences are ignored.
         // This guard also protects against a loader that cached the old filename.
-        NSDictionary *settings=WAReadProcessSettings();
+        startupSettingsPath=[WAProcessSettingsPath() copy];
+        NSError *readError=nil;
+        NSDictionary *settings=WAReadSettingsAtPath(startupSettingsPath,&readError);
+        startupSettingsError=settings ? nil : [[NSString stringWithFormat:@"%@ (domain=%@ code=%ld)",readError.localizedDescription ?: @"unreadable",readError.domain ?: @"unknown",(long)readError.code] copy];
         hookSettings=[settings copy];
         BOOL anyHook=NO;
         for (NSString *key in WAHookKeys()) if (WAHookEnabled(settings,key)) anyHook=YES;
@@ -453,8 +462,8 @@ __attribute__((constructor)) static void initialize(void) {
         enabled=YES;
         installedHooks=[NSMutableArray new]; seenHits=[NSMutableSet new]; hitCounts=[NSMutableDictionary new];
         logQueue=dispatch_queue_create("uk.local.waosversion.log",DISPATCH_QUEUE_SERIAL);
-        logPath=[[[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject] stringByAppendingPathComponent:@"WAOSVersion/diagnostics.log"] copy];
-        __atomic_store_n(&loggingEnabled,!business && preference(@"LoggingEnabled",NO),__ATOMIC_RELAXED);
+        logPath=[[WAProcessDocumentsDirectory() stringByAppendingPathComponent:@"WAOSVersion/diagnostics.log"] copy];
+        __atomic_store_n(&loggingEnabled,!business && WASettingBool(settings,@"LoggingEnabled"),__ATOMIC_RELAXED);
         if (!business) {
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/preferencesChanged"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/diagnose"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
@@ -464,7 +473,7 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.11 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.12 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         // Safe all-OFF baseline: no version queries, snapshot creation, private
         // class resolution, hooks or diagnostic probes after this point.
@@ -476,8 +485,14 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
             return;
         }
-        NSDictionary *profile=[NSDictionary dictionaryWithContentsOfFile:@"/var/jb/Library/Application Support/WAOSVersion/Profile.plist"];
-        if (!validVersion(profile[@"ProductVersion"],&targetVersion) || !validBuild(profile[@"ProductBuildVersion"])) { writeLine(@"ERROR invalid or unreadable OS profile; no spoof hooks installed"); return; }
+        id profileValue=settings[@"WAOSVersionProfile"];
+        NSDictionary *profile=[profileValue isKindOfClass:NSDictionary.class] ? profileValue : nil;
+        if (!validVersion(profile[@"ProductVersion"],&targetVersion) || !validBuild(profile[@"ProductBuildVersion"])) {
+            enabled=NO;
+            startupStatus=@"PROFILE UNREADABLE OR INVALID: no hooks installed";
+            runDiagnostics();
+            return;
+        }
         version=[profile[@"ProductVersion"] copy]; build=[profile[@"ProductBuildVersion"] copy];
         descriptionString=[[NSString alloc] initWithFormat:@"Version %@ (Build %@)",version,build];
         originalAppVersion=[[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] copy];

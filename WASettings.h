@@ -6,13 +6,37 @@ static inline NSDictionary *WAReadSettings(void) {
 }
 // WhatsApp reads a verified copy within its own data container, not the
 // external Settings file. Never fall back to implicit defaults on read failure.
-static inline NSString *WAContainerSettingsPath(NSString *home) {
+#define WA_PROFILE_PATH @"/var/jb/Library/Application Support/WAOSVersion/Profile.plist"
+static inline NSString *WADocumentsDirectoryForContainer(NSString *home) {
     if (![home isKindOfClass:NSString.class] || !home.length) return nil;
-    return [home stringByAppendingPathComponent:@"Library/Preferences/uk.local.waosversion.settings.plist"];
+    return [home stringByAppendingPathComponent:@"Documents"];
+}
+static inline NSString *WASettingsPathForDocuments(NSString *documents) {
+    if (![documents isKindOfClass:NSString.class] || !documents.length) return nil;
+    return [documents stringByAppendingPathComponent:@"WAOSVersion/settings.plist"];
+}
+static inline NSString *WAProcessDocumentsDirectory(void) {
+    return [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject];
+}
+static inline NSString *WAProcessSettingsPath(void) {
+    return WASettingsPathForDocuments(WAProcessDocumentsDirectory());
+}
+static inline NSDictionary *WAReadSettingsAtPath(NSString *path, NSError **error) {
+    if (!path.length) {
+        if (error) *error=[NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadNoSuchFileError userInfo:nil];
+        return nil;
+    }
+    NSData *data=[NSData dataWithContentsOfFile:path options:0 error:error];
+    if (!data) return nil;
+    id value=[NSPropertyListSerialization propertyListWithData:data options:NSPropertyListImmutable format:NULL error:error];
+    if (![value isKindOfClass:NSDictionary.class]) {
+        if (error && value) *error=[NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadCorruptFileError userInfo:nil];
+        return nil;
+    }
+    return value;
 }
 static inline NSDictionary *WAReadProcessSettings(void) {
-    NSString *path=WAContainerSettingsPath(NSHomeDirectory());
-    return path ? [NSDictionary dictionaryWithContentsOfFile:path] : nil;
+    return WAReadSettingsAtPath(WAProcessSettingsPath(),NULL);
 }
 static inline BOOL WASettingBool(NSDictionary *settings, NSString *key) {
     id value=settings[key];
