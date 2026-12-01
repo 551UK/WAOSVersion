@@ -62,4 +62,7 @@ assert [x.get('action') for x in sections['MANUAL FIRMWARE']]==['editFirmware','
 assert [x.get('key') for x in sections['DEVICE COMPATIBILITY']]==['DeviceSpecificVersion']
 assert sections['DEVICE COMPATIBILITY'][0]['default'] is False
 assert 'edit.text=@"Edit ›";' in prefs and 'cell.accessoryView=edit;' in prefs
-assert 'return WAManualFirmware(WAReadSettings(),WABundledFirmware());' in prefs
+assert 'NSDictionary *pair=WAManualFirmware(WAReadSettings(),WABundledFirmware());' in prefs
+
+assert 'requireRealMatch' not in s
+assert 'WAVisibleFirmware' not in prefs

@@ -73,9 +73,6 @@ static NSString *WAHardwareModel(void) {
 static NSDictionary *WABundledFirmware(void) {
     return [NSDictionary dictionaryWithContentsOfFile:WA_PROFILE_PATH];
 }
-static NSDictionary *WAVisibleFirmware(void) {
-    return WAManualFirmware(WAReadSettings(),WABundledFirmware());
-}
 static void notify(NSString *name) {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),(__bridge CFStringRef)name,NULL,NULL,YES);
 }
@@ -240,7 +237,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     title.adjustsFontSizeToFitWidth=YES;
     title.minimumScaleFactor=0.65;
     if ([identifier isEqual:@"editFirmware"]) {
-        NSDictionary *pair=WAVisibleFirmware();
+        NSDictionary *pair=WAManualFirmware(WAReadSettings(),WABundledFirmware());
         subtitle=pair ? [NSString stringWithFormat:@"iOS %@ · %@",pair[@"ProductVersion"],pair[@"ProductBuildVersion"]] : @"No valid manual target";
         UILabel *edit=[[UILabel alloc] initWithFrame:CGRectZero];
         edit.text=@"Edit ›";

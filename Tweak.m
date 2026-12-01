@@ -108,7 +108,6 @@ static void preferencesChanged(CFNotificationCenterRef center, void *observer, C
     dispatch_async(dispatch_get_main_queue(), ^{
         BOOL wasOn=__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED);
         BOOL isOn=(requested || explicitOn) ? YES : (explicitOff ? NO : preference(@"LoggingEnabled",NO));
-        if (requested && !isOn) diagnosticStatus(CFSTR("uk.local.waosversion/loggingOff"));
         __atomic_store_n(&loggingEnabled,isOn,__ATOMIC_RELAXED);
         if (isOn && !wasOn) {
             @synchronized(seenHits) { [seenHits removeAllObjects]; [hitCounts removeAllObjects]; }
@@ -387,7 +386,7 @@ static BOOL installFunction(const char *name, void *replacement, void **original
 }
 // Capture each implementation independently. Searching by receiver class recurses
 // when an override calls super, and mutating inherited Methods affects other classes.
-static BOOL installStringGetter(Class cls, SEL selector, NSString *replacement, BOOL requireRealMatch) {
+static BOOL installStringGetter(Class cls, SEL selector, NSString *replacement) {
     Method method=class_getInstanceMethod(cls,selector);
     if (!method || method_getNumberOfArguments(method)!=2) {
         [installedHooks addObject:[NSString stringWithFormat:@"%@.%@=missing/incompatible",NSStringFromClass(cls),NSStringFromSelector(selector)]];
@@ -398,7 +397,7 @@ static BOOL installStringGetter(Class cls, SEL selector, NSString *replacement, 
     IMP original=method_getImplementation(method);
     IMP hook=imp_implementationWithBlock(^id(id receiver) {
         id value=((id(*)(id,SEL))original)(receiver,selector);
-        if (!enabled || (requireRealMatch && ![value isEqual:realVersion])) return value;
+        if (!enabled) return value;
         recordValueHit(NSStringFromSelector(selector),value,replacement);
         return replacement;
     });
@@ -458,7 +457,7 @@ static void installPayloadHooks(void) {
         });
         class_replaceMethod(cls,setter,hook,method_getTypeEncoding(method));
         [installedHooks addObject:[setters[i] stringByAppendingString:@" payload=installed"]];
-        installStringGetter(cls,getter,replacement,NO);
+        installStringGetter(cls,getter,replacement);
     }
 }
 // Optional app-internal OS version reporting. Never load additional frameworks
@@ -489,13 +488,13 @@ static void installTelemetryBuild(void) {
     });
     class_replaceMethod(cls,setter,hook,method_getTypeEncoding(sm));
     [installedHooks addObject:@"WamEventDaily.setOs_build_number:=installed"];
-    installStringGetter(cls,getter,build,NO);
+    installStringGetter(cls,getter,build);
 }
 static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     // Passive snapshot only. Do not invoke any spoofed getter, parser, file read
     // or stack symbolication just to produce diagnostic output.
-    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.24 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.25 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
     writeLine([NSString stringWithFormat:@"SETTINGS startup path=%@ result=%@",startupSettingsPath ?: @"unavailable",startupSettingsError ?: @"readable"]);
     NSError *currentError=nil;
     NSDictionary *currentSettings=WAReadSettingsAtPath(WAProcessSettingsPath(),&currentError);
@@ -543,7 +542,7 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.24 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.25 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         // Safe all-OFF baseline: no version queries, snapshot creation, private
         // class resolution, hooks or diagnostic probes after this point.
@@ -595,8 +594,8 @@ __attribute__((constructor)) static void initialize(void) {
         diagnosticProbe=YES;
         prepareSystemVersionSnapshot();
         diagnosticProbe=NO;
-        if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),version,NO);
-        if (hookEnabled(@"HookProcessVersionString")) installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),descriptionString,NO);
+        if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),version);
+        if (hookEnabled(@"HookProcessVersionString")) installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),descriptionString);
         if (hookEnabled(@"HookProcessVersion")) {
         Method m=class_getInstanceMethod(NSProcessInfo.class,@selector(operatingSystemVersion));
         IMP original=method_getImplementation(m);
@@ -616,7 +615,6 @@ __attribute__((constructor)) static void initialize(void) {
         }
         // Never enumerate the runtime class list: this realizes unrelated Swift
         // classes while dyld is still running initializers (launch crash on 16.3).
-        [installedHooks addObject:@"private getter discovery=removed (unsafe global class realization)"];
         installPayloadHooks();
         installFoundationParser();
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
