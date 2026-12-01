@@ -27,5 +27,11 @@ print('Nineteen hook switches and install gates: PASS')
 # Presentation-only grouping must retain all individual controls.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
 assert ordered[:5]==["HookDeviceVersion","HookProcessVersionString","HookProcessVersion","HookPayloadVersion","HookPayloadBuild"]
-labels=[x.get('label') for x in items if x.get('cell')=='PSGroupCell' and x.get('label')]
-assert labels==['Primary hooks — direct version fields','Additional hooks — system queries and file reads'], labels
+headings=[x for x in items if x.get('cellClass')=='WASectionHeaderCell']
+assert [x['label'] for x in headings]==['PRIMARY HOOKS','ADDITIONAL HOOKS']
+assert all(x['cell']=='PSStaticTextCell' and x['height']>=60 and 'key' not in x for x in headings)
+assert items[items.index(headings[0])+1]['key']=='HookDeviceVersion'
+assert items[items.index(headings[1])+1]['key']=='HookSysctl'
+prefs=(root/'prefs/WAPreferences.m').read_text()
+assert '@interface WASectionHeaderCell : PSTableCell' in prefs
+assert 'boldSystemFontOfSize:23.0' in prefs and 'waDivider.frame=' in prefs

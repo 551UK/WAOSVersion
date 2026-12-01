@@ -1,5 +1,6 @@
 #import <Preferences/PSListController.h>
 #import <Preferences/PSSpecifier.h>
+#import <Preferences/PSTableCell.h>
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
 #import "../WASettings.h"
@@ -210,6 +211,46 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 - (NSArray *)specifiers {
     if (!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"Diagnostics" target:self];
     return _specifiers;
+}
+@end
+
+// Presentation only: custom static rows are never preference switches.
+@interface WASectionHeaderCell : PSTableCell
+@property(nonatomic,strong) UILabel *waHeading;
+@property(nonatomic,strong) UIView *waDivider;
+@end
+@implementation WASectionHeaderCell
+- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier specifier:(PSSpecifier *)specifier {
+    self=[super initWithStyle:style reuseIdentifier:reuseIdentifier specifier:specifier];
+    if (self) {
+        self.selectionStyle=UITableViewCellSelectionStyleNone;
+        self.userInteractionEnabled=NO;
+        self.backgroundColor=UIColor.secondarySystemGroupedBackgroundColor;
+        self.waHeading=[UILabel new];
+        self.waHeading.text=[specifier propertyForKey:@"label"] ?: specifier.name;
+        self.waHeading.font=[UIFont boldSystemFontOfSize:23.0];
+        self.waHeading.textColor=UIColor.labelColor;
+        self.waHeading.adjustsFontSizeToFitWidth=YES;
+        self.waHeading.minimumScaleFactor=0.75;
+        self.waHeading.accessibilityTraits=UIAccessibilityTraitHeader;
+        [self.contentView addSubview:self.waHeading];
+        self.waDivider=[UIView new];
+        self.waDivider.backgroundColor=[UIColor.labelColor colorWithAlphaComponent:0.65];
+        [self.contentView addSubview:self.waDivider];
+        self.isAccessibilityElement=NO;
+    }
+    return self;
+}
+- (CGFloat)preferredHeightForWidth:(CGFloat)width { (void)width; return 62.0; }
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    self.textLabel.hidden=YES;
+    self.detailTextLabel.hidden=YES;
+    CGRect b=self.contentView.bounds;
+    CGFloat inset=16.0;
+    CGFloat width=MAX(0.0,CGRectGetWidth(b)-2.0*inset);
+    self.waHeading.frame=CGRectMake(inset,8.0,width,34.0);
+    self.waDivider.frame=CGRectMake(inset,CGRectGetHeight(b)-9.0,width,2.0);
 }
 @end
 
