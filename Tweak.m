@@ -168,6 +168,63 @@ static void installFoundationParser(void) {
     class_replaceMethod(cls,sel,hook,method_getTypeEncoding(method));
     [installedHooks addObject:@"NSPropertyListSerialization.data=installed"];
 }
+static BOOL isSystemVersionPath(id path) {
+    if ([path isKindOfClass:NSURL.class]) {
+        if (![(NSURL *)path isFileURL]) return NO;
+        path=[(NSURL *)path path];
+    }
+    return [path isKindOfClass:NSString.class] && [[path stringByStandardizingPath] isEqual:@"/System/Library/CoreServices/SystemVersion.plist"];
+}
+static id rewriteFileResult(id result, id path) {
+    if (!enabled || !isSystemVersionPath(path)) return result;
+    if ([result isKindOfClass:NSDictionary.class]) {
+        NSDictionary *replacement=replaceSystemDictionary(result);
+        if (replacement==result) return result;
+        return [result isKindOfClass:NSMutableDictionary.class] ? replacement : [[replacement copy] autorelease];
+    }
+    if (![result isKindOfClass:NSData.class]) return result;
+    CFPropertyListFormat format=kCFPropertyListXMLFormat_v1_0;
+    CFPropertyListRef parsed=originalParse ? originalParse(kCFAllocatorDefault,(CFDataRef)result,0,&format,NULL) : CFPropertyListCreateWithData(kCFAllocatorDefault,(CFDataRef)result,0,&format,NULL);
+    if (!parsed) return result;
+    NSDictionary *replacement=CFGetTypeID(parsed)==CFDictionaryGetTypeID() ? replaceSystemDictionary((NSDictionary *)parsed) : nil;
+    CFDataRef data=replacement && replacement!=(id)parsed ? CFPropertyListCreateData(kCFAllocatorDefault,(CFPropertyListRef)replacement,format,0,NULL) : NULL;
+    CFRelease(parsed);
+    if (!data) return result;
+    recordHit(@"SystemVersion file data");
+    if ([result isKindOfClass:NSMutableData.class]) {
+        id mutable=[(NSData *)data mutableCopy]; CFRelease(data); return [mutable autorelease];
+    }
+    return [(id)data autorelease];
+}
+static void installFileReaders(void) {
+    for (Class publicClass in @[NSData.class,NSDictionary.class]) {
+        Class cls=object_getClass(publicClass);
+        NSArray *selectors=publicClass==NSData.class ? @[@"dataWithContentsOfFile:",@"dataWithContentsOfURL:"] : @[@"dictionaryWithContentsOfFile:",@"dictionaryWithContentsOfURL:"];
+        for (NSString *name in selectors) {
+            SEL sel=NSSelectorFromString(name); Method m=class_getInstanceMethod(cls,sel);
+            if (!m) continue;
+            IMP original=method_getImplementation(m);
+            IMP hook=imp_implementationWithBlock(^id(id receiver,id path) {
+                id result=((id(*)(id,SEL,id))original)(receiver,sel,path);
+                return rewriteFileResult(result,path);
+            });
+            class_replaceMethod(cls,sel,hook,method_getTypeEncoding(m));
+            [installedHooks addObject:[name stringByAppendingString:@"=installed"]];
+        }
+    }
+    Class cls=object_getClass(NSData.class);
+    for (NSString *name in @[@"dataWithContentsOfFile:options:error:",@"dataWithContentsOfURL:options:error:"]) {
+        SEL sel=NSSelectorFromString(name); Method m=class_getInstanceMethod(cls,sel);
+        if (!m) continue;
+        IMP original=method_getImplementation(m);
+        IMP hook=imp_implementationWithBlock(^id(id receiver,id path,NSDataReadingOptions options,NSError **error) {
+            id result=((id(*)(id,SEL,id,NSDataReadingOptions,NSError **))original)(receiver,sel,path,options,error);
+            return rewriteFileResult(result,path);
+        });
+        class_replaceMethod(cls,sel,hook,method_getTypeEncoding(m));
+        [installedHooks addObject:[name stringByAppendingString:@"=installed"]];
+    }
+}
 static BOOL installFunction(const char *name, void *replacement, void **original) {
     void *target=dlsym(RTLD_DEFAULT,name);
     if (!target || !hookFunction) {
@@ -295,7 +352,8 @@ __attribute__((constructor)) static void initialize(void) {
         installFunction("sysctlbyname",(void *)byName,(void **)&originalByName);
         installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);
         installFunction("CFPropertyListCreateWithData",(void *)parse,(void **)&originalParse);
-        // WASystemVersion is deliberately not called with a guessed C ABI.
+        installFileReaders();
+        // WhatsApp 26.32.75 WASystemVersion delegates to the hooked NSProcessInfo getter.
         runDiagnostics();
     }
 }

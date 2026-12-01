@@ -12,6 +12,8 @@
 		<string>WAPreferences</string>
 		<key>icon</key>
 		<string>icon.png</string>
+		<key>isController</key>
+		<true/>
 		<key>label</key>
 		<string>WAOSVersion</string>
 	</dict>
