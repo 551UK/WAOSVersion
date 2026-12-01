@@ -23,3 +23,9 @@ assert 'HookSysctlByName' not in s and 'HookSysctlByName' not in h
 assert 'installFunction("sysctlbyname"' not in s
 assert 'originalByName' not in s and 'static int byName(' not in s
 print('Nineteen hook switches and install gates: PASS')
+
+# Presentation-only grouping must retain all individual controls.
+ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
+assert ordered[:5]==["HookDeviceVersion","HookProcessVersionString","HookProcessVersion","HookPayloadVersion","HookPayloadBuild"]
+labels=[x.get('label') for x in items if x.get('cell')=='PSGroupCell' and x.get('label')]
+assert labels==['Primary hooks — direct version fields','Additional hooks — system queries and file reads'], labels
