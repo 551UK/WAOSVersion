@@ -55,7 +55,7 @@ jobs:
           fail_on_unmatched_files: true
           generate_release_notes: false
           body: ""
-      - name: Keep only the new DEB
+      - name: Keep only the latest release and tag
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -63,14 +63,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          release="$(gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG")"
+          release="$(gh api "repos/$GH_REPO/releases/latest")"
+          # Keep all previous releases if the intended replacement is not published.
+          jq -e --arg tag "$RELEASE_TAG" '.tag_name == $tag and .draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
           release_id="$(jq -er '.id' <<< "$release")"
-          # Never remove older packages until the new release has a nonempty DEB.
-          jq -e '.draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
           gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -f body='' --silent
-          old_assets="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name != "'"$RELEASE_TAG"'") | .assets[] | select(.name | endswith(".deb")) | .id')"
-          while IFS= read -r asset_id; do
-            if [[ -n "$asset_id" ]]; then
-              gh api --method DELETE "repos/$GH_REPO/releases/assets/$asset_id" --silent
-            fi
-          done <<< "$old_assets"
+          old_releases="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -r --arg tag "$RELEASE_TAG" '.[] | select(.tag_name != $tag) | .id')"
+          while IFS= read -r old_id; do
+            [[ -z "$old_id" ]] || gh api --method DELETE "repos/$GH_REPO/releases/$old_id" --silent
+          done <<< "$old_releases"
+          old_tags="$(gh api --paginate "repos/$GH_REPO/tags?per_page=100" | jq -r --arg tag "$RELEASE_TAG" '.[] | select(.name != $tag) | .name | @uri')"
+          while IFS= read -r old_tag; do
+            [[ -z "$old_tag" ]] || gh api --method DELETE "repos/$GH_REPO/git/refs/tags/$old_tag" --silent
+          done <<< "$old_tags"
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -se --arg tag "$RELEASE_TAG" 'add | length == 1 and .[0].tag_name == $tag'
+          gh api --paginate "repos/$GH_REPO/tags?per_page=100" | jq -se --arg tag "$RELEASE_TAG" 'add | length == 1 and .[0].name == $tag'
