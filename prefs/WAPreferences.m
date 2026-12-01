@@ -20,15 +20,47 @@ static int setInjection(BOOL on) {
     return WEXITSTATUS(status);
 }
 
-static NSString *logLocation(void) {
+static NSString *appContainer(NSString *identifier) {
     Class cls=NSClassFromString(@"LSApplicationProxy");
     SEL lookup=NSSelectorFromString(@"applicationProxyForIdentifier:");
     if (![cls respondsToSelector:lookup]) return nil;
-    id proxy=((id(*)(id,SEL,id))objc_msgSend)(cls,lookup,@"net.whatsapp.WhatsApp");
+    id proxy=((id(*)(id,SEL,id))objc_msgSend)(cls,lookup,identifier);
     SEL container=NSSelectorFromString(@"dataContainerURL");
     if (![proxy respondsToSelector:container]) return nil;
     NSURL *url=((id(*)(id,SEL))objc_msgSend)(proxy,container);
-    return [url.path stringByAppendingPathComponent:@"Documents/WAOSVersion/diagnostics.log"];
+    return [url isKindOfClass:NSURL.class] && url.isFileURL ? url.path : nil;
+}
+static NSString *logLocation(void) {
+    return [appContainer(@"net.whatsapp.WhatsApp") stringByAppendingPathComponent:@"Documents/WAOSVersion/diagnostics.log"];
+}
+// Copy only our own settings into each installed application's data container.
+// Verify the entire dictionary, not just the last switch. Preserve explicit OFFs.
+static BOOL syncSettings(NSDictionary *settings) {
+    BOOL success=YES;
+    for (NSString *identifier in @[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"]) {
+        NSString *home=appContainer(identifier);
+        if (!home.length) {
+            if ([identifier isEqual:@"net.whatsapp.WhatsApp"]) success=NO;
+            continue;
+        }
+        NSString *path=WAContainerSettingsPath(home);
+        NSFileManager *fm=NSFileManager.defaultManager;
+        if (!settings) {
+            if ([fm fileExistsAtPath:path] && ![fm removeItemAtPath:path error:nil]) success=NO;
+            continue;
+        }
+        if (![[NSDictionary dictionaryWithContentsOfFile:path] isEqualToDictionary:settings]) {
+            if (![fm createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil] ||
+                ![settings writeToFile:path atomically:YES] ||
+                ![[NSDictionary dictionaryWithContentsOfFile:path] isEqualToDictionary:settings]) {
+                // Best effort remove an older copy, so failed sync does not leave old choices active.
+                [fm removeItemAtPath:path error:nil];
+                success=NO;
+            }
+        }
+    }
+    return success;
+}
 }
 static void notify(NSString *name) {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),(__bridge CFStringRef)name,NULL,NULL,YES);
@@ -67,6 +99,13 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 @interface WADiagnostics : WAPreferences
 @end
 @implementation WAPreferences
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    // Migrate existing choices on first opening Settings after an upgrade.
+    if (!syncSettings(WAReadSettings())) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [self showMessage:@"Could not sync settings to WhatsApp. Open WhatsApp once, then return to Settings. Hooks remain disabled if the app cannot read its copy."]; });
+    }
+}
 - (NSArray *)specifiers {
     if (!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"Root" target:self];
     return _specifiers;
@@ -80,6 +119,11 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
     NSString *key=[specifier propertyForKey:@"key"];
     if ([key isEqual:@"Enabled"]) {
+        if ([value boolValue] && !syncSettings(WAReadSettings())) {
+            [self reloadSpecifiers];
+            [self showMessage:@"Could not sync app settings. Injection was not enabled."];
+            return;
+        }
         int result=setInjection([value boolValue]);
         [self reloadSpecifiers];
         if (result || injectionEnabled()!=[value boolValue]) {
@@ -92,10 +136,11 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     NSMutableDictionary *settings=[WAReadSettings() mutableCopy] ?: [NSMutableDictionary dictionary];
     settings[key]=@([value boolValue]);
     BOOL written=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
-    BOOL verified=written && WASettingBool(WAReadSettings(),key)==[value boolValue];
+    NSDictionary *saved=WAReadSettings();
+    BOOL verified=written && [saved isEqualToDictionary:settings] && syncSettings(saved);
     if (!verified) {
         [self reloadSpecifiers];
-        [self showMessage:@"The setting could not be saved. The change was not applied."];
+        [self showMessage:@"The setting could not be saved or synced to WhatsApp. Reopen this page to retry, then relaunch WhatsApp."];
         return;
     }
     if ([key isEqual:@"LoggingEnabled"]) notify([value boolValue]?@"uk.local.waosversion/loggingOn":@"uk.local.waosversion/loggingOffRequest");
@@ -108,6 +153,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     BOOL success=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
     NSDictionary *saved=WAReadSettings();
     for (NSString *key in WAHookKeys()) if (WAHookEnabled(saved,key)!=on) success=NO;
+    success=success && [saved isEqualToDictionary:settings] && syncSettings(saved);
     [self reloadSpecifiers];
     [self showMessage:success?@"Saved. Fully close and reopen WhatsApp before testing.":@"Could not save all hook settings. Check the switches before testing."];
 }

@@ -11,7 +11,14 @@ gate=constructor.index('if (access(')
 for operation in ('validVersion(', 'NSProcessInfo.processInfo', 'dispatch_queue_create(', 'installPayloadHooks(', 'installFunction('):
     assert gate<constructor.index(operation), f'{operation} happens before the master switch'
 assert 'CFPreferencesCopyAppValue' not in source
-assert 'WAReadSettings()' in (root/'prefs/WAPreferences.m').read_text()
+prefs=(root/'prefs/WAPreferences.m').read_text()
+assert 'WAReadSettings()' in prefs
+assert 'WAReadSettings()' not in source
+assert 'WAReadProcessSettings()' in constructor
+assert 'WAContainerSettingsPath(NSHomeDirectory())' in (root/'WASettings.h').read_text()
+assert 'syncSettings(WAReadSettings())' in prefs
+assert 'syncSettings(saved)' in prefs
+assert '[saved isEqualToDictionary:settings]' in prefs
 assert '#import "WASettings.h"' in source
 assert '#import "../WASettings.h"' in (root/'prefs/WAPreferences.m').read_text()
 plist=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())

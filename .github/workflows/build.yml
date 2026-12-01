@@ -48,14 +48,12 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.10
-          name: WAOSVersion 0.3.10
+          tag_name: v0.3.11
+          name: WAOSVersion 0.3.11
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
           body: |
-            Fixes missing/unreadable settings silently enabling hooks. Settings failures now disable spoofing.
-            All-hooks-OFF exits before OS version queries, snapshot preparation, private-class resolution and diagnostic probes.
-            Fresh installs receive explicit ON defaults; existing choices are preserved. Removes stack collection and synthetic diagnostic probes; logging is passive.
-            Retains physical master OFF, twenty hook switches and normal-WhatsApp logging. Respring after installation, then test all hooks OFF.
-            Device crash resolution still requires retesting; no app-version or expiry bypass added.
+            Read configuration from an app-local settings copy. Open WAOSVersion Settings once after upgrade to migrate existing switch selections, then fully close and reopen WhatsApp.
+            Settings sync verifies the complete dictionary and reports failures. Missing settings remain fail closed; no changes to hook implementations or the physical master switch.
+            Automatic logging uses the same app-local settings. Device validation is still required.

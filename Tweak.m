@@ -91,7 +91,7 @@ static void recordValueHit(NSString *name,id original,id replacement) {
     if (recordHit(name)) writeLine([NSString stringWithFormat:@"VALUE %@ original=%@ returned=%@",name,safeVersionValue(original),safeVersionValue(replacement)]);
 }
 static BOOL preference(NSString *key, BOOL fallback) {
-    NSDictionary *settings=WAReadSettings();
+    NSDictionary *settings=WAReadProcessSettings();
     id value=settings[key];
     return [value isKindOfClass:NSNumber.class] ? [value boolValue] : fallback;
 }
@@ -424,7 +424,7 @@ static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     // Passive snapshot only. Do not invoke any spoofed getter, parser, file read
     // or stack symbolication just to produce diagnostic output.
-    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.10 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.11 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
     for (NSString *key in WAHookKeys()) writeLine([NSString stringWithFormat:@"HOOK_CONFIG %@=%@",key,WAHookEnabled(hookSettings,key)?@"ON":@"OFF"]);
     if (!hooksReady) return;
     writeLine([NSString stringWithFormat:@"SESSION pid=%d actual=%@ (%@) target=%@ (%@)",getpid(),realVersion,realBuild,version,build]);
@@ -444,7 +444,7 @@ __attribute__((constructor)) static void initialize(void) {
         if (![bundleID isEqual:@"net.whatsapp.WhatsApp"] && !business) return;
         // Physical loader state is authoritative. Old Enabled preferences are ignored.
         // This guard also protects against a loader that cached the old filename.
-        NSDictionary *settings=WAReadSettings();
+        NSDictionary *settings=WAReadProcessSettings();
         hookSettings=[settings copy];
         BOOL anyHook=NO;
         for (NSString *key in WAHookKeys()) if (WAHookEnabled(settings,key)) anyHook=YES;
@@ -464,13 +464,13 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.10 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.11 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         // Safe all-OFF baseline: no version queries, snapshot creation, private
         // class resolution, hooks or diagnostic probes after this point.
         if (!settings || !anyHook) {
             enabled=NO;
-            startupStatus=settings ? @"ALL HOOKS OFF: no spoof setup or probes executed" : @"SETTINGS UNREADABLE: all spoofing disabled (fail closed)";
+            startupStatus=settings ? @"ALL HOOKS OFF: no spoof setup or probes executed" : @"SETTINGS UNREADABLE: open WAOSVersion Settings to sync configuration, then relaunch WhatsApp (fail closed)";
             writeLine(startupStatus);
             for (NSString *key in WAHookKeys()) writeLine([NSString stringWithFormat:@"HOOK_CONFIG %@=OFF",key]);
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});

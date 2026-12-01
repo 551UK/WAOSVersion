@@ -3,6 +3,9 @@
 #include <assert.h>
 int main(void) {
     @autoreleasepool {
+        assert([WAContainerSettingsPath(@"/tmp/example") isEqualToString:@"/tmp/example/Library/Preferences/uk.local.waosversion.settings.plist"]);
+        assert(!WAContainerSettingsPath(nil));
+        assert(!WAContainerSettingsPath(@""));
         NSMutableDictionary *off=[NSMutableDictionary new];
         for (NSString *key in WAHookKeys()) off[key]=@NO;
         for (NSString *key in WAHookKeys()) {

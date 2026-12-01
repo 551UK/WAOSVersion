@@ -4,6 +4,16 @@
 static inline NSDictionary *WAReadSettings(void) {
     return [NSDictionary dictionaryWithContentsOfFile:WA_SETTINGS_PATH];
 }
+// WhatsApp reads a verified copy within its own data container, not the
+// external Settings file. Never fall back to implicit defaults on read failure.
+static inline NSString *WAContainerSettingsPath(NSString *home) {
+    if (![home isKindOfClass:NSString.class] || !home.length) return nil;
+    return [home stringByAppendingPathComponent:@"Library/Preferences/uk.local.waosversion.settings.plist"];
+}
+static inline NSDictionary *WAReadProcessSettings(void) {
+    NSString *path=WAContainerSettingsPath(NSHomeDirectory());
+    return path ? [NSDictionary dictionaryWithContentsOfFile:path] : nil;
+}
 static inline BOOL WASettingBool(NSDictionary *settings, NSString *key) {
     id value=settings[key];
     return [value isKindOfClass:NSNumber.class] && [value boolValue];
