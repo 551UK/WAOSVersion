@@ -34,8 +34,8 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.2
-          name: WAOSVersion 0.3.2
+          tag_name: v0.3.3
+          name: WAOSVersion 0.3.3
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
@@ -43,6 +43,7 @@ jobs:
             Rootless iOS 16+ package with no upper iOS installation limit. Compatible tweak injection is required; newer OS versions are not device-tested. Reports iOS 27.2.1 (24B156) inside WhatsApp.
             Optional WhatsApp Business spoofing (off by default). Logging remains exclusive to normal WhatsApp.
             Adds Settings with WhatsApp icon, Enabled switch, optional logging, diagnostic snapshots, log viewer and Filza link.
+            Redirects read-only C file access to SystemVersion.plist to an app-local spoofed snapshot; the system file is not modified.
             Covers standard NSData/NSDictionary SystemVersion file readers as well as the CF/Foundation data plist parsers.
             Corrects private getter chaining and plist ownership/mutability; adds explicit Foundation plist parsing coverage.
             After installation or changing Enabled, fully close and reopen WhatsApp. Logging defaults to off.

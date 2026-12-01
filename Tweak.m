@@ -7,6 +7,11 @@
 #include <errno.h>
 #include <string.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdarg.h>
+#include <sys/stat.h>
+#include <limits.h>
 
 // One profile drives every replacement. An unverified profile is never enabled.
 static NSString *version, *build, *descriptionString, *realVersion, *realBuild;
@@ -225,6 +230,72 @@ static void installFileReaders(void) {
         [installedHooks addObject:[name stringByAppendingString:@"=installed"]];
     }
 }
+static NSString *systemVersionSnapshot;
+static int (*originalOpen)(const char *,int,...);
+static int (*originalOpenNoCancel)(const char *,int,...);
+static int (*originalOpenAt)(int,const char *,int,...);
+static FILE *(*originalFopen)(const char *,const char *);
+static CFReadStreamRef (*originalFileStream)(CFAllocatorRef,CFURLRef);
+static const char *redirectReadPath(const char *path, int flags, int directory) {
+    if (!enabled || !systemVersionSnapshot || !path || (flags&O_ACCMODE)!=O_RDONLY || (flags&(O_CREAT|O_TRUNC|O_EVTONLY))) return path;
+    const char *candidate=path;
+    char resolved[PATH_MAX],parent[PATH_MAX];
+    if (path[0]!='/') {
+        BOOL found=directory==AT_FDCWD ? getcwd(parent,sizeof(parent))!=NULL : fcntl(directory,F_GETPATH,parent)!=-1;
+        if (!found) return path;
+        int length=snprintf(resolved,sizeof(resolved),"%s/%s",parent,path);
+        if (length<0 || (size_t)length>=sizeof(resolved)) return path;
+        candidate=resolved;
+    }
+    if (strcmp(candidate,"/System/Library/CoreServices/SystemVersion.plist")) return path;
+    recordHit(@"SystemVersion raw file read");
+    return systemVersionSnapshot.fileSystemRepresentation;
+}
+static int openFile(const char *path,int flags,...) {
+    mode_t mode=0;
+    if (flags&O_CREAT) { va_list args; va_start(args,flags); mode=(mode_t)va_arg(args,int); va_end(args); }
+    return originalOpen(redirectReadPath(path,flags,AT_FDCWD),flags,mode);
+}
+static int openFileNoCancel(const char *path,int flags,...) {
+    mode_t mode=0;
+    if (flags&O_CREAT) { va_list args; va_start(args,flags); mode=(mode_t)va_arg(args,int); va_end(args); }
+    return originalOpenNoCancel(redirectReadPath(path,flags,AT_FDCWD),flags,mode);
+}
+static int openFileAt(int directory,const char *path,int flags,...) {
+    mode_t mode=0;
+    if (flags&O_CREAT) { va_list args; va_start(args,flags); mode=(mode_t)va_arg(args,int); va_end(args); }
+    const char *replacement=redirectReadPath(path,flags,directory);
+    return originalOpenAt(directory,replacement,flags,mode);
+}
+static FILE *openStream(const char *path,const char *mode) {
+    if (mode && mode[0]=='r' && !strchr(mode,'+')) path=redirectReadPath(path,O_RDONLY,AT_FDCWD);
+    return originalFopen(path,mode);
+}
+static CFReadStreamRef fileStream(CFAllocatorRef allocator,CFURLRef url) {
+    if (!enabled || !systemVersionSnapshot || !url || !isSystemVersionPath((NSURL *)url)) return originalFileStream(allocator,url);
+    CFURLRef replacement=CFURLCreateWithFileSystemPath(kCFAllocatorDefault,(CFStringRef)systemVersionSnapshot,kCFURLPOSIXPathStyle,false);
+    if (!replacement) return originalFileStream(allocator,url);
+    CFReadStreamRef stream=originalFileStream(allocator,replacement);
+    CFRelease(replacement);
+    recordHit(@"CFReadStream SystemVersion file");
+    return stream;
+}
+static void prepareSystemVersionSnapshot(void) {
+    // Called before any file/parser hooks: preserve the real file format and keys.
+    NSData *data=[NSData dataWithContentsOfFile:@"/System/Library/CoreServices/SystemVersion.plist"];
+    NSPropertyListFormat format=NSPropertyListXMLFormat_v1_0;
+    id original=data ? [NSPropertyListSerialization propertyListWithData:data options:0 format:&format error:nil] : nil;
+    NSDictionary *replacement=replaceSystemDictionary(original);
+    if (!replacement || replacement==original) { [installedHooks addObject:@"SystemVersion snapshot=unavailable"]; return; }
+    NSData *output=[NSPropertyListSerialization dataWithPropertyList:replacement format:format options:0 error:nil];
+    NSString *directory=[[NSSearchPathForDirectoriesInDomains(NSCachesDirectory,NSUserDomainMask,YES) firstObject] stringByAppendingPathComponent:@"WAOSVersion"];
+    NSString *path=[directory stringByAppendingPathComponent:@"SystemVersion.plist"];
+    if (output && [NSFileManager.defaultManager createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:nil] && [output writeToFile:path options:NSDataWritingAtomic error:nil]) {
+        chmod(path.fileSystemRepresentation,0600);
+        systemVersionSnapshot=[path copy];
+        [installedHooks addObject:@"SystemVersion snapshot=prepared"];
+    } else [installedHooks addObject:@"SystemVersion snapshot=write failed"];
+}
 static BOOL installFunction(const char *name, void *replacement, void **original) {
     void *target=dlsym(RTLD_DEFAULT,name);
     if (!target || !hookFunction) {
@@ -297,6 +368,16 @@ static void runDiagnostics(void) {
             BOOL pass=[parsed[@"ProductVersion"] isEqual:(enabled?version:realVersion)] && [parsed[@"ProductBuildVersion"] isEqual:(enabled?build:realBuild)];
             writeLine([NSString stringWithFormat:@"PROBE Foundation system plist=%@",pass?@"PASS":@"FAIL"]);
         }
+        FILE *file=fopen("/System/Library/CoreServices/SystemVersion.plist","rb");
+        if (file) {
+            NSMutableData *bytes=[NSMutableData data]; unsigned char chunk[1024]; size_t length;
+            while ((length=fread(chunk,1,sizeof(chunk),file))>0 && bytes.length<65536) [bytes appendBytes:chunk length:length];
+            fclose(file);
+            CFPropertyListRef raw=originalParse ? originalParse(kCFAllocatorDefault,(CFDataRef)bytes,0,NULL,NULL) : NULL;
+            BOOL pass=raw && CFGetTypeID(raw)==CFDictionaryGetTypeID() && [[(NSDictionary *)raw objectForKey:@"ProductVersion"] isEqual:(enabled?version:realVersion)];
+            writeLine([NSString stringWithFormat:@"PROBE raw fopen content=%@",pass?@"PASS":@"FAIL or parser unavailable"]);
+            if (raw) CFRelease(raw);
+        } else writeLine(@"PROBE raw fopen content=OPEN FAILED");
         writeLine(@"PROBE entries are self-tests. HIT entries are observed calls, not proof of server acceptance.");
     } @finally { diagnosticProbe=NO; }
 }
@@ -329,6 +410,9 @@ __attribute__((constructor)) static void initialize(void) {
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/diagnose"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
         }
         if (!enabled) { runDiagnostics(); return; }
+        diagnosticProbe=YES;
+        prepareSystemVersionSnapshot();
+        diagnosticProbe=NO;
         installStringGetter(UIDevice.class,@selector(systemVersion),version,NO);
         installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),descriptionString,NO);
         Method m=class_getInstanceMethod(NSProcessInfo.class,@selector(operatingSystemVersion));
@@ -352,6 +436,13 @@ __attribute__((constructor)) static void initialize(void) {
         installFunction("sysctlbyname",(void *)byName,(void **)&originalByName);
         installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);
         installFunction("CFPropertyListCreateWithData",(void *)parse,(void **)&originalParse);
+        if (systemVersionSnapshot) {
+            installFunction("open",(void *)openFile,(void **)&originalOpen);
+            installFunction("open$NOCANCEL",(void *)openFileNoCancel,(void **)&originalOpenNoCancel);
+            installFunction("openat",(void *)openFileAt,(void **)&originalOpenAt);
+            installFunction("fopen",(void *)openStream,(void **)&originalFopen);
+            installFunction("CFReadStreamCreateWithFile",(void *)fileStream,(void **)&originalFileStream);
+        }
         installFileReaders();
         // WhatsApp 26.32.75 WASystemVersion delegates to the hooked NSProcessInfo getter.
         runDiagnostics();
