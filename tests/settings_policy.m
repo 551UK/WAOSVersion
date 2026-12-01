@@ -18,7 +18,7 @@ int main(void) {
         error=nil;
         assert(!WAReadSettingsAtPath(path,&error) && error);
         [NSFileManager.defaultManager removeItemAtPath:tmp error:NULL];
-        assert(WADeviceMatchingEnabled(@{}));
+        assert(!WADeviceMatchingEnabled(@{}));
         assert(WADeviceMatchingEnabled(@{@"DeviceSpecificVersion":@YES}));
         assert(!WADeviceMatchingEnabled(@{@"DeviceSpecificVersion":@NO}));
         assert(!WADeviceMatchingEnabled(nil));
@@ -29,6 +29,19 @@ int main(void) {
         assert([WADeviceFirmware(sampleProfile,@"iPhone15,3") isEqual:sampleFirmware]);
         assert(!WADeviceFirmware(sampleProfile,@"iPhone999,1"));
         assert(!WADeviceFirmware(sampleProfile,nil));
+        NSDictionary *manual=@{@"ProductVersion":@"28.0",@"ProductBuildVersion":@"25A123"};
+        assert(WAFirmwarePairValid(manual));
+        assert([WAManualFirmware(@{@"ManualFirmware":manual},sampleFirmware) isEqual:manual]);
+        assert([WAManualFirmware(@{},sampleFirmware) isEqual:sampleFirmware]);
+        assert(!WAManualFirmware(@{@"ManualFirmware":@{@"ProductVersion":@"28.0"}},sampleFirmware));
+        NSDictionary *response=@{@"identifier":@"iPhone15,3",@"firmwares":@[
+            @{@"version":@"28.0",@"buildid":@"25A123",@"signed":@YES},
+            @{@"version":@"28.1",@"buildid":@"25B100",@"signed":@NO},
+            @{@"version":@"27.9",@"buildid":@"24J100",@"signed":@YES},
+            @{@"version":@"29.0",@"buildid":@"26A999a",@"signed":@YES}
+        ]};
+        assert([WALatestSignedFirmware(response,@"iPhone15,3") isEqual:manual]);
+        assert(!WALatestSignedFirmware(response,@"iPhone12,1"));
         NSMutableDictionary *off=[NSMutableDictionary new];
         for (NSString *key in WAHookKeys()) off[key]=@NO;
         for (NSString *key in WAHookKeys()) {

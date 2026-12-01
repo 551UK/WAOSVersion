@@ -4,14 +4,14 @@
 <dict>
 <key>title</key><string>Diagnostics</string>
 <key>items</key><array>
-<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Logging</string><key>footerText</key><string>Normal WhatsApp only. Records hook activity and version information, not messages or account data.</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>ACTIVITY LOG</string><key>footerText</key><string>Normal WhatsApp only. Logs version and hook activity, not messages or account data.</string></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>LoggingEnabled</string><key>label</key><string>Enable Logging</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><false/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Diagnostic Tools</string></dict>
-<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Run Snapshot</string><key>action</key><string>runDiagnostics</string></dict>
-<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>View Log</string><key>action</key><string>viewLog</string></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Log File</string></dict>
-<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Open in Filza</string><key>action</key><string>openFilza</string></dict>
-<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Copy File Path</string><key>action</key><string>copyLocation</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>TOOLS</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Capture Snapshot</string><key>action</key><string>runDiagnostics</string><key>id</key><string>runDiagnostics</string><key>waIcon</key><string>waveform.path.ecg</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>View Log</string><key>action</key><string>viewLog</string><key>id</key><string>viewLog</string><key>waIcon</key><string>doc.text</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>EXPORT</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Open in Filza</string><key>action</key><string>openFilza</string><key>id</key><string>openFilza</string><key>waIcon</key><string>folder</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Copy Log Path</string><key>action</key><string>copyLocation</string><key>id</key><string>copyLocation</string><key>waIcon</key><string>doc.on.doc</string></dict>
 </array>
 </dict>
 </plist>

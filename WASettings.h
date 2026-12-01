@@ -43,11 +43,11 @@ static inline BOOL WASettingBool(NSDictionary *settings, NSString *key) {
     return [value isKindOfClass:NSNumber.class] && [value boolValue];
 }
 
-// This mode is separate from hook toggles; existing installations default ON.
+// Automatic matching is opt-in; explicit choices survive upgrades.
 static inline BOOL WADeviceMatchingEnabled(NSDictionary *settings) {
     if (![settings isKindOfClass:NSDictionary.class]) return NO;
     id value=settings[@"DeviceSpecificVersion"];
-    return !value || ([value isKindOfClass:NSNumber.class] && [value boolValue]);
+    return [value isKindOfClass:NSNumber.class] && [value boolValue];
 }
 // Exact hardware identifiers only. Unknown hardware has no automatic target.
 static inline NSDictionary *WADeviceFirmware(NSDictionary *profile, NSString *machine) {
@@ -60,6 +60,34 @@ static inline NSDictionary *WADeviceFirmware(NSDictionary *profile, NSString *ma
         if ([models isKindOfClass:NSArray.class] && [models containsObject:machine]) return item;
     }
     return nil;
+}
+
+// Manual overrides are saved as a single pair; malformed stored values fail closed.
+static inline BOOL WAFirmwarePairValid(id pair) {
+    if (![pair isKindOfClass:NSDictionary.class]) return NO;
+    id v=pair[@"ProductVersion"], b=pair[@"ProductBuildVersion"];
+    if (![v isKindOfClass:NSString.class] || ![b isKindOfClass:NSString.class]) return NO;
+    return [v rangeOfString:@"^[1-9][0-9]{0,2}\\.[0-9]{1,3}(\\.[0-9]{1,3})?$" options:NSRegularExpressionSearch].location!=NSNotFound &&
+        [b rangeOfString:@"^[0-9]{2}[A-Z][0-9]{1,5}[a-z]?$" options:NSRegularExpressionSearch].location!=NSNotFound;
+}
+static inline NSDictionary *WAManualFirmware(NSDictionary *settings, NSDictionary *bundled) {
+    id custom=settings[@"ManualFirmware"];
+    if (custom) return WAFirmwarePairValid(custom) ? custom : nil;
+    return WAFirmwarePairValid(bundled) ? bundled : nil;
+}
+static inline NSDictionary *WALatestSignedFirmware(id response, NSString *model) {
+    if (![response isKindOfClass:NSDictionary.class] || ![response[@"identifier"] isEqual:model] ||
+        ![response[@"firmwares"] isKindOfClass:NSArray.class]) return nil;
+    NSDictionary *best=nil;
+    for (id item in response[@"firmwares"]) {
+        if (![item isKindOfClass:NSDictionary.class] || ![item[@"signed"] isKindOfClass:NSNumber.class] || ![item[@"signed"] boolValue]) continue;
+        id v=item[@"version"],b=item[@"buildid"];
+        if (!v || !b) continue;
+        NSDictionary *pair=@{@"ProductVersion":v,@"ProductBuildVersion":b};
+        if (!WAFirmwarePairValid(pair) || [b rangeOfString:@"[a-z]$" options:NSRegularExpressionSearch].location!=NSNotFound) continue;
+        if (!best || [v compare:best[@"ProductVersion"] options:NSNumericSearch]==NSOrderedDescending) best=pair;
+    }
+    return best;
 }
 
 // A valid settings dictionary may use default-ON keys. Missing/unreadable settings

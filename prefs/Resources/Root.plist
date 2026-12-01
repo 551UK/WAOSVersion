@@ -4,15 +4,17 @@
 <dict>
 <key>title</key><string>WAOSVersion</string>
 <key>items</key><array>
-<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>General</string><key>footerText</key><string>Respring after changing Enabled. Relaunch WhatsApp after other changes.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>Enabled</string><key>label</key><string>Enabled</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>GENERAL</string><key>footerText</key><string>Respring after changing Enable WAOSVersion.</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>Enabled</string><key>label</key><string>Enable WAOSVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>IncludeBusiness</string><key>label</key><string>WhatsApp Business</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><false/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Device Compatibility</string><key>footerText</key><string>Older iPhones cannot run every iOS release. Match the reported version to your device to avoid incompatible combinations.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>DeviceSpecificVersion</string><key>label</key><string>Device-Specific iOS Version</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Advanced</string></dict>
-<dict><key>cell</key><string>PSLinkCell</string><key>label</key><string>Hook Testing</string><key>detail</key><string>WAHooks</string></dict>
-<dict><key>cell</key><string>PSLinkCell</string><key>label</key><string>Diagnostics</string><key>detail</key><string>WADiagnostics</string></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Version reporting does not guarantee continued access.</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>FIRMWARE</string><key>footerText</key><string>Automatic matching uses the bundled device-specific versions. Manual firmware applies to all enabled version-reporting methods. Relaunch WhatsApp after changes.</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>DeviceSpecificVersion</string><key>label</key><string>Automatic Device Matching</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><false/></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Target iOS Version &amp; Build</string><key>action</key><string>editFirmware</string><key>id</key><string>editFirmware</string><key>waIcon</key><string>pencil</string><key>height</key><integer>64</integer><key>waSubtitle</key><string>Current configuration</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Check Latest Firmware</string><key>action</key><string>checkLatestFirmware</string><key>id</key><string>checkLatestFirmware</string><key>waIcon</key><string>arrow.clockwise</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Restore Default Firmware</string><key>action</key><string>resetFirmware</string><key>id</key><string>resetFirmware</string><key>waIcon</key><string>arrow.counterclockwise</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>ADVANCED</string></dict>
+<dict><key>cell</key><string>PSLinkCell</string><key>label</key><string>Version Reporting</string><key>detail</key><string>WAHooks</string><key>isController</key><true/><key>waIcon</key><string>slider.horizontal.3</string></dict>
+<dict><key>cell</key><string>PSLinkCell</string><key>label</key><string>Diagnostics</string><key>detail</key><string>WADiagnostics</string><key>isController</key><true/><key>waIcon</key><string>waveform.path.ecg</string></dict>
 </array>
 </dict>
 </plist>

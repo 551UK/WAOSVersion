@@ -6,6 +6,8 @@
 #import <objc/message.h>
 #import "../WASettings.h"
 #include <spawn.h>
+#include <sys/sysctl.h>
+#include <string.h>
 #include <sys/wait.h>
 #include <errno.h>
 extern char **environ;
@@ -63,6 +65,18 @@ static BOOL syncSettings(NSDictionary *settings) {
     }
     return success;
 }
+static NSString *WAHardwareModel(void) {
+    char value[64]={0}; size_t len=sizeof(value);
+    if (sysctlbyname("hw.machine",value,&len,NULL,0)!=0 || !len || len>sizeof(value) || !memchr(value,0,len)) return nil;
+    return [NSString stringWithUTF8String:value];
+}
+static NSDictionary *WABundledFirmware(void) {
+    return [NSDictionary dictionaryWithContentsOfFile:WA_PROFILE_PATH];
+}
+static NSDictionary *WAVisibleFirmware(void) {
+    NSDictionary *settings=WAReadSettings(),*bundled=WABundledFirmware();
+    return WADeviceMatchingEnabled(settings) ? WADeviceFirmware(bundled,WAHardwareModel()) : WAManualFirmware(settings,bundled);
+}
 static void notify(NSString *name) {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),(__bridge CFStringRef)name,NULL,NULL,YES);
 }
@@ -90,6 +104,11 @@ static void notify(NSString *name) {
 @end
 @interface WAPreferences : PSListController
 @property(nonatomic) BOOL waitingForDiagnostic;
+@property(nonatomic) BOOL checkingFirmware;
+- (void)editFirmware;
+- (void)checkLatestFirmware;
+- (void)resetFirmware;
+- (void)saveManualFirmware:(NSDictionary *)pair;
 @property(nonatomic,strong) UIView *versionHero;
 @property(nonatomic,strong) CAGradientLayer *heroGradient;
 - (void)showMessage:(NSString *)message;
@@ -111,8 +130,9 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    if ([self class]!=WAPreferences.class) return;
-    self.navigationItem.title = @"WAOSVersion";
+    BOOL main=[self class]==WAPreferences.class;
+    BOOL hooks=[self isKindOfClass:WAHooks.class];
+    self.navigationItem.title = main ? @"WAOSVersion" : (hooks ? @"Version Reporting" : @"Diagnostics");
     UITableView *table = self.table;
     if (!table) return;
     table.backgroundColor = UIColor.systemGroupedBackgroundColor;
@@ -142,12 +162,12 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 
     UIView *emblem = [UIView new];
     emblem.translatesAutoresizingMaskIntoConstraints = NO;
-    emblem.backgroundColor = UIColor.clearColor;
+    emblem.backgroundColor = main ? UIColor.clearColor : [UIColor colorWithRed:0.17 green:0.75 blue:0.46 alpha:1];
     emblem.layer.cornerRadius = 15;
     [hero addSubview:emblem];
 
     UIImageView *phone = [[UIImageView alloc] initWithImage:
-                          [UIImage imageNamed:@"icon" inBundle:[NSBundle bundleForClass:WAPreferences.class] compatibleWithTraitCollection:nil] ?: [UIImage systemImageNamed:@"iphone"]];
+                          (main ? ([UIImage imageNamed:@"icon" inBundle:[NSBundle bundleForClass:WAPreferences.class] compatibleWithTraitCollection:nil] ?: [UIImage systemImageNamed:@"iphone"]) : [UIImage systemImageNamed:hooks ? @"slider.horizontal.3" : @"waveform.path.ecg"])];
     phone.translatesAutoresizingMaskIntoConstraints = NO;
     phone.tintColor = UIColor.whiteColor;
     phone.layer.cornerRadius=12;
@@ -158,6 +178,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     UILabel *heading = [UILabel new];
     heading.translatesAutoresizingMaskIntoConstraints = NO;
     heading.text = @"WAOSVersion";
+    if (!main) heading.text=hooks ? @"Version Reporting" : @"Diagnostics";
     heading.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
     heading.textColor = UIColor.whiteColor;
     heading.adjustsFontSizeToFitWidth = YES;
@@ -166,7 +187,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 
     UILabel *tagline = [UILabel new];
     tagline.translatesAutoresizingMaskIntoConstraints = NO;
-    tagline.text = @"iOS version compatibility";
+    tagline.text = main ? @"iOS version compatibility" : (hooks ? @"24 independent controls" : @"Activity and troubleshooting");
     tagline.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     tagline.textColor = [UIColor colorWithWhite:1 alpha:0.70];
     [hero addSubview:tagline];
@@ -178,8 +199,8 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
         [emblem.heightAnchor constraintEqualToConstant:54],
         [phone.centerXAnchor constraintEqualToAnchor:emblem.centerXAnchor],
         [phone.centerYAnchor constraintEqualToAnchor:emblem.centerYAnchor],
-        [phone.widthAnchor constraintEqualToConstant:27],
-        [phone.heightAnchor constraintEqualToConstant:27],
+        [phone.widthAnchor constraintEqualToConstant:main?54:27],
+        [phone.heightAnchor constraintEqualToConstant:main?54:27],
         [heading.leadingAnchor constraintEqualToAnchor:emblem.trailingAnchor constant:15],
         [heading.trailingAnchor constraintLessThanOrEqualToAnchor:hero.trailingAnchor constant:-12],
         [heading.bottomAnchor constraintEqualToAnchor:hero.centerYAnchor constant:-2],
@@ -208,25 +229,35 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     if (!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"Root" target:self];
     return _specifiers;
 }
-// Keep native Preferences switch cells and callbacks. Style only presentation.
+// Native cells retain the actual switch targets, selectors and accessibility.
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     UITableViewCell *cell=[super tableView:tableView cellForRowAtIndexPath:indexPath];
+    PSSpecifier *specifier=[self specifierAtIndexPath:indexPath];
+    NSString *identifier=[specifier propertyForKey:@"id"];
+    NSString *label=[specifier propertyForKey:@"label"] ?: specifier.name;
+    NSString *subtitle=[specifier propertyForKey:@"waSubtitle"];
+    UILabel *title=[cell isKindOfClass:PSTableCell.class] ? ((PSTableCell *)cell).titleLabel : cell.textLabel;
     cell.tintColor=UIColor.systemBlueColor;
-    cell.textLabel.adjustsFontSizeToFitWidth=YES;
-    cell.textLabel.minimumScaleFactor=0.75;
-    NSString *label=cell.textLabel.text;
-    if ([label isEqualToString:@"Disable All Hooks"]) {
-        cell.textLabel.textColor=UIColor.systemRedColor;
-    } else if ([label isEqualToString:@"Enable All Hooks"]) {
-        cell.textLabel.textColor=UIColor.systemBlueColor;
+    title.adjustsFontSizeToFitWidth=YES;
+    title.minimumScaleFactor=0.65;
+    if ([identifier isEqual:@"editFirmware"]) {
+        NSDictionary *pair=WAVisibleFirmware();
+        subtitle=pair ? [NSString stringWithFormat:@"iOS %@ · %@",pair[@"ProductVersion"],pair[@"ProductBuildVersion"]] : @"No matching firmware";
     }
-    NSString *symbol=nil;
-    if ([label isEqualToString:@"Hook Testing"]) symbol=@"slider.horizontal.3";
-    else if ([label isEqualToString:@"Diagnostics"]) symbol=@"waveform.path.ecg";
+    if (subtitle.length && title) {
+        title.numberOfLines=2;
+        NSMutableAttributedString *display=[[NSMutableAttributedString alloc] initWithString:label ?: @"" attributes:@{NSFontAttributeName:[UIFont systemFontOfSize:16 weight:UIFontWeightMedium],NSForegroundColorAttributeName:UIColor.labelColor}];
+        [display appendAttributedString:[[NSAttributedString alloc] initWithString:[@"\n" stringByAppendingString:subtitle] attributes:@{NSFontAttributeName:[UIFont systemFontOfSize:11 weight:UIFontWeightRegular],NSForegroundColorAttributeName:UIColor.secondaryLabelColor}]];
+        title.attributedText=display;
+        cell.accessibilityLabel=[NSString stringWithFormat:@"%@, %@",label,subtitle];
+    }
+    if ([identifier isEqual:@"allHooksOff"]) title.textColor=UIColor.systemRedColor;
+    else if ([identifier isEqual:@"allHooksOn"]) title.textColor=UIColor.systemBlueColor;
+    NSString *symbol=[specifier propertyForKey:@"waIcon"];
     if (symbol) {
-        UIImageSymbolConfiguration *configuration=[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold];
-        cell.imageView.image=[UIImage systemImageNamed:symbol withConfiguration:configuration];
-        cell.imageView.tintColor=UIColor.systemBlueColor;
+        UIImageSymbolConfiguration *cfg=[UIImageSymbolConfiguration configurationWithPointSize:19 weight:UIFontWeightSemibold];
+        cell.imageView.image=[UIImage systemImageNamed:symbol withConfiguration:cfg];
+        cell.imageView.tintColor=[identifier isEqual:@"allHooksOff"] ? UIColor.systemRedColor : UIColor.systemBlueColor;
     }
     return cell;
 }
@@ -266,7 +297,76 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     }
     if ([key isEqual:@"LoggingEnabled"]) notify([value boolValue]?@"uk.local.waosversion/loggingOn":@"uk.local.waosversion/loggingOffRequest");
     else notify(@"uk.local.waosversion/preferencesChanged");
+    if ([key isEqual:@"DeviceSpecificVersion"]) [self reloadSpecifiers];
     if ([key isEqual:@"LoggingEnabled"] && [value boolValue] && !injectionEnabled()) [self showMessage:@"Logging is selected, but injection is OFF. Turn Enabled ON, respring and relaunch WhatsApp to create a log. OFF intentionally loads no diagnostic code."];
+}
+- (void)saveManualFirmware:(NSDictionary *)pair {
+    if (pair && !WAFirmwarePairValid(pair)) { [self showMessage:@"Enter a valid iOS version and matching build number."]; return; }
+    NSMutableDictionary *settings=[WAReadSettings() mutableCopy];
+    if (!settings) { [self showMessage:@"Settings are unreadable."]; return; }
+    if (pair) settings[@"ManualFirmware"]=pair;
+    else [settings removeObjectForKey:@"ManualFirmware"];
+    settings[@"DeviceSpecificVersion"]=@NO;
+    BOOL written=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
+    NSDictionary *saved=WAReadSettings();
+    BOOL verified=written && [saved isEqualToDictionary:settings] && syncSettings(saved);
+    [self reloadSpecifiers];
+    if (verified) notify(@"uk.local.waosversion/preferencesChanged");
+    [self showMessage:verified ? @"Saved. Fully close and reopen WhatsApp." : @"Could not save or sync firmware settings."];
+}
+- (void)editFirmware {
+    NSDictionary *pair=WAManualFirmware(WAReadSettings(),WABundledFirmware());
+    UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Target Firmware" message:@"Enter an iOS version and its matching build number. Saving switches to manual mode." preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder=@"iOS version"; field.text=pair[@"ProductVersion"]; field.keyboardType=UIKeyboardTypeNumbersAndPunctuation;
+        field.autocorrectionType=UITextAutocorrectionTypeNo; field.clearButtonMode=UITextFieldViewModeWhileEditing;
+    }];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder=@"Build number"; field.text=pair[@"ProductBuildVersion"]; field.autocapitalizationType=UITextAutocapitalizationTypeAllCharacters;
+        field.autocorrectionType=UITextAutocorrectionTypeNo; field.clearButtonMode=UITextFieldViewModeWhileEditing;
+    }];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    __weak UIAlertController *weakAlert=alert;
+    [alert addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        NSArray *fields=weakAlert.textFields;
+        NSString *v=[fields[0].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] ?: @"";
+        NSString *b=[fields[1].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] ?: @"";
+        dispatch_async(dispatch_get_main_queue(), ^{ [self saveManualFirmware:@{@"ProductVersion":v,@"ProductBuildVersion":b}]; });
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+- (void)resetFirmware {
+    UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Restore Default Firmware?" message:@"Remove the manual override and use the bundled version." preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Restore" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { dispatch_async(dispatch_get_main_queue(), ^{ [self saveManualFirmware:nil]; }); }]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+- (void)checkLatestFirmware {
+    if (self.checkingFirmware) return;
+    NSString *model=WAHardwareModel();
+    if (![model isKindOfClass:NSString.class] || [model rangeOfString:@"^iPhone[0-9]+,[0-9]+$" options:NSRegularExpressionSearch].location==NSNotFound) { [self showMessage:@"Could not identify an iPhone model."]; return; }
+    self.checkingFirmware=YES;
+    NSURL *url=[NSURL URLWithString:[NSString stringWithFormat:@"https://api.ipsw.me/v4/device/%@?type=ipsw",model]];
+    NSURLSessionConfiguration *cfg=NSURLSessionConfiguration.ephemeralSessionConfiguration;
+    cfg.timeoutIntervalForRequest=12; cfg.timeoutIntervalForResource=20;
+    NSURLSession *session=[NSURLSession sessionWithConfiguration:cfg];
+    [[session dataTaskWithURL:url completionHandler:^(NSData *data,NSURLResponse *response,NSError *error) {
+        NSDictionary *pair=nil;
+        if (!error && [response isKindOfClass:NSHTTPURLResponse.class] && [(NSHTTPURLResponse *)response statusCode]==200 && data.length>0 && data.length<2*1024*1024) {
+            id json=[NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+            pair=WALatestSignedFirmware(json,model);
+        }
+        [session finishTasksAndInvalidate];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.checkingFirmware=NO;
+            if (!pair) { [self showMessage:@"Could not find a signed release. Your current firmware settings have not changed."]; return; }
+            NSString *message=[NSString stringWithFormat:@"iOS %@ (%@) for %@. Apply this version to the tweak only? This does not update your installed iOS.",pair[@"ProductVersion"],pair[@"ProductBuildVersion"],model];
+            UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Latest Signed Firmware" message:message preferredStyle:UIAlertControllerStyleAlert];
+            [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+            [alert addAction:[UIAlertAction actionWithTitle:@"Apply" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { dispatch_async(dispatch_get_main_queue(), ^{ [self saveManualFirmware:pair]; }); }]];
+            [self presentViewController:alert animated:YES completion:nil];
+        });
+    }] resume];
 }
 - (void)setAllHooks:(BOOL)on {
     NSMutableDictionary *settings=[WAReadSettings() mutableCopy] ?: [NSMutableDictionary dictionary];

@@ -29,7 +29,7 @@ print('Twenty-four hook switches and install gates: PASS')
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
 assert ordered[:7]==["HookDeviceVersion","HookProcessVersionString","HookProcessVersion","HookPayloadVersion","HookPayloadBuild","HookWAInternalVersion","HookDailyOSBuild"]
 assert ordered[7:9]==['HookSysctl','HookNamedSysctl']
-assert [x['label'] for x in items if x.get('cell')=='PSGroupCell']==["Quick Controls","Primary Hooks","Additional Hooks · System Queries","Additional Hooks · Property Lists","Additional Hooks · File Access","Additional Hooks · NSData","Additional Hooks · NSDictionary"]
+assert [x['label'] for x in items if x.get('cell')=='PSGroupCell']==["QUICK CONTROLS","PRIMARY · VERSION REPORTING","ADDITIONAL · SYSTEM QUERIES","ADDITIONAL · PROPERTY LISTS","ADDITIONAL · FILE ACCESS","ADDITIONAL · DATA READERS","ADDITIONAL · DICTIONARY READERS"]
 assert len([x for x in items if x.get('footerText')])==2
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
@@ -43,3 +43,7 @@ assert 'table.tableHeaderView = header;' in prefs and 'CAGradientLayer' in prefs
 assert 'UITableViewStyleInsetGrouped' in prefs and 'Cold Bar' not in prefs
 assert 'heading.text = @"WAOSVersion";' in prefs
 print('Native grouped layout, branding and all controls: PASS')
+
+assert all(x.get('waSubtitle') and x.get('height')==62 for x in items if x.get('cell')=='PSSwitchCell')
+assert {x['action'] for x in root_items if x.get('cell')=='PSButtonCell'}=={'editFirmware','checkLatestFirmware','resetFirmware'}
+assert 'saveManualFirmware:' in prefs and 'WALatestSignedFirmware(json,model)' in prefs

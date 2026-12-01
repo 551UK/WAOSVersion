@@ -12,10 +12,12 @@ assert models['iPhone11,6']==('18.7.12','22H390')
 assert models['iPhone12,1']==models['iPhone15,3']==('27.2.1','24B156')
 root=plistlib.loads((r/'prefs/Resources/Root.plist').read_bytes())
 switch=next(x for x in root['items'] if x.get('key')=='DeviceSpecificVersion')
-assert switch['default'] is True and switch['cell']=='PSSwitchCell'
+assert switch['default'] is False and switch['cell']=='PSSwitchCell'
 defaults=plistlib.loads((r/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
-assert defaults['DeviceSpecificVersion'] is True
+assert defaults['DeviceSpecificVersion'] is False
 s=(r/'Tweak.m').read_text()
 assert s.index('profile=WADeviceFirmware(profile,deviceModel)') < s.index('version=[profile[@"ProductVersion"] copy]')
 assert 'DEVICE MATCH UNAVAILABLE' in s
 print('Device firmware mappings, setting and initialization order: PASS')
+
+assert s.index('profile=WAManualFirmware(settings,profile)') < s.index('version=[profile[@"ProductVersion"] copy]')
