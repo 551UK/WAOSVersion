@@ -56,6 +56,6 @@ jobs:
           body: |
             Fixes missing/unreadable settings silently enabling hooks. Settings failures now disable spoofing.
             All-hooks-OFF exits before OS version queries, snapshot preparation, private-class resolution and diagnostic probes.
-            Fresh installs receive explicit ON defaults; existing choices are preserved. Replaces symbolicated caller stacks with raw return addresses.
+            Fresh installs receive explicit ON defaults; existing choices are preserved. Removes stack collection and synthetic diagnostic probes; logging is passive.
             Retains physical master OFF, twenty hook switches and normal-WhatsApp logging. Respring after installation, then test all hooks OFF.
             Device crash resolution still requires retesting; no app-version or expiry bypass added.

@@ -78,7 +78,6 @@ static BOOL recordHit(NSString *name) {
     }
     if (first) {
         writeLine([NSString stringWithFormat:@"HIT %@ -> %@ (%@)",name,version,build]);
-        writeLine([NSString stringWithFormat:@"CALLER %@ %@",name,[[[NSThread callStackReturnAddresses] valueForKey:@"description"] componentsJoinedByString:@" | "]]);
     }
     return first;
 }
@@ -423,64 +422,20 @@ static void installPayloadHooks(void) {
 }
 static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
-    if (!hooksReady) { writeLine([@"STATUS " stringByAppendingString:startupStatus]); return; }
-    diagnosticProbe=YES;
-    @try {
-        writeLine([NSString stringWithFormat:@"SESSION pid=%d enabled=%@ actual=%@ (%@) target=%@ (%@)",getpid(),enabled?@"YES":@"NO",realVersion,realBuild,version,build]);
-        writeLine([NSString stringWithFormat:@"ENV tweak=0.3.10 app=%@ appBuild=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]]);
-        BOOL appIdentityUnchanged=[originalAppVersion isEqual:[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]] && [originalAppBuild isEqual:[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]];
-        writeLine([NSString stringWithFormat:@"PROBE app bundle identity=%@ (read-only check; not a network payload test)",appIdentityUnchanged?@"UNCHANGED":@"CHANGED OR UNAVAILABLE"]);
-        for (NSString *key in WAHookKeys()) writeLine([NSString stringWithFormat:@"HOOK_CONFIG %@=%@",key,WAHookEnabled(hookSettings,key)?@"ON":@"OFF"]);
-        NSDictionary *counts;
-        @synchronized(seenHits) { counts=[hitCounts copy]; }
-        if (!counts.count) writeLine(@"COUNTS no observed hook calls since logging was enabled");
-        for (NSString *name in [[counts allKeys] sortedArrayUsingSelector:@selector(compare:)]) writeLine([NSString stringWithFormat:@"COUNT %@=%@",name,counts[name]]);
-        [counts release];
-        writeLine(@"NOTE No HIT means unobserved in this test, not necessarily broken. PROBE calls are excluded from counts.");
-        writeLine([@"INSTALL " stringByAppendingString:[installedHooks componentsJoinedByString:@"; "]]);
-        NSString *device=UIDevice.currentDevice.systemVersion;
-        NSString *expected=enabled && WAHookEnabled(hookSettings,@"HookDeviceVersion")?version:realVersion;
-        writeLine([NSString stringWithFormat:@"PROBE UIDevice %@ actual=%@ expected=%@",[device isEqual:expected]?@"PASS":@"FAIL",device,expected]);
-        writeLine([NSString stringWithFormat:@"PROBE NSProcessInfo string=%@",NSProcessInfo.processInfo.operatingSystemVersionString]);
-        NSOperatingSystemVersion v=NSProcessInfo.processInfo.operatingSystemVersion;
-        NSOperatingSystemVersion expectedNumeric=enabled && WAHookEnabled(hookSettings,@"HookProcessVersion")?targetVersion:actual;
-        BOOL numericPass=v.majorVersion==expectedNumeric.majorVersion && v.minorVersion==expectedNumeric.minorVersion && v.patchVersion==expectedNumeric.patchVersion;
-        writeLine([NSString stringWithFormat:@"PROBE numeric %@ value=%ld.%ld.%ld availability uses actual OS",numericPass?@"PASS":@"FAIL",(long)v.majorVersion,(long)v.minorVersion,(long)v.patchVersion]);
-        for (NSString *key in @[@"kern.osproductversion",@"kern.osversion"]) {
-            char buffer[128]={0}; size_t size=sizeof(buffer);
-            int result=sysctlbyname(key.UTF8String,buffer,&size,NULL,0);
-            BOOL spoof=enabled && WAHookEnabled(hookSettings,@"HookSysctlByName");
-            NSString *expectedValue=[key isEqual:@"kern.osversion"] ? (spoof?build:realBuild) : (spoof?version:realVersion);
-            BOOL pass=result==0 && [[NSString stringWithUTF8String:buffer] isEqual:expectedValue];
-            writeLine([NSString stringWithFormat:@"PROBE %@ %@ value=%s result=%d",key,pass?@"PASS":@"FAIL",buffer,result]);
-        }
-        if (productLen) {
-            char buffer[128]={0}; size_t size=sizeof(buffer);
-            int result=sysctl(productMIB,(unsigned)productLen,buffer,&size,NULL,0);
-            writeLine([NSString stringWithFormat:@"PROBE sysctl product MIB=%s result=%d",buffer,result]);
-        }
-        if (realVersion && realBuild) {
-            NSDictionary *sample=@{@"ProductName":@"iPhone OS",@"ProductVersion":realVersion,@"ProductBuildVersion":realBuild};
-            NSData *data=[NSPropertyListSerialization dataWithPropertyList:sample format:NSPropertyListXMLFormat_v1_0 options:0 error:nil];
-            NSDictionary *parsed=[NSPropertyListSerialization propertyListWithData:data options:0 format:NULL error:nil];
-            BOOL spoof=enabled && (WAHookEnabled(hookSettings,@"HookFoundationParser") || WAHookEnabled(hookSettings,@"HookCFParser"));
-            BOOL pass=[parsed[@"ProductVersion"] isEqual:(spoof?version:realVersion)] && [parsed[@"ProductBuildVersion"] isEqual:(spoof?build:realBuild)];
-            writeLine([NSString stringWithFormat:@"PROBE Foundation system plist=%@",pass?@"PASS":@"FAIL"]);
-        }
-        FILE *file=fopen("/System/Library/CoreServices/SystemVersion.plist","rb");
-        if (file) {
-            NSMutableData *bytes=[NSMutableData data]; unsigned char chunk[1024]; size_t length;
-            while ((length=fread(chunk,1,sizeof(chunk),file))>0 && bytes.length<65536) [bytes appendBytes:chunk length:length];
-            fclose(file);
-            CFPropertyListRef raw=originalParse ? originalParse(kCFAllocatorDefault,(CFDataRef)bytes,0,NULL,NULL) : CFPropertyListCreateWithData(kCFAllocatorDefault,(CFDataRef)bytes,0,NULL,NULL);
-            // libc fopen can internally call a hooked open variant. Report content without
-            // claiming an isolated fopen result when lower-level hooks are enabled.
-            BOOL pass=raw && CFGetTypeID(raw)==CFDictionaryGetTypeID();
-            writeLine([NSString stringWithFormat:@"PROBE raw fopen readable=%@ ProductVersion=%@ (consult HOOK_CONFIG for overlapping hooks)",pass?@"YES":@"NO",pass?[(NSDictionary *)raw objectForKey:@"ProductVersion"]:@"unavailable"]);
-            if (raw) CFRelease(raw);
-        } else writeLine(@"PROBE raw fopen content=OPEN FAILED");
-        writeLine(@"PROBE entries are self-tests. HIT entries are observed calls, not proof of server acceptance.");
-    } @finally { diagnosticProbe=NO; }
+    // Passive snapshot only. Do not invoke any spoofed getter, parser, file read
+    // or stack symbolication just to produce diagnostic output.
+    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.10 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    for (NSString *key in WAHookKeys()) writeLine([NSString stringWithFormat:@"HOOK_CONFIG %@=%@",key,WAHookEnabled(hookSettings,key)?@"ON":@"OFF"]);
+    if (!hooksReady) return;
+    writeLine([NSString stringWithFormat:@"SESSION pid=%d actual=%@ (%@) target=%@ (%@)",getpid(),realVersion,realBuild,version,build]);
+    writeLine([NSString stringWithFormat:@"APP_IDENTITY captured-before-hooks version=%@ build=%@",originalAppVersion,originalAppBuild]);
+    NSDictionary *counts;
+    @synchronized(seenHits) { counts=[hitCounts copy]; }
+    if (!counts.count) writeLine(@"COUNTS no observed hook calls since logging was enabled");
+    for (NSString *name in [[counts allKeys] sortedArrayUsingSelector:@selector(compare:)]) writeLine([NSString stringWithFormat:@"COUNT %@=%@",name,counts[name]]);
+    [counts release];
+    writeLine([@"INSTALL " stringByAppendingString:[installedHooks componentsJoinedByString:@"; "]]);
+    writeLine(@"NOTE Passive logging only. No HIT means unobserved, not necessarily broken. No synthetic OS probes or stack collection.");
 }
 __attribute__((constructor)) static void initialize(void) {
     @autoreleasepool {
@@ -575,6 +530,7 @@ __attribute__((constructor)) static void initialize(void) {
         installFileReaders();
         // Core hooks use OS APIs; optional payload fields are checked at runtime.
         hooksReady=YES;
+        startupStatus=@"selected hooks installed; inspect INSTALL for unsupported targets";
         runDiagnostics();
     }
 }

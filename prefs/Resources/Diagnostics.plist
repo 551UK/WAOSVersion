@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Normal WhatsApp only. Logging records hook status, call counts, version values and probe results. Switching away from WhatsApp saves a fresh snapshot. Business never logs. No message or account data is recorded. A hook with no hits may simply not have run yet.</string>
+			<string>Normal WhatsApp only. Logging records hook status, call counts, version values and saved switch states. Switching away from WhatsApp saves a fresh snapshot. Business never logs. No message or account data is recorded. No synthetic OS probes or call-stack collection. A hook with no hits may simply not have run yet.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
