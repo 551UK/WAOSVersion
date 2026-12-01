@@ -4,7 +4,7 @@ THEOS_PACKAGE_SCHEME = rootless
 include $(THEOS)/makefiles/common.mk
 BUNDLE_NAME = WAOSVersionPrefs
 WAOSVersionPrefs_FILES = WAPreferences.m
-WAOSVersionPrefs_FRAMEWORKS = UIKit Foundation CoreFoundation
+WAOSVersionPrefs_FRAMEWORKS = UIKit Foundation CoreFoundation QuartzCore
 WAOSVersionPrefs_PRIVATE_FRAMEWORKS = Preferences
 WAOSVersionPrefs_INSTALL_PATH = /Library/PreferenceBundles
 WAOSVersionPrefs_CFLAGS = -fobjc-arc

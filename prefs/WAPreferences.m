@@ -2,6 +2,7 @@
 #import <Preferences/PSSpecifier.h>
 #import <Preferences/PSTableCell.h>
 #import <UIKit/UIKit.h>
+#import <QuartzCore/QuartzCore.h>
 #import <objc/message.h>
 #import "../WASettings.h"
 #include <spawn.h>
@@ -89,6 +90,8 @@ static void notify(NSString *name) {
 @end
 @interface WAPreferences : PSListController
 @property(nonatomic) BOOL waitingForDiagnostic;
+@property(nonatomic,strong) UIView *versionHero;
+@property(nonatomic,strong) CAGradientLayer *heroGradient;
 - (void)showMessage:(NSString *)message;
 - (void)diagnosticReply:(NSString *)name;
 @end
@@ -102,6 +105,97 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 @interface WADiagnostics : WAPreferences
 @end
 @implementation WAPreferences
+- (UITableViewStyle)tableViewStyle {
+    return UITableViewStyleInsetGrouped;
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    if ([self class]!=WAPreferences.class) return;
+    self.navigationItem.title = @"WAOSVersion";
+    UITableView *table = self.table;
+    if (!table) return;
+    table.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    table.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(
+        0, 0, CGRectGetWidth(table.bounds), 140)];
+    header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    UIView *hero = [UIView new];
+    hero.frame = CGRectMake(16, 16, MAX(0, CGRectGetWidth(header.bounds) - 32), 110);
+    hero.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    hero.layer.cornerRadius = 19;
+    hero.layer.masksToBounds = YES;
+    [header addSubview:hero];
+    self.versionHero = hero;
+
+    CAGradientLayer *gradient = [CAGradientLayer layer];
+    gradient.colors = @[
+        (__bridge id)[UIColor colorWithRed:0.11 green:0.17 blue:0.25 alpha:1].CGColor,
+        (__bridge id)[UIColor colorWithRed:0.16 green:0.30 blue:0.34 alpha:1].CGColor
+    ];
+    gradient.startPoint = CGPointMake(0, 0);
+    gradient.endPoint = CGPointMake(1, 1);
+    gradient.frame = hero.bounds;
+    [hero.layer insertSublayer:gradient atIndex:0];
+    self.heroGradient = gradient;
+
+    UIView *emblem = [UIView new];
+    emblem.translatesAutoresizingMaskIntoConstraints = NO;
+    emblem.backgroundColor = UIColor.clearColor;
+    emblem.layer.cornerRadius = 15;
+    [hero addSubview:emblem];
+
+    UIImageView *phone = [[UIImageView alloc] initWithImage:
+                          [UIImage imageNamed:@"icon" inBundle:[NSBundle bundleForClass:WAPreferences.class] compatibleWithTraitCollection:nil] ?: [UIImage systemImageNamed:@"iphone"]];
+    phone.translatesAutoresizingMaskIntoConstraints = NO;
+    phone.tintColor = UIColor.whiteColor;
+    phone.layer.cornerRadius=12;
+    phone.clipsToBounds=YES;
+    phone.contentMode = UIViewContentModeScaleAspectFit;
+    [emblem addSubview:phone];
+
+    UILabel *heading = [UILabel new];
+    heading.translatesAutoresizingMaskIntoConstraints = NO;
+    heading.text = @"WAOSVersion";
+    heading.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
+    heading.textColor = UIColor.whiteColor;
+    heading.adjustsFontSizeToFitWidth = YES;
+    heading.minimumScaleFactor = 0.83;
+    [hero addSubview:heading];
+
+    UILabel *tagline = [UILabel new];
+    tagline.translatesAutoresizingMaskIntoConstraints = NO;
+    tagline.text = @"iOS version compatibility";
+    tagline.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
+    tagline.textColor = [UIColor colorWithWhite:1 alpha:0.70];
+    [hero addSubview:tagline];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [emblem.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:18],
+        [emblem.centerYAnchor constraintEqualToAnchor:hero.centerYAnchor],
+        [emblem.widthAnchor constraintEqualToConstant:54],
+        [emblem.heightAnchor constraintEqualToConstant:54],
+        [phone.centerXAnchor constraintEqualToAnchor:emblem.centerXAnchor],
+        [phone.centerYAnchor constraintEqualToAnchor:emblem.centerYAnchor],
+        [phone.widthAnchor constraintEqualToConstant:27],
+        [phone.heightAnchor constraintEqualToConstant:27],
+        [heading.leadingAnchor constraintEqualToAnchor:emblem.trailingAnchor constant:15],
+        [heading.trailingAnchor constraintLessThanOrEqualToAnchor:hero.trailingAnchor constant:-12],
+        [heading.bottomAnchor constraintEqualToAnchor:hero.centerYAnchor constant:-2],
+        [tagline.leadingAnchor constraintEqualToAnchor:heading.leadingAnchor],
+        [tagline.topAnchor constraintEqualToAnchor:hero.centerYAnchor constant:6],
+        [tagline.trailingAnchor constraintLessThanOrEqualToAnchor:hero.trailingAnchor constant:-12]
+    ]];
+
+    table.tableHeaderView = header;
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    self.heroGradient.frame = self.versionHero.bounds;
+}
+
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     self.view.tintColor=UIColor.systemBlueColor;
@@ -238,72 +332,6 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 - (NSArray *)specifiers {
     if (!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"Diagnostics" target:self];
     return _specifiers;
-}
-@end
-
-// A single branded, non-interactive header. All switches stay native.
-@interface WABrandCell : PSTableCell
-@property(nonatomic,strong) UIView *panel;
-@property(nonatomic,strong) UILabel *brand;
-@property(nonatomic,strong) UILabel *product;
-@property(nonatomic,strong) UILabel *subtitle;
-@property(nonatomic,strong) UIImageView *mark;
-@end
-@implementation WABrandCell
-- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier specifier:(PSSpecifier *)specifier {
-    self=[super initWithStyle:style reuseIdentifier:reuseIdentifier specifier:specifier];
-    if (self) {
-        self.selectionStyle=UITableViewCellSelectionStyleNone;
-        self.userInteractionEnabled=NO;
-        self.backgroundColor=UIColor.clearColor;
-        self.contentView.backgroundColor=UIColor.clearColor;
-        self.panel=[UIView new];
-        self.panel.backgroundColor=[UIColor colorWithRed:0.055 green:0.12 blue:0.20 alpha:1.0];
-        self.panel.layer.cornerRadius=15.0;
-        self.panel.layer.masksToBounds=YES;
-        [self.contentView addSubview:self.panel];
-        UIColor *ice=[UIColor colorWithRed:0.57 green:0.82 blue:1.0 alpha:1.0];
-        self.brand=[UILabel new];
-        self.brand.text=@"COLD BAR TWEAKS";
-        self.brand.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
-        self.brand.textColor=ice;
-        self.brand.adjustsFontSizeToFitWidth=YES;
-        self.brand.minimumScaleFactor=0.8;
-        self.product=[UILabel new];
-        self.product.text=@"WAOSVersion";
-        self.product.font=[UIFont systemFontOfSize:29 weight:UIFontWeightBold];
-        self.product.textColor=UIColor.whiteColor;
-        self.product.adjustsFontSizeToFitWidth=YES;
-        self.product.minimumScaleFactor=0.7;
-        self.subtitle=[UILabel new];
-        self.subtitle.text=@"iOS compatibility";
-        self.subtitle.font=[UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
-        self.subtitle.textColor=[UIColor colorWithWhite:0.82 alpha:1.0];
-        self.subtitle.adjustsFontSizeToFitWidth=YES;
-        self.subtitle.minimumScaleFactor=0.75;
-        self.mark=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"snowflake" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:34 weight:UIImageSymbolWeightLight]]];
-        self.mark.contentMode=UIViewContentModeScaleAspectFit;
-        self.mark.tintColor=ice;
-        for (UIView *v in @[self.brand,self.product,self.subtitle,self.mark]) [self.panel addSubview:v];
-        self.isAccessibilityElement=YES;
-        self.accessibilityTraits=UIAccessibilityTraitHeader;
-        self.accessibilityLabel=@"Cold Bar Tweaks, WAOSVersion, iOS compatibility";
-    }
-    return self;
-}
-- (CGFloat)preferredHeightForWidth:(CGFloat)width { (void)width; return 134.0; }
-- (void)layoutSubviews {
-    [super layoutSubviews];
-    self.textLabel.hidden=YES;
-    self.detailTextLabel.hidden=YES;
-    CGRect bounds=self.contentView.bounds;
-    CGFloat w=CGRectGetWidth(bounds),h=CGRectGetHeight(bounds);
-    self.panel.frame=CGRectMake(0,0,w,h);
-    CGFloat left=20, usable=MAX(0,w-104);
-    self.brand.frame=CGRectMake(left,16,usable,19);
-    self.product.frame=CGRectMake(left,39,usable,37);
-    self.subtitle.frame=CGRectMake(left,82,usable,22);
-    self.mark.frame=CGRectMake(MAX(left,w-69),MAX(0,(h-46)/2),46,46);
 }
 @end
 

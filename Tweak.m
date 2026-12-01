@@ -516,7 +516,7 @@ static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     // Passive snapshot only. Do not invoke any spoofed getter, parser, file read
     // or stack symbolication just to produce diagnostic output.
-    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.20 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.21 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
     writeLine([NSString stringWithFormat:@"SETTINGS startup path=%@ result=%@",startupSettingsPath ?: @"unavailable",startupSettingsError ?: @"readable"]);
     NSError *currentError=nil;
     NSDictionary *currentSettings=WAReadSettingsAtPath(WAProcessSettingsPath(),&currentError);
@@ -564,7 +564,7 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.20 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.21 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         // Safe all-OFF baseline: no version queries, snapshot creation, private
         // class resolution, hooks or diagnostic probes after this point.

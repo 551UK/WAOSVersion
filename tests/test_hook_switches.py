@@ -34,10 +34,12 @@ assert len([x for x in items if x.get('footerText')])==2
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
 assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','IncludeBusiness','DeviceSpecificVersion'}
-assert any(x.get('cellClass')=='WABrandCell' and x.get('height')==134 for x in root_items)
+assert not any(x.get('cellClass')=='WABrandCell' for x in root_items)
 assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WAHooks','WADiagnostics'}
 diagnostics=plistlib.loads((root/'prefs/Resources/Diagnostics.plist').read_bytes())['items']
 assert {x['action'] for x in diagnostics if x.get('cell')=='PSButtonCell'}=={'runDiagnostics','viewLog','openFilza','copyLocation'}
 prefs=(root/'prefs/WAPreferences.m').read_text()
-assert '@interface WABrandCell : PSTableCell' in prefs and 'COLD BAR TWEAKS' in prefs
+assert 'table.tableHeaderView = header;' in prefs and 'CAGradientLayer' in prefs
+assert 'UITableViewStyleInsetGrouped' in prefs and 'Cold Bar' not in prefs
+assert 'heading.text = @"WAOSVersion";' in prefs
 print('Native grouped layout, branding and all controls: PASS')
