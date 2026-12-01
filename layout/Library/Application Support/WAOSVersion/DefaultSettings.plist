@@ -50,6 +50,8 @@
 	<true/>
 	<key>HookNamedSysctl</key>
 	<true/>
+	<key>DeviceSpecificVersion</key>
+	<true/>
 	<key>IncludeBusiness</key>
 	<false/>
 	<key>LoggingEnabled</key>

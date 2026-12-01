@@ -18,6 +18,17 @@ int main(void) {
         error=nil;
         assert(!WAReadSettingsAtPath(path,&error) && error);
         [NSFileManager.defaultManager removeItemAtPath:tmp error:NULL];
+        assert(WADeviceMatchingEnabled(@{}));
+        assert(WADeviceMatchingEnabled(@{@"DeviceSpecificVersion":@YES}));
+        assert(!WADeviceMatchingEnabled(@{@"DeviceSpecificVersion":@NO}));
+        assert(!WADeviceMatchingEnabled(nil));
+        assert(!WADeviceMatchingEnabled(@{@"DeviceSpecificVersion":@"invalid"}));
+        NSDictionary *sampleFirmware=@{@"Models":@[@"iPhone12,1",@"iPhone15,3"],@"ProductVersion":@"27.2.1",@"ProductBuildVersion":@"24B156"};
+        NSDictionary *sampleProfile=@{@"DeviceFirmware":@[sampleFirmware]};
+        assert([WADeviceFirmware(sampleProfile,@"iPhone12,1") isEqual:sampleFirmware]);
+        assert([WADeviceFirmware(sampleProfile,@"iPhone15,3") isEqual:sampleFirmware]);
+        assert(!WADeviceFirmware(sampleProfile,@"iPhone999,1"));
+        assert(!WADeviceFirmware(sampleProfile,nil));
         NSMutableDictionary *off=[NSMutableDictionary new];
         for (NSString *key in WAHookKeys()) off[key]=@NO;
         for (NSString *key in WAHookKeys()) {

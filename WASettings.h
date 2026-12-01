@@ -43,6 +43,25 @@ static inline BOOL WASettingBool(NSDictionary *settings, NSString *key) {
     return [value isKindOfClass:NSNumber.class] && [value boolValue];
 }
 
+// This mode is separate from hook toggles; existing installations default ON.
+static inline BOOL WADeviceMatchingEnabled(NSDictionary *settings) {
+    if (![settings isKindOfClass:NSDictionary.class]) return NO;
+    id value=settings[@"DeviceSpecificVersion"];
+    return !value || ([value isKindOfClass:NSNumber.class] && [value boolValue]);
+}
+// Exact hardware identifiers only. Unknown hardware has no automatic target.
+static inline NSDictionary *WADeviceFirmware(NSDictionary *profile, NSString *machine) {
+    if (![profile isKindOfClass:NSDictionary.class] || ![machine isKindOfClass:NSString.class] || !machine.length) return nil;
+    id groups=profile[@"DeviceFirmware"];
+    if (![groups isKindOfClass:NSArray.class]) return nil;
+    for (id item in groups) {
+        if (![item isKindOfClass:NSDictionary.class]) continue;
+        id models=item[@"Models"];
+        if ([models isKindOfClass:NSArray.class] && [models containsObject:machine]) return item;
+    }
+    return nil;
+}
+
 // A valid settings dictionary may use default-ON keys. Missing/unreadable settings
 // must NEVER turn disabled hooks back on. Changes require an app relaunch.
 static inline BOOL WAHookEnabled(NSDictionary *settings, NSString *key) {

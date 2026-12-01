@@ -114,6 +114,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     NSString *key=[specifier propertyForKey:@"key"];
     if ([key isEqual:@"Enabled"]) return @(injectionEnabled());
     if ([WAHookKeys() containsObject:key]) return @(WAHookEnabled(WAReadSettings(),key));
+    if ([key isEqual:@"DeviceSpecificVersion"]) return @(WADeviceMatchingEnabled(WAReadSettings()));
     return @(WASettingBool(WAReadSettings(),key));
 }
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
