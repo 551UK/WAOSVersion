@@ -48,3 +48,18 @@ print('Native grouped layout, branding and all controls: PASS')
 assert all(x.get('waSubtitle') and x.get('height')==62 for x in items if x.get('cell')=='PSSwitchCell')
 assert {x['action'] for x in root_items if x.get('cell')=='PSButtonCell'}=={'editFirmware','checkLatestFirmware','resetFirmware'}
 assert 'saveManualFirmware:' in prefs and 'WALatestSignedFirmware(json,model)' in prefs
+
+# Manual and automatic firmware options have separate, ordered sections.
+sections={}
+current=None
+for item in root_items:
+    if item.get('cell')=='PSGroupCell':
+        current=item.get('label')
+        sections[current]=[]
+    elif current:
+        sections[current].append(item)
+assert [x.get('action') for x in sections['MANUAL FIRMWARE']]==['editFirmware','checkLatestFirmware','resetFirmware']
+assert [x.get('key') for x in sections['DEVICE COMPATIBILITY']]==['DeviceSpecificVersion']
+assert sections['DEVICE COMPATIBILITY'][0]['default'] is False
+assert 'edit.text=@"Edit ›";' in prefs and 'cell.accessoryView=edit;' in prefs
+assert 'return WAManualFirmware(WAReadSettings(),WABundledFirmware());' in prefs

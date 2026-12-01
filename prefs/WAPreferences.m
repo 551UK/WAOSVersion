@@ -74,8 +74,7 @@ static NSDictionary *WABundledFirmware(void) {
     return [NSDictionary dictionaryWithContentsOfFile:WA_PROFILE_PATH];
 }
 static NSDictionary *WAVisibleFirmware(void) {
-    NSDictionary *settings=WAReadSettings(),*bundled=WABundledFirmware();
-    return WADeviceMatchingEnabled(settings) ? WADeviceFirmware(bundled,WAHardwareModel()) : WAManualFirmware(settings,bundled);
+    return WAManualFirmware(WAReadSettings(),WABundledFirmware());
 }
 static void notify(NSString *name) {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),(__bridge CFStringRef)name,NULL,NULL,YES);
@@ -242,7 +241,17 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     title.minimumScaleFactor=0.65;
     if ([identifier isEqual:@"editFirmware"]) {
         NSDictionary *pair=WAVisibleFirmware();
-        subtitle=pair ? [NSString stringWithFormat:@"iOS %@ · %@",pair[@"ProductVersion"],pair[@"ProductBuildVersion"]] : @"No matching firmware";
+        subtitle=pair ? [NSString stringWithFormat:@"iOS %@ · %@",pair[@"ProductVersion"],pair[@"ProductBuildVersion"]] : @"No valid manual target";
+        UILabel *edit=[[UILabel alloc] initWithFrame:CGRectZero];
+        edit.text=@"Edit ›";
+        edit.textColor=UIColor.systemBlueColor;
+        edit.font=[UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+        [edit sizeToFit];
+        edit.userInteractionEnabled=NO;
+        edit.isAccessibilityElement=NO;
+        cell.accessoryView=edit;
+        cell.accessibilityHint=@"Opens the editor for the target iOS version and build.";
+        cell.selectionStyle=UITableViewCellSelectionStyleDefault;
     }
     if (subtitle.length && title) {
         title.numberOfLines=2;
@@ -336,7 +345,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     [self presentViewController:alert animated:YES completion:nil];
 }
 - (void)resetFirmware {
-    UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Restore Default Firmware?" message:@"Remove the manual override and use the bundled version." preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"Restore Default Target?" message:@"Use the version and build bundled with this tweak. Your installed iOS will not change." preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     [alert addAction:[UIAlertAction actionWithTitle:@"Restore" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { dispatch_async(dispatch_get_main_queue(), ^{ [self saveManualFirmware:nil]; }); }]];
     [self presentViewController:alert animated:YES completion:nil];
