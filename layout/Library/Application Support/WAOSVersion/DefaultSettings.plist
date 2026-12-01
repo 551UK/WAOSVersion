@@ -48,6 +48,8 @@
 	<true/>
 	<key>HookDictionaryURLError</key>
 	<true/>
+	<key>HookNamedSysctl</key>
+	<true/>
 	<key>IncludeBusiness</key>
 	<false/>
 	<key>LoggingEnabled</key>

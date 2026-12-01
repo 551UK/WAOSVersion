@@ -20,6 +20,8 @@
 <dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Changes iOS version/build queries addressed by numeric MIB.</string></dict>
 <dict><key>cell</key><string>PSStaticTextCell</string><key>cellClass</key><string>WASectionHeaderCell</string><key>label</key><string>ADDITIONAL HOOKS</string><key>height</key><integer>62</integer></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>sysctl</string><key>key</key><string>HookSysctl</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Experimental named system queries. Previously caused startup crashes. Fully relaunch after changing; disable if startup fails.</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>sysctlbyname (Experimental)</string><key>key</key><string>HookNamedSysctl</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
 <dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Changes iOS version/build fields when Core Foundation parses the matching system-version dictionary.</string></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>CFPropertyListCreateWithData</string><key>key</key><string>HookCFParser</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
 <dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>propertyListWithData:options:format:error: — changes the matching system-version dictionary.</string></dict>

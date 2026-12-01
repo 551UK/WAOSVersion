@@ -68,6 +68,7 @@ expected={
 'HookProcessVersionString':['NSProcessInfo.operatingSystemVersionString'],
 'HookProcessVersion':['NSProcessInfo.operatingSystemVersion','NSProcessInfo.isOperatingSystemAtLeastVersion:'],
 'HookSysctl':['sysctl'],
+'HookNamedSysctl':['sysctlbyname'],
 'HookCFParser':['CFPropertyListCreateWithData'],
 'HookFoundationParser':['NSPropertyListSerialization.propertyListWithData:options:format:error:'],
 'HookOpen':['open'],'HookOpenNoCancel':['open$NOCANCEL'],'HookOpenAt':['openat'],'HookFopen':['fopen'],'HookCFStream':['CFReadStreamCreateWithFile'],
@@ -80,7 +81,7 @@ expected={
 'HookDailyOSBuild':['WamEventDaily.os_build_number','WamEventDaily.setOs_build_number:'],
 'HookDictionaryInitFile':['NSDictionary.initWithContentsOfFile:'],
 'HookDictionaryURLError':['NSDictionary.dictionaryWithContentsOfURL:error:']}
-exports=['WASystemVersion','sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL','openat','fopen','CFReadStreamCreateWithFile']
+exports=['WASystemVersion','sysctlbyname','sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL','openat','fopen','CFReadStreamCreateWithFile']
 run='static void runInstallers(void) { [installed removeAllObjects]; installCore(); installPayloadHooks(); installFoundationParser(); installFileReaders(); installAdditionalDictionaryReaders(); installTelemetryBuild(); void *original=NULL;\n'
 run+='\n'.join('installFunction("'+n+'",NULL,&original);' for n in exports)+'\n}\n'
 expected_literal='@{'+','.join('@"'+k+'":@['+','.join('@"'+v+'"' for v in vals)+']' for k,vals in expected.items())+'}'
@@ -105,7 +106,7 @@ int main(void) { @autoreleasepool {
     for (NSString *key in WAHookKeys()) flags[key]=@NO;
     runInstallers(); assert(installed.count==0);
     hookSettings=nil; runInstallers(); assert(installed.count==0);
-    puts("Actual installers: 23 only-ON + 23 only-OFF + all-ON/all-OFF/missing-settings: PASS");
+    puts("Actual installers: 24 only-ON + 24 only-OFF + all-ON/all-OFF/missing-settings: PASS");
 } return 0; }
 '''.replace('EXPECTED',expected_literal)
 with tempfile.TemporaryDirectory() as d:
