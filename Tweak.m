@@ -13,11 +13,13 @@
 #include <stdarg.h>
 #include <sys/stat.h>
 #include <limits.h>
+#include <stdint.h>
+#import "HookSafety.h"
 
 // One profile drives every replacement. An unverified profile is never enabled.
 static NSString *version, *build, *descriptionString, *realVersion, *realBuild;
 static NSOperatingSystemVersion targetVersion, actual;
-static NSString *originalAppVersion, *originalAppBuild;
+static NSString *originalAppVersion, *originalAppBuild, *deviceModel;
 static BOOL enabled, hooksReady;
 static NSString *startupStatus=@"OS hook setup did not complete";
 static NSDictionary *hookSettings;
@@ -329,6 +331,11 @@ static BOOL installFunction(const char *name, void *replacement, void **original
         [installedHooks addObject:[NSString stringWithFormat:@"%s=unavailable",name]];
         return NO;
     }
+    // Avoid replacing a one-instruction ARM64 branch veneer.
+    if (!WAHookTargetSupported(target)) {
+        [installedHooks addObject:[NSString stringWithFormat:@"%s=skipped (unsupported branch thunk)",name]];
+        return NO;
+    }
     hookFunction(target,replacement,original);
     BOOL success=*original!=NULL;
     [installedHooks addObject:[NSString stringWithFormat:@"%s=%@",name,success?@"installed":@"failed"]];
@@ -414,7 +421,7 @@ static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     // Passive snapshot only. Do not invoke any spoofed getter, parser, file read
     // or stack symbolication just to produce diagnostic output.
-    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.15 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.16 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
     writeLine([NSString stringWithFormat:@"SETTINGS startup path=%@ result=%@",startupSettingsPath ?: @"unavailable",startupSettingsError ?: @"readable"]);
     NSError *currentError=nil;
     NSDictionary *currentSettings=WAReadSettingsAtPath(WAProcessSettingsPath(),&currentError);
@@ -422,6 +429,7 @@ static void runDiagnostics(void) {
     for (NSString *key in WAHookKeys()) writeLine([NSString stringWithFormat:@"HOOK_CONFIG %@=%@",key,WAHookEnabled(hookSettings,key)?@"ON":@"OFF"]);
     if (!hooksReady) return;
     writeLine([NSString stringWithFormat:@"SESSION pid=%d actual=%@ (%@) target=%@ (%@)",getpid(),realVersion,realBuild,version,build]);
+    writeLine([NSString stringWithFormat:@"DEVICE model=%@",deviceModel ?: @"unavailable"]);
     writeLine([NSString stringWithFormat:@"APP_IDENTITY captured-before-hooks version=%@ build=%@",originalAppVersion,originalAppBuild]);
     NSDictionary *counts;
     @synchronized(seenHits) { counts=[hitCounts copy]; }
@@ -461,7 +469,7 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.15 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.16 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         // Safe all-OFF baseline: no version queries, snapshot creation, private
         // class resolution, hooks or diagnostic probes after this point.
@@ -487,6 +495,12 @@ __attribute__((constructor)) static void initialize(void) {
         originalAppBuild=[[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"] copy];
         actual=NSProcessInfo.processInfo.operatingSystemVersion;
         realVersion=[UIDevice.currentDevice.systemVersion copy];
+        char machineBuf[64]={0}; size_t machineLen=sizeof(machineBuf);
+        if (sysctlbyname("hw.machine",machineBuf,&machineLen,NULL,0)==0 &&
+            machineLen>0 && machineLen<=sizeof(machineBuf) && machineBuf[0]!='\0' &&
+            memchr(machineBuf,0,machineLen)) {
+            deviceModel=[[NSString alloc] initWithUTF8String:machineBuf];
+        }
         char buffer[128]={0}; size_t size=sizeof(buffer);
         if (!sysctlbyname("kern.osversion",buffer,&size,NULL,0) && memchr(buffer,0,sizeof(buffer))) realBuild=[[NSString alloc] initWithUTF8String:buffer];
         productLen=CTL_MAXNAME; buildLen=CTL_MAXNAME;

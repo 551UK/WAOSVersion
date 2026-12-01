@@ -32,6 +32,7 @@ static BOOL recordHit(NSString *name) { return NO; }
 static void recordValueHit(NSString *name,id value,id replacement) {}
 static id rewriteFileResult(id result,id path) { return result; }
 static NSDictionary *replaceSystemDictionary(NSDictionary *d) { return d; }
+static BOOL WAHookTargetSupported(const void *target) { return target!=NULL; }
 static void *fakeDlsym(void *handle,const char *name) { return (void *)name; }
 static void fakeHook(void *target,void *replacement,void **original) {
     [installed addObject:[NSString stringWithUTF8String:(const char *)target]]; *original=target;
