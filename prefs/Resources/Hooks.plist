@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict><key>title</key><string>Hook Testing</string><key>items</key><array>
+<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>All hooks default ON. Fully close and reopen WhatsApp after every change. Start with all hooks OFF, then enable one at a time. The numeric version switch includes its real-OS availability safeguard. Master OFF disables injection entirely.</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>OS getters</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>UIDevice systemVersion</string><key>key</key><string>HookDeviceVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSProcessInfo version string</string><key>key</key><string>HookProcessVersionString</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSProcessInfo numeric version</string><key>key</key><string>HookProcessVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>System queries</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>sysctlbyname</string><key>key</key><string>HookSysctlByName</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>sysctl (numeric MIB)</string><key>key</key><string>HookSysctl</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Property-list parsers</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>CFPropertyListCreateWithData</string><key>key</key><string>HookCFParser</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSPropertyListSerialization</string><key>key</key><string>HookFoundationParser</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Raw SystemVersion.plist reads</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>open</string><key>key</key><string>HookOpen</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>open$NOCANCEL</string><key>key</key><string>HookOpenNoCancel</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>openat</string><key>key</key><string>HookOpenAt</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>fopen</string><key>key</key><string>HookFopen</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>CFReadStreamCreateWithFile</string><key>key</key><string>HookCFStream</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Foundation SystemVersion.plist reads</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSData file</string><key>key</key><string>HookDataFile</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSData URL</string><key>key</key><string>HookDataURL</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSDictionary file</string><key>key</key><string>HookDictionaryFile</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSDictionary URL</string><key>key</key><string>HookDictionaryURL</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSData file + options</string><key>key</key><string>HookDataFileOptions</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSData URL + options</string><key>key</key><string>HookDataURLOptions</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>WhatsApp OS payload fields</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Payload osVersion (getter + setter)</string><key>key</key><string>HookPayloadVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Payload osBuildNumber (getter + setter)</string><key>key</key><string>HookPayloadBuild</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Turn All Hooks OFF</string><key>action</key><string>allHooksOff</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Restore All Hooks ON</string><key>action</key><string>allHooksOn</string></dict>
+</array></dict></plist>

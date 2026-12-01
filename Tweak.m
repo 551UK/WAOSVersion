@@ -19,6 +19,7 @@ static NSString *version, *build, *descriptionString, *realVersion, *realBuild;
 static NSOperatingSystemVersion targetVersion, actual;
 static NSString *originalAppVersion, *originalAppBuild;
 static BOOL enabled, hooksReady;
+static NSDictionary *hookSettings;
 static void (*hookFunction)(void *, void *, void **);
 static int (*originalByName)(const char *, void *, size_t *, void *, size_t);
 static int (*originalSysctl)(int *, unsigned, void *, size_t *, void *, size_t);
@@ -32,6 +33,11 @@ static NSMutableSet *seenHits;
 static NSMutableDictionary *hitCounts;
 static NSMutableArray *installedHooks;
 static NSString *logPath;
+static BOOL hookEnabled(NSString *key) {
+    BOOL active=WAHookEnabled(hookSettings,key);
+    if (!active) [installedHooks addObject:[key stringByAppendingString:@"=OFF (not installed)"]];
+    return active;
+}
 static __thread BOOL diagnosticProbe;
 static void diagnosticStatus(CFStringRef status) {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),status,NULL,NULL,YES);
@@ -179,6 +185,7 @@ static CFPropertyListRef parse(CFAllocatorRef allocator, CFDataRef data, CFOptio
 // Foundation is not required to call the exported CF parser internally.
 // Hook its public data entry point explicitly, with its exact Objective-C ABI.
 static void installFoundationParser(void) {
+    if (!hookEnabled(@"HookFoundationParser")) return;
     Class cls=object_getClass(NSPropertyListSerialization.class);
     SEL sel=@selector(propertyListWithData:options:format:error:);
     Method method=class_getInstanceMethod(cls,sel);
@@ -224,10 +231,14 @@ static id rewriteFileResult(id result, id path) {
     return [(id)data autorelease];
 }
 static void installFileReaders(void) {
+    NSDictionary *keys=@{@"dataWithContentsOfFile:":@"HookDataFile",@"dataWithContentsOfURL:":@"HookDataURL",
+        @"dictionaryWithContentsOfFile:":@"HookDictionaryFile",@"dictionaryWithContentsOfURL:":@"HookDictionaryURL",
+        @"dataWithContentsOfFile:options:error:":@"HookDataFileOptions",@"dataWithContentsOfURL:options:error:":@"HookDataURLOptions"};
     for (Class publicClass in @[NSData.class,NSDictionary.class]) {
         Class cls=object_getClass(publicClass);
         NSArray *selectors=publicClass==NSData.class ? @[@"dataWithContentsOfFile:",@"dataWithContentsOfURL:"] : @[@"dictionaryWithContentsOfFile:",@"dictionaryWithContentsOfURL:"];
         for (NSString *name in selectors) {
+            if (!hookEnabled(keys[name])) continue;
             SEL sel=NSSelectorFromString(name); Method m=class_getInstanceMethod(cls,sel);
             if (!m) continue;
             IMP original=method_getImplementation(m);
@@ -241,6 +252,7 @@ static void installFileReaders(void) {
     }
     Class cls=object_getClass(NSData.class);
     for (NSString *name in @[@"dataWithContentsOfFile:options:error:",@"dataWithContentsOfURL:options:error:"]) {
+        if (!hookEnabled(keys[name])) continue;
         SEL sel=NSSelectorFromString(name); Method m=class_getInstanceMethod(cls,sel);
         if (!m) continue;
         IMP original=method_getImplementation(m);
@@ -319,6 +331,9 @@ static void prepareSystemVersionSnapshot(void) {
     } else [installedHooks addObject:@"SystemVersion snapshot=write failed"];
 }
 static BOOL installFunction(const char *name, void *replacement, void **original) {
+    NSDictionary *keys=@{@"sysctlbyname":@"HookSysctlByName",@"sysctl":@"HookSysctl",@"CFPropertyListCreateWithData":@"HookCFParser",@"open":@"HookOpen",@"open$NOCANCEL":@"HookOpenNoCancel",@"openat":@"HookOpenAt",@"fopen":@"HookFopen",@"CFReadStreamCreateWithFile":@"HookCFStream"};
+    NSString *key=keys[[NSString stringWithUTF8String:name]];
+    if (!key || !hookEnabled(key)) return NO;
     void *target=dlsym(RTLD_DEFAULT,name);
     if (!target || !hookFunction) {
         [installedHooks addObject:[NSString stringWithFormat:@"%s=unavailable",name]];
@@ -353,12 +368,16 @@ static BOOL installStringGetter(Class cls, SEL selector, NSString *replacement, 
 // Optional adapter: accept supported runtime metadata, never an app-version number.
 // Core OS hooks remain active if this private class or either field changes.
 static void installPayloadHooks(void) {
+    if (!WAHookEnabled(hookSettings,@"HookPayloadVersion") && !WAHookEnabled(hookSettings,@"HookPayloadBuild")) {
+        hookEnabled(@"HookPayloadVersion"); hookEnabled(@"HookPayloadBuild"); return;
+    }
     Class cls=NSClassFromString(@"WAPBClientPayload_UserAgent");
     if (!cls) { [installedHooks addObject:@"payload user-agent=unavailable"]; return; }
     NSArray *fields=@[@"osVersion",@"osBuildNumber"];
     NSArray *setters=@[@"setOsVersion:",@"setOsBuildNumber:"];
     NSArray *values=@[version,build];
     for (NSUInteger i=0;i<fields.count;i++) {
+        if (!hookEnabled(i==0?@"HookPayloadVersion":@"HookPayloadBuild")) continue;
         objc_property_t property=class_getProperty(cls,[fields[i] UTF8String]);
         const char *attributes=property ? property_getAttributes(property) : NULL;
         if (!attributes || !strstr(attributes,"T@\"NSString\"")) {
@@ -407,9 +426,10 @@ static void runDiagnostics(void) {
     diagnosticProbe=YES;
     @try {
         writeLine([NSString stringWithFormat:@"SESSION pid=%d enabled=%@ actual=%@ (%@) target=%@ (%@)",getpid(),enabled?@"YES":@"NO",realVersion,realBuild,version,build]);
-        writeLine([NSString stringWithFormat:@"ENV tweak=0.3.8 app=%@ appBuild=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]]);
+        writeLine([NSString stringWithFormat:@"ENV tweak=0.3.9 app=%@ appBuild=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]]);
         BOOL appIdentityUnchanged=[originalAppVersion isEqual:[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]] && [originalAppBuild isEqual:[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]];
         writeLine([NSString stringWithFormat:@"PROBE app bundle identity=%@ (read-only check; not a network payload test)",appIdentityUnchanged?@"UNCHANGED":@"CHANGED OR UNAVAILABLE"]);
+        for (NSString *key in WAHookKeys()) writeLine([NSString stringWithFormat:@"HOOK_CONFIG %@=%@",key,WAHookEnabled(hookSettings,key)?@"ON":@"OFF"]);
         NSDictionary *counts;
         @synchronized(seenHits) { counts=[hitCounts copy]; }
         if (!counts.count) writeLine(@"COUNTS no observed hook calls since logging was enabled");
@@ -418,17 +438,18 @@ static void runDiagnostics(void) {
         writeLine(@"NOTE No HIT means unobserved in this test, not necessarily broken. PROBE calls are excluded from counts.");
         writeLine([@"INSTALL " stringByAppendingString:[installedHooks componentsJoinedByString:@"; "]]);
         NSString *device=UIDevice.currentDevice.systemVersion;
-        NSString *expected=enabled?version:realVersion;
+        NSString *expected=enabled && WAHookEnabled(hookSettings,@"HookDeviceVersion")?version:realVersion;
         writeLine([NSString stringWithFormat:@"PROBE UIDevice %@ actual=%@ expected=%@",[device isEqual:expected]?@"PASS":@"FAIL",device,expected]);
         writeLine([NSString stringWithFormat:@"PROBE NSProcessInfo string=%@",NSProcessInfo.processInfo.operatingSystemVersionString]);
         NSOperatingSystemVersion v=NSProcessInfo.processInfo.operatingSystemVersion;
-        NSOperatingSystemVersion expectedNumeric=enabled?targetVersion:actual;
+        NSOperatingSystemVersion expectedNumeric=enabled && WAHookEnabled(hookSettings,@"HookProcessVersion")?targetVersion:actual;
         BOOL numericPass=v.majorVersion==expectedNumeric.majorVersion && v.minorVersion==expectedNumeric.minorVersion && v.patchVersion==expectedNumeric.patchVersion;
         writeLine([NSString stringWithFormat:@"PROBE numeric %@ value=%ld.%ld.%ld availability uses actual OS",numericPass?@"PASS":@"FAIL",(long)v.majorVersion,(long)v.minorVersion,(long)v.patchVersion]);
         for (NSString *key in @[@"kern.osproductversion",@"kern.osversion"]) {
             char buffer[128]={0}; size_t size=sizeof(buffer);
             int result=sysctlbyname(key.UTF8String,buffer,&size,NULL,0);
-            NSString *expectedValue=[key isEqual:@"kern.osversion"] ? (enabled?build:realBuild) : (enabled?version:realVersion);
+            BOOL spoof=enabled && WAHookEnabled(hookSettings,@"HookSysctlByName");
+            NSString *expectedValue=[key isEqual:@"kern.osversion"] ? (spoof?build:realBuild) : (spoof?version:realVersion);
             BOOL pass=result==0 && [[NSString stringWithUTF8String:buffer] isEqual:expectedValue];
             writeLine([NSString stringWithFormat:@"PROBE %@ %@ value=%s result=%d",key,pass?@"PASS":@"FAIL",buffer,result]);
         }
@@ -441,7 +462,8 @@ static void runDiagnostics(void) {
             NSDictionary *sample=@{@"ProductName":@"iPhone OS",@"ProductVersion":realVersion,@"ProductBuildVersion":realBuild};
             NSData *data=[NSPropertyListSerialization dataWithPropertyList:sample format:NSPropertyListXMLFormat_v1_0 options:0 error:nil];
             NSDictionary *parsed=[NSPropertyListSerialization propertyListWithData:data options:0 format:NULL error:nil];
-            BOOL pass=[parsed[@"ProductVersion"] isEqual:(enabled?version:realVersion)] && [parsed[@"ProductBuildVersion"] isEqual:(enabled?build:realBuild)];
+            BOOL spoof=enabled && (WAHookEnabled(hookSettings,@"HookFoundationParser") || WAHookEnabled(hookSettings,@"HookCFParser"));
+            BOOL pass=[parsed[@"ProductVersion"] isEqual:(spoof?version:realVersion)] && [parsed[@"ProductBuildVersion"] isEqual:(spoof?build:realBuild)];
             writeLine([NSString stringWithFormat:@"PROBE Foundation system plist=%@",pass?@"PASS":@"FAIL"]);
         }
         FILE *file=fopen("/System/Library/CoreServices/SystemVersion.plist","rb");
@@ -449,9 +471,11 @@ static void runDiagnostics(void) {
             NSMutableData *bytes=[NSMutableData data]; unsigned char chunk[1024]; size_t length;
             while ((length=fread(chunk,1,sizeof(chunk),file))>0 && bytes.length<65536) [bytes appendBytes:chunk length:length];
             fclose(file);
-            CFPropertyListRef raw=originalParse ? originalParse(kCFAllocatorDefault,(CFDataRef)bytes,0,NULL,NULL) : NULL;
-            BOOL pass=raw && CFGetTypeID(raw)==CFDictionaryGetTypeID() && [[(NSDictionary *)raw objectForKey:@"ProductVersion"] isEqual:(enabled?version:realVersion)];
-            writeLine([NSString stringWithFormat:@"PROBE raw fopen content=%@",pass?@"PASS":@"FAIL or parser unavailable"]);
+            CFPropertyListRef raw=originalParse ? originalParse(kCFAllocatorDefault,(CFDataRef)bytes,0,NULL,NULL) : CFPropertyListCreateWithData(kCFAllocatorDefault,(CFDataRef)bytes,0,NULL,NULL);
+            // libc fopen can internally call a hooked open variant. Report content without
+            // claiming an isolated fopen result when lower-level hooks are enabled.
+            BOOL pass=raw && CFGetTypeID(raw)==CFDictionaryGetTypeID();
+            writeLine([NSString stringWithFormat:@"PROBE raw fopen readable=%@ ProductVersion=%@ (consult HOOK_CONFIG for overlapping hooks)",pass?@"YES":@"NO",pass?[(NSDictionary *)raw objectForKey:@"ProductVersion"]:@"unavailable"]);
             if (raw) CFRelease(raw);
         } else writeLine(@"PROBE raw fopen content=OPEN FAILED");
         writeLine(@"PROBE entries are self-tests. HIT entries are observed calls, not proof of server acceptance.");
@@ -465,6 +489,7 @@ __attribute__((constructor)) static void initialize(void) {
         // Physical loader state is authoritative. Old Enabled preferences are ignored.
         // This guard also protects against a loader that cached the old filename.
         NSDictionary *settings=WAReadSettings();
+        hookSettings=[settings copy];
         if (access("/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib.disabled",F_OK)==0) return;
         if (business && !WASettingBool(settings,@"IncludeBusiness")) return;
         enabled=YES;
@@ -481,7 +506,7 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.8 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.9 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         NSDictionary *profile=[NSDictionary dictionaryWithContentsOfFile:@"/var/jb/Library/Application Support/WAOSVersion/Profile.plist"];
         if (!validVersion(profile[@"ProductVersion"],&targetVersion) || !validBuild(profile[@"ProductBuildVersion"])) { writeLine(@"ERROR invalid or unreadable OS profile; no spoof hooks installed"); return; }
@@ -499,8 +524,9 @@ __attribute__((constructor)) static void initialize(void) {
         diagnosticProbe=YES;
         prepareSystemVersionSnapshot();
         diagnosticProbe=NO;
-        installStringGetter(UIDevice.class,@selector(systemVersion),version,NO);
-        installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),descriptionString,NO);
+        if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),version,NO);
+        if (hookEnabled(@"HookProcessVersionString")) installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),descriptionString,NO);
+        if (hookEnabled(@"HookProcessVersion")) {
         Method m=class_getInstanceMethod(NSProcessInfo.class,@selector(operatingSystemVersion));
         IMP original=method_getImplementation(m);
         class_replaceMethod(NSProcessInfo.class,@selector(operatingSystemVersion),imp_implementationWithBlock(^NSOperatingSystemVersion(id receiver) {
@@ -516,6 +542,7 @@ __attribute__((constructor)) static void initialize(void) {
             if (actual.minorVersion!=q.minorVersion) return actual.minorVersion>q.minorVersion;
             return actual.patchVersion>=q.patchVersion;
         }),method_getTypeEncoding(m));
+        }
         // Never enumerate the runtime class list: this realizes unrelated Swift
         // classes while dyld is still running initializers (launch crash on 16.3).
         [installedHooks addObject:@"private getter discovery=removed (unsafe global class realization)"];

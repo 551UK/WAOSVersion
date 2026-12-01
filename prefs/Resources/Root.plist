@@ -36,6 +36,7 @@
 			<key>label</key>
 			<string>Include WhatsApp Business</string>
 		</dict>
+		<dict><key>cell</key><string>PSLinkCell</string><key>detail</key><string>WAHooks</string><key>label</key><string>Hook Testing</string></dict>
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>

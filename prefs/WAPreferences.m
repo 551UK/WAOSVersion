@@ -62,6 +62,8 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     NSString *reply=[(__bridge NSString *)name copy];
     dispatch_async(dispatch_get_main_queue(), ^{ [controller diagnosticReply:reply]; });
 }
+@interface WAHooks : WAPreferences
+@end
 @interface WADiagnostics : WAPreferences
 @end
 @implementation WAPreferences
@@ -72,6 +74,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 - (id)readPreferenceValue:(PSSpecifier *)specifier {
     NSString *key=[specifier propertyForKey:@"key"];
     if ([key isEqual:@"Enabled"]) return @(injectionEnabled());
+    if ([WAHookKeys() containsObject:key]) return @(WAHookEnabled(WAReadSettings(),key));
     return @(WASettingBool(WAReadSettings(),key));
 }
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
@@ -99,6 +102,17 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     else notify(@"uk.local.waosversion/preferencesChanged");
     if ([key isEqual:@"LoggingEnabled"] && [value boolValue] && !injectionEnabled()) [self showMessage:@"Logging is selected, but injection is OFF. Turn Enabled ON, respring and relaunch WhatsApp to create a log. OFF intentionally loads no diagnostic code."];
 }
+- (void)setAllHooks:(BOOL)on {
+    NSMutableDictionary *settings=[WAReadSettings() mutableCopy] ?: [NSMutableDictionary dictionary];
+    for (NSString *key in WAHookKeys()) settings[key]=@(on);
+    BOOL success=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
+    NSDictionary *saved=WAReadSettings();
+    for (NSString *key in WAHookKeys()) if (WAHookEnabled(saved,key)!=on) success=NO;
+    [self reloadSpecifiers];
+    [self showMessage:success?@"Saved. Fully close and reopen WhatsApp before testing.":@"Could not save all hook settings. Check the switches before testing."];
+}
+- (void)allHooksOff { [self setAllHooks:NO]; }
+- (void)allHooksOn { [self setAllHooks:YES]; }
 - (void)showMessage:(NSString *)message {
     UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"WAOSVersion" message:message preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
@@ -149,6 +163,13 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 @implementation WADiagnostics
 - (NSArray *)specifiers {
     if (!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"Diagnostics" target:self];
+    return _specifiers;
+}
+@end
+
+@implementation WAHooks
+- (NSArray *)specifiers {
+    if (!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"Hooks" target:self];
     return _specifiers;
 }
 @end
