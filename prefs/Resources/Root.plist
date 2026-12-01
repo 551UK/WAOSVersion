@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Reports iOS 27.2.1 (24B156). Enabled is the master switch. Business is optional and off by default. Fully close and reopen each affected app after changing either switch. Logging and diagnostics apply only to normal WhatsApp.</string>
+			<string>Off by default. After changing Enabled or Business, fully close and reopen the affected app. If settings cannot be read, no hooks are installed. Logging applies only to normal WhatsApp.</string>
 			<key>label</key>
 			<string>WhatsApp OS Version</string>
 		</dict>
@@ -16,7 +16,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>default</key>
-			<true/>
+			<false/>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>key</key>

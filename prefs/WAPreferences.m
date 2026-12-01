@@ -2,8 +2,8 @@
 #import <Preferences/PSSpecifier.h>
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
+#import "../WASettings.h"
 
-static NSString *const Domain=@"uk.local.waosversion";
 static NSString *logLocation(void) {
     Class cls=NSClassFromString(@"LSApplicationProxy");
     SEL lookup=NSSelectorFromString(@"applicationProxyForIdentifier:");
@@ -46,12 +46,19 @@ static void notify(NSString *name) {
     return _specifiers;
 }
 - (id)readPreferenceValue:(PSSpecifier *)specifier {
-    CFPropertyListRef value=CFPreferencesCopyAppValue((__bridge CFStringRef)[specifier propertyForKey:@"key"],(__bridge CFStringRef)Domain);
-    return value ? CFBridgingRelease(value) : [specifier propertyForKey:@"default"];
+    return @(WASettingBool(WAReadSettings(),[specifier propertyForKey:@"key"]));
 }
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
-    CFPreferencesSetAppValue((__bridge CFStringRef)[specifier propertyForKey:@"key"],(__bridge CFPropertyListRef)value,(__bridge CFStringRef)Domain);
-    CFPreferencesAppSynchronize((__bridge CFStringRef)Domain);
+    NSMutableDictionary *settings=[WAReadSettings() mutableCopy] ?: [NSMutableDictionary dictionary];
+    NSString *key=[specifier propertyForKey:@"key"];
+    settings[key]=@([value boolValue]);
+    BOOL written=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
+    BOOL verified=written && WASettingBool(WAReadSettings(),key)==[value boolValue];
+    if (!verified) {
+        [self reloadSpecifiers];
+        [self showMessage:@"The setting could not be saved. WAOSVersion stays disabled if its settings file cannot be read."];
+        return;
+    }
     notify(@"uk.local.waosversion/preferencesChanged");
 }
 - (void)showMessage:(NSString *)message {

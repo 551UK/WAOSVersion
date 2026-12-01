@@ -9,6 +9,7 @@ For rootless iOS 16+ with compatible tweak injection. Does not change WhatsAppâ€
 - `UIDevice` and `NSProcessInfo` version getters
 - `sysctl` / `sysctlbyname` version and build queries
 - `SystemVersion.plist` parsers, file reads and CF streams
-- WhatsAppâ€™s `currentDeviceSystemVersion` getters
 - User-agent payload: `osVersion` and `osBuildNumber`
 - `WADeprecatedPlatformCutOffDate`
+
+Disabled by default. Enable in Settings, then fully close and reopen WhatsApp.

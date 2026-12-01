@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "WASettings.h"
 #import <UIKit/UIKit.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <objc/runtime.h>
@@ -24,7 +25,6 @@ static CFPropertyListRef (*originalParse)(CFAllocatorRef, CFDataRef, CFOptionFla
 static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME];
 static size_t productLen, buildLen;
 
-static const CFStringRef preferencesDomain=CFSTR("uk.local.waosversion");
 static BOOL loggingEnabled;
 static dispatch_queue_t logQueue;
 static NSMutableSet *seenHits;
@@ -77,16 +77,14 @@ static void recordValueHit(NSString *name,id original,id replacement) {
     if (recordHit(name)) writeLine([NSString stringWithFormat:@"VALUE %@ original=%@ returned=%@",name,safeVersionValue(original),safeVersionValue(replacement)]);
 }
 static BOOL preference(NSString *key, BOOL fallback) {
-    CFPropertyListRef value=CFPreferencesCopyAppValue((CFStringRef)key,preferencesDomain);
-    BOOL result=value && [(id)value respondsToSelector:@selector(boolValue)] ? [(id)value boolValue] : fallback;
-    if (value) CFRelease(value);
-    return result;
+    NSDictionary *settings=WAReadSettings();
+    id value=settings[key];
+    return [value isKindOfClass:NSNumber.class] ? [value boolValue] : fallback;
 }
 static void runDiagnostics(void);
 static void preferencesChanged(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef info) {
     BOOL requested=name && CFEqual(name,CFSTR("uk.local.waosversion/diagnose"));
     dispatch_async(dispatch_get_main_queue(), ^{
-        CFPreferencesAppSynchronize(preferencesDomain);
         BOOL wasOn=__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED);
         BOOL isOn=preference(@"LoggingEnabled",NO);
         __atomic_store_n(&loggingEnabled,isOn,__ATOMIC_RELAXED);
@@ -384,23 +382,6 @@ static void installPayloadHooks(void) {
         installStringGetter(cls,getter,replacement,NO);
     }
 }
-static void installPrivateGetters(void) {
-    unsigned n=0; Class *classes=objc_copyClassList(&n);
-    SEL selector=sel_registerName("currentDeviceSystemVersion");
-    for (unsigned i=0;i<n;i++) {
-        const char *image=class_getImageName(classes[i]);
-        if (!image || ![[NSString stringWithUTF8String:image] hasPrefix:[NSBundle.mainBundle.bundlePath stringByAppendingString:@"/"]]) continue;
-        Class candidates[]={classes[i],object_getClass(classes[i])};
-        for (unsigned j=0;j<2;j++) {
-            unsigned count=0; Method *methods=class_copyMethodList(candidates[j],&count);
-            for (unsigned k=0;k<count;k++) {
-                if (method_getName(methods[k])==selector) installStringGetter(candidates[j],selector,version,YES);
-            }
-            free(methods);
-        }
-    }
-    free(classes);
-}
 static NSDate *(*originalPlatformCutoff)(void);
 static NSDate *platformCutoff(void) {
     if (!enabled) return originalPlatformCutoff();
@@ -415,7 +396,7 @@ static void runDiagnostics(void) {
     diagnosticProbe=YES;
     @try {
         writeLine([NSString stringWithFormat:@"SESSION pid=%d enabled=%@ actual=%@ (%@) target=%@ (%@)",getpid(),enabled?@"YES":@"NO",realVersion,realBuild,version,build]);
-        writeLine([NSString stringWithFormat:@"ENV tweak=0.3.5 app=%@ appBuild=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]]);
+        writeLine([NSString stringWithFormat:@"ENV tweak=0.3.6 app=%@ appBuild=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]]);
         NSDictionary *counts;
         @synchronized(seenHits) { counts=[hitCounts copy]; }
         if (!counts.count) writeLine(@"COUNTS no observed hook calls since logging was enabled");
@@ -468,8 +449,12 @@ __attribute__((constructor)) static void initialize(void) {
         NSString *bundleID=NSBundle.mainBundle.bundleIdentifier;
         BOOL business=[bundleID isEqual:@"net.whatsapp.WhatsAppSMB"];
         if (![bundleID isEqual:@"net.whatsapp.WhatsApp"] && !business) return;
-        CFPreferencesAppSynchronize(preferencesDomain);
-        if (business && (!preference(@"IncludeBusiness",NO) || !preference(@"Enabled",YES))) return;
+        // Fail closed BEFORE version queries, log setup, class lookups or hooks.
+        // Both processes read the same explicit file written by Settings.
+        NSDictionary *settings=WAReadSettings();
+        if (!WASettingBool(settings,@"Enabled")) return;
+        if (business && !WASettingBool(settings,@"IncludeBusiness")) return;
+        enabled=YES;
         NSDictionary *profile=[NSDictionary dictionaryWithContentsOfFile:@"/var/jb/Library/Application Support/WAOSVersion/Profile.plist"];
         if (!validVersion(profile[@"ProductVersion"],&targetVersion) || !validBuild(profile[@"ProductBuildVersion"])) return;
         version=[profile[@"ProductVersion"] copy]; build=[profile[@"ProductBuildVersion"] copy];
@@ -484,8 +469,6 @@ __attribute__((constructor)) static void initialize(void) {
         installedHooks=[NSMutableArray new]; seenHits=[NSMutableSet new]; hitCounts=[NSMutableDictionary new];
         logQueue=dispatch_queue_create("uk.local.waosversion.log",DISPATCH_QUEUE_SERIAL);
         logPath=[[[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject] stringByAppendingPathComponent:@"WAOSVersion/diagnostics.log"] copy];
-        CFPreferencesAppSynchronize(preferencesDomain);
-        enabled=preference(@"Enabled",YES);
         __atomic_store_n(&loggingEnabled,!business && preference(@"LoggingEnabled",NO),__ATOMIC_RELAXED);
         if (!business) {
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/preferencesChanged"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
@@ -494,7 +477,6 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        if (!enabled) { runDiagnostics(); return; }
         diagnosticProbe=YES;
         prepareSystemVersionSnapshot();
         diagnosticProbe=NO;
@@ -515,7 +497,9 @@ __attribute__((constructor)) static void initialize(void) {
             if (actual.minorVersion!=q.minorVersion) return actual.minorVersion>q.minorVersion;
             return actual.patchVersion>=q.patchVersion;
         }),method_getTypeEncoding(m));
-        installPrivateGetters();
+        // Never enumerate the runtime class list: this realizes unrelated Swift
+        // classes while dyld is still running initializers (launch crash on 16.3).
+        [installedHooks addObject:@"private getter discovery=removed (unsafe global class realization)"];
         installPayloadHooks();
         installFoundationParser();
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");

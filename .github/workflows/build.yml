@@ -24,6 +24,8 @@ jobs:
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
       - name: Check sysctl buffer contract
         run: python3 tests/test_sysctl_contract.py
+      - name: Check startup safety
+        run: python3 tests/test_startup_safety.py
       - name: Build
         run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
       - uses: actions/upload-artifact@v4
@@ -34,19 +36,14 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.5
-          name: WAOSVersion 0.3.5
+          tag_name: v0.3.6
+          name: WAOSVersion 0.3.6
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
           body: |
-            Rootless iOS 16+ package with no upper iOS installation limit. Compatible tweak injection is required; newer OS versions are not device-tested. Reports iOS 27.2.1 (24B156) inside WhatsApp.
-            Optional WhatsApp Business spoofing (off by default). Logging remains exclusive to normal WhatsApp.
-            Adds Settings with WhatsApp icon, Enabled switch, optional logging, diagnostic snapshots, log viewer and Filza link.
-            Adds the verified deprecated-platform cutoff override, per-hook counts, before/after version values and automatic background snapshots.
-            Adds type-checked osVersion and osBuildNumber hooks on the WhatsApp client user-agent payload, based on verified 26.32.75 metadata.
-            Redirects read-only C file access to SystemVersion.plist to an app-local spoofed snapshot; the system file is not modified.
-            Covers standard NSData/NSDictionary SystemVersion file readers as well as the CF/Foundation data plist parsers.
-            Corrects private getter chaining and plist ownership/mutability; adds explicit Foundation plist parsing coverage.
-            After installation or changing Enabled, fully close and reopen WhatsApp. Logging defaults to off.
-            Local probes and hook hits do not prove server acceptance. This is not an all-source spoof and cannot guarantee avoiding logout. On-device validation is still required.
+            Fixes the reported launch crash by removing the global Objective-C class scan that forced Swift metadata initialization.
+            Fixes the master switch: shared settings file, default OFF, and no hooks if preferences are missing or unreadable.
+            After updating, open Settings → WAOSVersion and explicitly enable it. Fully close and reopen WhatsApp after changing the master switch.
+            Retains OS getters, payload OS fields, system-version file hooks, optional Business support and normal-WhatsApp diagnostics.
+            Build checks passed; the launch fix still needs confirmation on your device.
