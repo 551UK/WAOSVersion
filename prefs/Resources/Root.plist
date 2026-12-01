@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Reports iOS 27.2.1 (24B156) inside WhatsApp. After changing Enabled, fully close WhatsApp from the app switcher and reopen it. Does not update iOS or WhatsApp.</string>
+			<key>label</key>
+			<string>WhatsApp OS Version</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>key</key>
+			<string>Enabled</string>
+			<key>label</key>
+			<string>Enabled</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>detail</key>
+			<string>WADiagnostics</string>
+			<key>label</key>
+			<string>Diagnostics</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Version reporting does not guarantee continued login. API availability checks retain the real iOS version to avoid enabling unavailable APIs.</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>WAOSVersion</string>
+</dict>
+</plist>

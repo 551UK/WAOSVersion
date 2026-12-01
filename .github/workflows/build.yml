@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -15,6 +15,8 @@ jobs:
           brew install ldid dpkg make
           git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+      - name: Check sysctl buffer contract
+        run: python3 tests/test_sysctl_contract.py
       - name: Build
         run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
       - uses: actions/upload-artifact@v4
@@ -22,3 +24,17 @@ jobs:
           name: WAOSVersion-rootless
           path: packages/*.deb
           if-no-files-found: error
+      - name: Publish versioned release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.3.0
+          name: WAOSVersion 0.3.0
+          target_commitish: ${{ github.sha }}
+          files: packages/*.deb
+          fail_on_unmatched_files: true
+          body: |
+            Rootless iOS 16 package. Reports iOS 27.2.1 (24B156) inside WhatsApp.
+            Adds Settings with WhatsApp icon, Enabled switch, optional logging, diagnostic snapshots, log viewer and Filza link.
+            Corrects private getter chaining and plist ownership/mutability; adds explicit Foundation plist parsing coverage.
+            After installation or changing Enabled, fully close and reopen WhatsApp. Logging defaults to off.
+            Local probes and hook hits do not prove server acceptance. This is not an all-source spoof and cannot guarantee avoiding logout. On-device validation is still required.

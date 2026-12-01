@@ -1,8 +1,8 @@
 Package: uk.local.waosversion
 Name: WAOSVersion
-Version: 0.2.0
+Version: 0.3.0
 Architecture: iphoneos-arm64
 Description: Experimental app-local OS version compatibility reporting.
 Maintainer: 551UK
 Section: Tweaks
-Depends: firmware (>= 16.0), mobilesubstrate
+Depends: firmware (>= 16.0), mobilesubstrate, preferenceloader

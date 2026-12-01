@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>Logging is off by default. Records hook status and version queries only. No messages, phone numbers, tokens or network bodies. Logs rotate at approximately 512 KB.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>key</key>
+			<string>LoggingEnabled</string>
+			<key>label</key>
+			<string>Logging</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>runDiagnostics</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Run Diagnostic Snapshot</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>viewLog</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>View Log</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>WhatsApp/Documents/WAOSVersion/diagnostics.log. Tap below to open the full location in Filza or copy it.</string>
+			<key>label</key>
+			<string>Log Location</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>openFilza</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Open Log Location in Filza</string>
+		</dict>
+		<dict>
+			<key>action</key>
+			<string>copyLocation</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Copy Full Log Path</string>
+		</dict>
+	</array>
+	<key>title</key>
+	<string>Diagnostics</string>
+</dict>
+</plist>

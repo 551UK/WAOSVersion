@@ -4,151 +4,292 @@
 #import <objc/runtime.h>
 #include <dlfcn.h>
 #include <sys/sysctl.h>
-#include <syslog.h>
 #include <errno.h>
-#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
-#define VERSION "27.2.1"
-#define BUILD "24B156"
+// One profile drives every replacement. An unverified profile is never enabled.
 static NSString *version, *build, *descriptionString, *realVersion, *realBuild;
-static NSOperatingSystemVersion actual;
+static NSOperatingSystemVersion targetVersion, actual;
+static BOOL enabled;
 static void (*hookFunction)(void *, void *, void **);
 static int (*originalByName)(const char *, void *, size_t *, void *, size_t);
 static int (*originalSysctl)(int *, unsigned, void *, size_t *, void *, size_t);
-static id (*originalWA)(void);
 static CFPropertyListRef (*originalParse)(CFAllocatorRef, CFDataRef, CFOptionFlags, CFPropertyListFormat *, CFErrorRef *);
-static int productMIB[16], buildMIB[16];
+static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME];
 static size_t productLen, buildLen;
-static void logOnce(const char *name, int *flag) {
-    if (!__atomic_exchange_n(flag, 1, __ATOMIC_RELAXED)) syslog(LOG_NOTICE, "WAOSVersion: %s", name);
+
+static const CFStringRef preferencesDomain=CFSTR("uk.local.waosversion");
+static BOOL loggingEnabled;
+static dispatch_queue_t logQueue;
+static NSMutableSet *seenHits;
+static NSMutableArray *installedHooks;
+static NSString *logPath;
+static __thread BOOL diagnosticProbe;
+static void writeLine(NSString *line) {
+    if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
+    dispatch_async(logQueue, ^{
+        @autoreleasepool {
+            if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
+            NSFileManager *fm=NSFileManager.defaultManager;
+            [fm createDirectoryAtPath:logPath.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil];
+            if ([fm attributesOfItemAtPath:logPath error:nil].fileSize>512*1024) {
+                NSString *previous=[logPath stringByAppendingString:@".previous"];
+                [fm removeItemAtPath:previous error:nil];
+                [fm moveItemAtPath:logPath toPath:previous error:nil];
+            }
+            if (![fm fileExistsAtPath:logPath]) [fm createFileAtPath:logPath contents:nil attributes:nil];
+            NSFileHandle *handle=[NSFileHandle fileHandleForWritingAtPath:logPath];
+            if (!handle) return;
+            @try {
+                [handle seekToEndOfFile];
+                NSString *entry=[NSString stringWithFormat:@"%@ %@\n",[NSDate date],line];
+                [handle writeData:[entry dataUsingEncoding:NSUTF8StringEncoding]];
+            } @catch (NSException *exception) { (void)exception; }
+            @finally { [handle closeFile]; }
+        }
+    });
 }
-#define LOG(name) do { static int seen; logOnce(name, &seen); } while(0)
-static NSString *deviceVersion(id self, SEL cmd) { LOG("UIDevice.systemVersion"); return version; }
-static NSString *processString(id self, SEL cmd) { LOG("NSProcessInfo.operatingSystemVersionString"); return descriptionString; }
-static NSOperatingSystemVersion processVersion(id self, SEL cmd) { LOG("NSProcessInfo.operatingSystemVersion"); return (NSOperatingSystemVersion){27,2,1}; }
-static BOOL atLeast(id self, SEL cmd, NSOperatingSystemVersion q) {
-    // Keep availability checks real, so unsupported APIs aren't intentionally enabled.
-    if (actual.majorVersion != q.majorVersion) return actual.majorVersion > q.majorVersion;
-    if (actual.minorVersion != q.minorVersion) return actual.minorVersion > q.minorVersion;
-    return actual.patchVersion >= q.patchVersion;
+static void recordHit(NSString *name) {
+    if (diagnosticProbe || !__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
+    @synchronized(seenHits) {
+        if ([seenHits containsObject:name]) return;
+        [seenHits addObject:name];
+    }
+    writeLine([NSString stringWithFormat:@"HIT %@ -> %@ (%@)",name,version,build]);
 }
-static id waVersion(void) { LOG("WASystemVersion"); return version; }
+static BOOL preference(NSString *key, BOOL fallback) {
+    CFPropertyListRef value=CFPreferencesCopyAppValue((CFStringRef)key,preferencesDomain);
+    BOOL result=value && [(id)value respondsToSelector:@selector(boolValue)] ? [(id)value boolValue] : fallback;
+    if (value) CFRelease(value);
+    return result;
+}
+static void runDiagnostics(void);
+static void preferencesChanged(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef info) {
+    BOOL requested=name && CFEqual(name,CFSTR("uk.local.waosversion/diagnose"));
+    dispatch_async(dispatch_get_main_queue(), ^{
+        CFPreferencesAppSynchronize(preferencesDomain);
+        BOOL wasOn=__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED);
+        BOOL isOn=preference(@"LoggingEnabled",NO);
+        __atomic_store_n(&loggingEnabled,isOn,__ATOMIC_RELAXED);
+        if (isOn && !wasOn) {
+            @synchronized(seenHits) { [seenHits removeAllObjects]; }
+            runDiagnostics();
+        }
+        if (requested && isOn && wasOn) runDiagnostics();
+    });
+}
+static BOOL validVersion(NSString *value, NSOperatingSystemVersion *result) {
+    if (![value isKindOfClass:NSString.class]) return NO;
+    NSArray *parts=[value componentsSeparatedByString:@"."];
+    if (parts.count<2 || parts.count>3) return NO;
+    NSInteger numbers[3]={0,0,0};
+    for (NSUInteger i=0;i<parts.count;i++) {
+        NSString *part=parts[i];
+        if (!part.length || [part rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789"] invertedSet]].location!=NSNotFound) return NO;
+        numbers[i]=part.integerValue;
+        if (numbers[i]<0 || numbers[i]>999) return NO;
+    }
+    if (!numbers[0]) return NO;
+    *result=(NSOperatingSystemVersion){numbers[0],numbers[1],numbers[2]};
+    return YES;
+}
+static BOOL validBuild(NSString *value) {
+    if (![value isKindOfClass:NSString.class]) return NO;
+    return [value rangeOfString:@"^[0-9]{2}[A-Z][0-9]{1,5}[a-z]?$" options:NSRegularExpressionSearch].location!=NSNotFound;
+}
 static const char *valueFor(const char *name) {
-    if (!name) return NULL;
-    if (!strcmp(name, "kern.osversion")) return BUILD;
-    if (!strcmp(name, "kern.osproductversion")) return VERSION;
+    if (!enabled || !name) return NULL;
+    if (!strcmp(name,"kern.osversion")) return build.UTF8String;
+    if (!strcmp(name,"kern.osproductversion")) return version.UTF8String;
     return NULL;
 }
 static int respond(const char *value, void *out, size_t *size) {
-    size_t n = strlen(value)+1;
     if (!size) { errno=EFAULT; return -1; }
-    if (!out) { *size=n; return 0; }
-    size_t available=*size; *size=n;
-    if (available<n) { memcpy(out,value,available); errno=ENOMEM; return -1; }
-    memcpy(out,value,n); return 0;
+    size_t required=strlen(value)+1;
+    if (!out) { *size=required; return 0; }
+    size_t copied=MIN(*size,required);
+    memcpy(out,value,copied);
+    *size=copied;
+    if (copied<required) { errno=ENOMEM; return -1; }
+    return 0;
 }
 static int byName(const char *name, void *out, size_t *size, void *in, size_t inSize) {
-    const char *v=valueFor(name);
-    if (v && !in) { LOG("sysctlbyname version query"); return respond(v,out,size); }
+    const char *value=valueFor(name);
+    if (value && !in && !inSize) { recordHit(@"sysctlbyname"); return respond(value,out,size); }
     return originalByName(name,out,size,in,inSize);
 }
 static int byMIB(int *name,unsigned len,void *out,size_t *size,void *in,size_t inSize) {
-    if (!in && name) {
-        const char *v=NULL;
-        if (productLen && len==productLen && !memcmp(name,productMIB,len*sizeof(int))) v=VERSION;
-        if (buildLen && len==buildLen && !memcmp(name,buildMIB,len*sizeof(int))) v=BUILD;
-        if (v) { LOG("sysctl version MIB query"); return respond(v,out,size); }
+    if (enabled && !in && !inSize && name) {
+        const char *value=NULL;
+        if (productLen && len==productLen && !memcmp(name,productMIB,len*sizeof(int))) value=version.UTF8String;
+        if (buildLen && len==buildLen && !memcmp(name,buildMIB,len*sizeof(int))) value=build.UTF8String;
+        if (value) { recordHit(@"sysctl MIB"); return respond(value,out,size); }
     }
     return originalSysctl(name,len,out,size,in,inSize);
 }
-static void replace(Class c, SEL sel, IMP imp) {
-    if (!c) return;
-    Method m=class_getInstanceMethod(c,sel);
-    if (m) method_setImplementation(m,imp);
+static NSDictionary *replaceSystemDictionary(NSDictionary *d) {
+    if (!enabled || ![d isKindOfClass:NSDictionary.class] || !realBuild) return d;
+    if (![d[@"ProductName"] isEqual:@"iPhone OS"] || ![d[@"ProductVersion"] isEqual:realVersion] || ![d[@"ProductBuildVersion"] isEqual:realBuild]) return d;
+    NSMutableDictionary *copy=[[d mutableCopy] autorelease];
+    copy[@"ProductVersion"]=version;
+    copy[@"ProductBuildVersion"]=build;
+    if (copy[@"ProductUserVisibleVersion"]) copy[@"ProductUserVisibleVersion"]=version;
+    recordHit(@"SystemVersion plist");
+    return copy;
 }
-struct Getter { Class c; IMP original; };
-static struct Getter getters[256]; static unsigned count;
-static id privateGetter(id self, SEL cmd) {
-    for (Class c=object_getClass(self); c; c=class_getSuperclass(c)) {
-        for (unsigned i=0;i<count;i++) if (getters[i].c==c) {
-            id result=((id(*)(id,SEL))getters[i].original)(self,cmd);
-            if ([result isKindOfClass:[NSString class]] && ([result isEqualToString:realVersion] || [result isEqualToString:version])) {
-                LOG("currentDeviceSystemVersion"); return version;
-            }
-            return result;
-        }
+static CFPropertyListRef parse(CFAllocatorRef allocator, CFDataRef data, CFOptionFlags options, CFPropertyListFormat *format, CFErrorRef *error) {
+    CFPropertyListRef result=originalParse(allocator,data,options,format,error);
+    if (!enabled || !result || CFGetTypeID(result)!=CFDictionaryGetTypeID()) return result;
+    NSDictionary *replacement=replaceSystemDictionary((NSDictionary *)result);
+    if (replacement==(id)result) return result;
+    // Preserve Create-rule ownership and the requested mutability, including leaves.
+    CFPropertyListRef copy=CFPropertyListCreateDeepCopy(allocator,(CFPropertyListRef)replacement,options);
+    if (!copy) return result;
+    CFRelease(result);
+    return copy;
+}
+// Foundation is not required to call the exported CF parser internally.
+// Hook its public data entry point explicitly, with its exact Objective-C ABI.
+static void installFoundationParser(void) {
+    Class cls=object_getClass(NSPropertyListSerialization.class);
+    SEL sel=@selector(propertyListWithData:options:format:error:);
+    Method method=class_getInstanceMethod(cls,sel);
+    if (!method) return;
+    IMP original=method_getImplementation(method);
+    IMP hook=imp_implementationWithBlock(^id(id receiver, NSData *data, NSPropertyListReadOptions options, NSPropertyListFormat *format, NSError **error) {
+        id result=((id(*)(id,SEL,NSData *,NSPropertyListReadOptions,NSPropertyListFormat *,NSError **))original)(receiver,sel,data,options,format,error);
+        if (![result isKindOfClass:NSDictionary.class]) return result;
+        NSDictionary *replacement=replaceSystemDictionary(result);
+        if (replacement==result) return result;
+        CFPropertyListRef copy=CFPropertyListCreateDeepCopy(kCFAllocatorDefault,(CFPropertyListRef)replacement,options);
+        return copy ? [(id)copy autorelease] : result;
+    });
+    class_replaceMethod(cls,sel,hook,method_getTypeEncoding(method));
+    [installedHooks addObject:@"NSPropertyListSerialization.data=installed"];
+}
+static BOOL installFunction(const char *name, void *replacement, void **original) {
+    void *target=dlsym(RTLD_DEFAULT,name);
+    if (!target || !hookFunction) {
+        [installedHooks addObject:[NSString stringWithFormat:@"%s=unavailable",name]];
+        return NO;
     }
-    return nil;
+    hookFunction(target,replacement,original);
+    BOOL success=*original!=NULL;
+    [installedHooks addObject:[NSString stringWithFormat:@"%s=%@",name,success?@"installed":@"failed"]];
+    return success;
+}
+// Capture each implementation independently. Searching by receiver class recurses
+// when an override calls super, and mutating inherited Methods affects other classes.
+static BOOL installStringGetter(Class cls, SEL selector, NSString *replacement, BOOL requireRealMatch) {
+    Method method=class_getInstanceMethod(cls,selector);
+    if (!method || method_getNumberOfArguments(method)!=2) return NO;
+    char type[64]; method_getReturnType(method,type,sizeof(type));
+    if (type[0]!='@') return NO;
+    IMP original=method_getImplementation(method);
+    IMP hook=imp_implementationWithBlock(^id(id receiver) {
+        id value=((id(*)(id,SEL))original)(receiver,selector);
+        if (!enabled || (requireRealMatch && ![value isEqual:realVersion])) return value;
+        recordHit(NSStringFromSelector(selector));
+        return replacement;
+    });
+    class_replaceMethod(cls,selector,hook,method_getTypeEncoding(method));
+    [installedHooks addObject:[NSString stringWithFormat:@"%@.%@=installed",NSStringFromClass(cls),NSStringFromSelector(selector)]];
+    return YES;
 }
 static void installPrivateGetters(void) {
     unsigned n=0; Class *classes=objc_copyClassList(&n);
-    SEL sel=sel_registerName("currentDeviceSystemVersion");
-    for (unsigned i=0;i<n && count<256;i++) {
+    SEL selector=sel_registerName("currentDeviceSystemVersion");
+    for (unsigned i=0;i<n;i++) {
         const char *image=class_getImageName(classes[i]);
         if (!image || !strstr(image,"/WhatsApp.app/")) continue;
         Class candidates[]={classes[i],object_getClass(classes[i])};
-        for (unsigned j=0;j<2 && count<256;j++) {
-            Class c=candidates[j]; unsigned nm=0; Method *methods=class_copyMethodList(c,&nm);
-            for (unsigned k=0;k<nm && count<256;k++) {
-                Method m=methods[k];
-                if (method_getName(m)!=sel || method_getNumberOfArguments(m)!=2) continue;
-                char ret[32]; method_getReturnType(m,ret,sizeof ret);
-                if (ret[0]!='@') continue;
-                getters[count++]=(struct Getter){c,method_getImplementation(m)};
-                method_setImplementation(m,(IMP)privateGetter);
+        for (unsigned j=0;j<2;j++) {
+            unsigned count=0; Method *methods=class_copyMethodList(candidates[j],&count);
+            for (unsigned k=0;k<count;k++) {
+                if (method_getName(methods[k])==selector) installStringGetter(candidates[j],selector,version,YES);
             }
             free(methods);
         }
     }
     free(classes);
 }
-// Only recognize actual system-version metadata, not arbitrary application plists.
-static CFPropertyListRef parse(CFAllocatorRef allocator, CFDataRef data, CFOptionFlags options, CFPropertyListFormat *format, CFErrorRef *error) {
-    CFPropertyListRef result=originalParse(allocator,data,options,format,error);
-    if (!result || CFGetTypeID(result)!=CFDictionaryGetTypeID() || !realVersion || !realBuild) return result;
-    NSDictionary *d=(NSDictionary *)result;
-    if (![d[@"ProductName"] isEqual:@"iPhone OS"] || ![d[@"ProductVersion"] isEqual:realVersion] || ![d[@"ProductBuildVersion"] isEqual:realBuild]) return result;
-    NSMutableDictionary *copy=[d mutableCopy];
-    copy[@"ProductVersion"]=version; copy[@"ProductBuildVersion"]=build;
-    if (d[@"ProductUserVisibleVersion"]) copy[@"ProductUserVisibleVersion"]=version;
-    CFRelease(result);
-    LOG("SystemVersion property list");
-    if (options==kCFPropertyListImmutable) {
-        NSDictionary *immutable=[copy copy]; [copy release]; return (CFPropertyListRef)immutable;
-    }
-    return (CFPropertyListRef)copy;
-}
-static void installFunction(const char *name, void *replacement, void **original) {
-    void *target=dlsym(RTLD_DEFAULT,name);
-    if (target && hookFunction) hookFunction(target,replacement,original);
+static void runDiagnostics(void) {
+    if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
+    diagnosticProbe=YES;
+    @try {
+        writeLine([NSString stringWithFormat:@"SESSION pid=%d enabled=%@ actual=%@ (%@) target=%@ (%@)",getpid(),enabled?@"YES":@"NO",realVersion,realBuild,version,build]);
+        writeLine([@"INSTALL " stringByAppendingString:[installedHooks componentsJoinedByString:@"; "]]);
+        writeLine([NSString stringWithFormat:@"PROBE UIDevice=%@ NSProcessInfo=%@",UIDevice.currentDevice.systemVersion,NSProcessInfo.processInfo.operatingSystemVersionString]);
+        NSOperatingSystemVersion v=NSProcessInfo.processInfo.operatingSystemVersion;
+        writeLine([NSString stringWithFormat:@"PROBE numeric=%ld.%ld.%ld availability uses actual OS",(long)v.majorVersion,(long)v.minorVersion,(long)v.patchVersion]);
+        for (NSString *key in @[@"kern.osproductversion",@"kern.osversion"]) {
+            char buffer[128]={0}; size_t size=sizeof(buffer);
+            int result=sysctlbyname(key.UTF8String,buffer,&size,NULL,0);
+            writeLine([NSString stringWithFormat:@"PROBE %@=%s result=%d",key,buffer,result]);
+        }
+        if (productLen) {
+            char buffer[128]={0}; size_t size=sizeof(buffer);
+            int result=sysctl(productMIB,(unsigned)productLen,buffer,&size,NULL,0);
+            writeLine([NSString stringWithFormat:@"PROBE sysctl product MIB=%s result=%d",buffer,result]);
+        }
+        if (realVersion && realBuild) {
+            NSDictionary *sample=@{@"ProductName":@"iPhone OS",@"ProductVersion":realVersion,@"ProductBuildVersion":realBuild};
+            NSData *data=[NSPropertyListSerialization dataWithPropertyList:sample format:NSPropertyListXMLFormat_v1_0 options:0 error:nil];
+            NSDictionary *parsed=[NSPropertyListSerialization propertyListWithData:data options:0 format:NULL error:nil];
+            BOOL pass=[parsed[@"ProductVersion"] isEqual:(enabled?version:realVersion)] && [parsed[@"ProductBuildVersion"] isEqual:(enabled?build:realBuild)];
+            writeLine([NSString stringWithFormat:@"PROBE Foundation system plist=%@",pass?@"PASS":@"FAIL"]);
+        }
+        writeLine(@"PROBE entries are self-tests. HIT entries are observed calls, not proof of server acceptance.");
+    } @finally { diagnosticProbe=NO; }
 }
 __attribute__((constructor)) static void initialize(void) {
     @autoreleasepool {
-        if (![[[NSBundle mainBundle] bundleIdentifier] isEqualToString:@"net.whatsapp.WhatsApp"]) return;
-        version=[@VERSION retain]; build=[@BUILD retain];
+        if (![[NSBundle mainBundle].bundleIdentifier isEqual:@"net.whatsapp.WhatsApp"]) return;
+        NSDictionary *profile=[NSDictionary dictionaryWithContentsOfFile:@"/var/jb/Library/Application Support/WAOSVersion/Profile.plist"];
+        if (!validVersion(profile[@"ProductVersion"],&targetVersion) || !validBuild(profile[@"ProductBuildVersion"])) return;
+        version=[profile[@"ProductVersion"] copy]; build=[profile[@"ProductBuildVersion"] copy];
         descriptionString=[[NSString alloc] initWithFormat:@"Version %@ (Build %@)",version,build];
-        actual=[[NSProcessInfo processInfo] operatingSystemVersion];
-        realVersion=[[[UIDevice currentDevice] systemVersion] copy];
-        char buf[128]; size_t n=sizeof buf;
-        if (!sysctlbyname("kern.osversion",buf,&n,NULL,0)) realBuild=[[NSString alloc] initWithUTF8String:buf];
-        productLen=16; buildLen=16;
+        actual=NSProcessInfo.processInfo.operatingSystemVersion;
+        realVersion=[UIDevice.currentDevice.systemVersion copy];
+        char buffer[128]={0}; size_t size=sizeof(buffer);
+        if (!sysctlbyname("kern.osversion",buffer,&size,NULL,0) && memchr(buffer,0,sizeof(buffer))) realBuild=[[NSString alloc] initWithUTF8String:buffer];
+        productLen=CTL_MAXNAME; buildLen=CTL_MAXNAME;
         if (sysctlnametomib("kern.osproductversion",productMIB,&productLen)) productLen=0;
         if (sysctlnametomib("kern.osversion",buildMIB,&buildLen)) buildLen=0;
-        if (actual.majorVersion>0) {
-            replace([NSProcessInfo class],@selector(isOperatingSystemAtLeastVersion:),(IMP)atLeast);
-            replace([NSProcessInfo class],@selector(operatingSystemVersion),(IMP)processVersion);
-            replace([NSProcessInfo class],@selector(operatingSystemVersionString),(IMP)processString);
-        }
-        replace([UIDevice class],@selector(systemVersion),(IMP)deviceVersion);
+        installedHooks=[NSMutableArray new]; seenHits=[NSMutableSet new];
+        logQueue=dispatch_queue_create("uk.local.waosversion.log",DISPATCH_QUEUE_SERIAL);
+        logPath=[[[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject] stringByAppendingPathComponent:@"WAOSVersion/diagnostics.log"] copy];
+        CFPreferencesAppSynchronize(preferencesDomain);
+        enabled=preference(@"Enabled",YES);
+        __atomic_store_n(&loggingEnabled,preference(@"LoggingEnabled",NO),__ATOMIC_RELAXED);
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/preferencesChanged"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/diagnose"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+        if (!enabled) { runDiagnostics(); return; }
+        installStringGetter(UIDevice.class,@selector(systemVersion),version,NO);
+        installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),descriptionString,NO);
+        Method m=class_getInstanceMethod(NSProcessInfo.class,@selector(operatingSystemVersion));
+        IMP original=method_getImplementation(m);
+        class_replaceMethod(NSProcessInfo.class,@selector(operatingSystemVersion),imp_implementationWithBlock(^NSOperatingSystemVersion(id receiver) {
+            if (!enabled) return ((NSOperatingSystemVersion(*)(id,SEL))original)(receiver,@selector(operatingSystemVersion));
+            recordHit(@"operatingSystemVersion"); return targetVersion;
+        }),method_getTypeEncoding(m));
+        [installedHooks addObject:@"NSProcessInfo.operatingSystemVersion=installed"];
+        // Availability must describe the installed OS, even if Foundation delegates
+        // its check to the version getter above. Preserve the pre-hook OS snapshot.
+        m=class_getInstanceMethod(NSProcessInfo.class,@selector(isOperatingSystemAtLeastVersion:));
+        class_replaceMethod(NSProcessInfo.class,@selector(isOperatingSystemAtLeastVersion:),imp_implementationWithBlock(^BOOL(id receiver, NSOperatingSystemVersion q) {
+            if (actual.majorVersion!=q.majorVersion) return actual.majorVersion>q.majorVersion;
+            if (actual.minorVersion!=q.minorVersion) return actual.minorVersion>q.minorVersion;
+            return actual.patchVersion>=q.patchVersion;
+        }),method_getTypeEncoding(m));
         installPrivateGetters();
+        installFoundationParser();
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
-        if (hookFunction) {
-            installFunction("WASystemVersion",(void *)waVersion,(void **)&originalWA);
-            installFunction("sysctlbyname",(void *)byName,(void **)&originalByName);
-            installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);
-            installFunction("CFPropertyListCreateWithData",(void *)parse,(void **)&originalParse);
-        }
-        syslog(LOG_NOTICE,"WAOSVersion initialized; %u private getter candidates, function hooks %s",count,hookFunction?"available":"unavailable");
+        installFunction("sysctlbyname",(void *)byName,(void **)&originalByName);
+        installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);
+        installFunction("CFPropertyListCreateWithData",(void *)parse,(void **)&originalParse);
+        // WASystemVersion is deliberately not called with a guessed C ABI.
+        runDiagnostics();
     }
 }
