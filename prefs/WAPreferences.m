@@ -328,7 +328,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
     __weak UIAlertController *weakAlert=alert;
     [alert addAction:[UIAlertAction actionWithTitle:@"Save" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
-        NSArray *fields=weakAlert.textFields;
+        NSArray<UITextField *> *fields=weakAlert.textFields;
         NSString *v=[fields[0].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] ?: @"";
         NSString *b=[fields[1].text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] ?: @"";
         dispatch_async(dispatch_get_main_queue(), ^{ [self saveManualFirmware:@{@"ProductVersion":v,@"ProductBuildVersion":b}]; });
