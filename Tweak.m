@@ -325,6 +325,49 @@ static BOOL installStringGetter(Class cls, SEL selector, NSString *replacement, 
     [installedHooks addObject:[NSString stringWithFormat:@"%@.%@=installed",NSStringFromClass(cls),NSStringFromSelector(selector)]];
     return YES;
 }
+// Verified in WhatsApp 26.32.75 metadata: both fields are dynamic NSString
+// properties on the protobuf user-agent object (copy semantics).
+static void installPayloadHooks(void) {
+    Class cls=NSClassFromString(@"WAPBClientPayload_UserAgent");
+    if (!cls) { [installedHooks addObject:@"payload user-agent=unavailable"]; return; }
+    NSArray *fields=@[@"osVersion",@"osBuildNumber"];
+    NSArray *setters=@[@"setOsVersion:",@"setOsBuildNumber:"];
+    NSArray *values=@[version,build];
+    for (NSUInteger i=0;i<fields.count;i++) {
+        objc_property_t property=class_getProperty(cls,[fields[i] UTF8String]);
+        const char *attributes=property ? property_getAttributes(property) : NULL;
+        if (!attributes || !strstr(attributes,"T@\"NSString\"")) {
+            [installedHooks addObject:[fields[i] stringByAppendingString:@" payload=unsupported type"]];
+            continue;
+        }
+        SEL setter=NSSelectorFromString(setters[i]);
+        Method method=class_getInstanceMethod(cls,setter);
+        if (!method && [cls resolveInstanceMethod:setter]) method=class_getInstanceMethod(cls,setter);
+        char resultType[16]={0},argumentType[16]={0};
+        if (method) {
+            method_getReturnType(method,resultType,sizeof(resultType));
+            method_getArgumentType(method,2,argumentType,sizeof(argumentType));
+        }
+        if (!method || method_getNumberOfArguments(method)!=3 || resultType[0]!='v' || argumentType[0]!='@') {
+            [installedHooks addObject:[setters[i] stringByAppendingString:@" payload=unavailable or incompatible"]];
+            continue;
+        }
+        IMP original=method_getImplementation(method);
+        NSString *replacement=values[i];
+        IMP hook=imp_implementationWithBlock(^(id receiver,id value) {
+            if (enabled) {
+                recordHit([@"PAYLOAD " stringByAppendingString:NSStringFromSelector(setter)]);
+                value=replacement;
+            }
+            ((void(*)(id,SEL,id))original)(receiver,setter,value);
+        });
+        class_replaceMethod(cls,setter,hook,method_getTypeEncoding(method));
+        [installedHooks addObject:[setters[i] stringByAppendingString:@" payload=installed"]];
+        SEL getter=NSSelectorFromString(fields[i]);
+        if (!class_getInstanceMethod(cls,getter)) [cls resolveInstanceMethod:getter];
+        installStringGetter(cls,getter,replacement,NO);
+    }
+}
 static void installPrivateGetters(void) {
     unsigned n=0; Class *classes=objc_copyClassList(&n);
     SEL selector=sel_registerName("currentDeviceSystemVersion");
@@ -431,6 +474,7 @@ __attribute__((constructor)) static void initialize(void) {
             return actual.patchVersion>=q.patchVersion;
         }),method_getTypeEncoding(m));
         installPrivateGetters();
+        installPayloadHooks();
         installFoundationParser();
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
         installFunction("sysctlbyname",(void *)byName,(void **)&originalByName);
