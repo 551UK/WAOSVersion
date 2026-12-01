@@ -26,6 +26,8 @@ jobs:
         run: python3 tests/test_sysctl_contract.py
       - name: Check startup safety
         run: python3 tests/test_startup_safety.py
+      - name: Check OS-only hook scope
+        run: python3 tests/test_os_only_scope.py
       - name: Build
         run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
       - uses: actions/upload-artifact@v4
@@ -36,14 +38,14 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.6
-          name: WAOSVersion 0.3.6
+          tag_name: v0.3.7
+          name: WAOSVersion 0.3.7
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
           body: |
-            Fixes the reported launch crash by removing the global Objective-C class scan that forced Swift metadata initialization.
-            Fixes the master switch: shared settings file, default OFF, and no hooks if preferences are missing or unreadable.
-            After updating, open Settings → WAOSVersion and explicitly enable it. Fully close and reopen WhatsApp after changing the master switch.
-            Retains OS getters, payload OS fields, system-version file hooks, optional Business support and normal-WhatsApp diagnostics.
-            Build checks passed; the launch fix still needs confirmation on your device.
+            Removes the deprecated-platform cutoff override. Only iOS version/build values are spoofed.
+            WhatsApp app version, build hash, build date and expiry behaviour are untouched.
+            No exact WhatsApp version gate: optional payload fields are validated at runtime and skipped if incompatible.
+            Retains the 0.3.6 startup-crash and master-switch fixes, optional Business support and diagnostics for normal WhatsApp.
+            Fully close Settings and WhatsApp after installing. The reported expiry screen still needs an on-device retest.

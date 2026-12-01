@@ -17,6 +17,7 @@
 // One profile drives every replacement. An unverified profile is never enabled.
 static NSString *version, *build, *descriptionString, *realVersion, *realBuild;
 static NSOperatingSystemVersion targetVersion, actual;
+static NSString *originalAppVersion, *originalAppBuild;
 static BOOL enabled;
 static void (*hookFunction)(void *, void *, void **);
 static int (*originalByName)(const char *, void *, size_t *, void *, size_t);
@@ -339,8 +340,8 @@ static BOOL installStringGetter(Class cls, SEL selector, NSString *replacement, 
     [installedHooks addObject:[NSString stringWithFormat:@"%@.%@=installed",NSStringFromClass(cls),NSStringFromSelector(selector)]];
     return YES;
 }
-// Verified in WhatsApp 26.32.75 metadata: both fields are dynamic NSString
-// properties on the protobuf user-agent object (copy semantics).
+// Optional adapter: accept supported runtime metadata, never an app-version number.
+// Core OS hooks remain active if this private class or either field changes.
 static void installPayloadHooks(void) {
     Class cls=NSClassFromString(@"WAPBClientPayload_UserAgent");
     if (!cls) { [installedHooks addObject:@"payload user-agent=unavailable"]; return; }
@@ -366,6 +367,16 @@ static void installPayloadHooks(void) {
             [installedHooks addObject:[setters[i] stringByAppendingString:@" payload=unavailable or incompatible"]];
             continue;
         }
+        SEL getter=NSSelectorFromString(fields[i]);
+        Method getterMethod=class_getInstanceMethod(cls,getter);
+        if (!getterMethod && [cls resolveInstanceMethod:getter]) getterMethod=class_getInstanceMethod(cls,getter);
+        char getterType[64]={0};
+        if (getterMethod) method_getReturnType(getterMethod,getterType,sizeof(getterType));
+        // Validate the complete field before modifying either accessor.
+        if (!getterMethod || method_getNumberOfArguments(getterMethod)!=2 || getterType[0]!='@') {
+            [installedHooks addObject:[fields[i] stringByAppendingString:@" payload=skipped (incompatible getter)"]];
+            continue;
+        }
         IMP original=method_getImplementation(method);
         NSString *replacement=values[i];
         IMP hook=imp_implementationWithBlock(^(id receiver,id value) {
@@ -377,26 +388,17 @@ static void installPayloadHooks(void) {
         });
         class_replaceMethod(cls,setter,hook,method_getTypeEncoding(method));
         [installedHooks addObject:[setters[i] stringByAppendingString:@" payload=installed"]];
-        SEL getter=NSSelectorFromString(fields[i]);
-        if (!class_getInstanceMethod(cls,getter)) [cls resolveInstanceMethod:getter];
         installStringGetter(cls,getter,replacement,NO);
     }
-}
-static NSDate *(*originalPlatformCutoff)(void);
-static NSDate *platformCutoff(void) {
-    if (!enabled) return originalPlatformCutoff();
-    if (recordHit(@"WADeprecatedPlatformCutOffDate")) {
-        NSDate *original=originalPlatformCutoff();
-        writeLine([NSString stringWithFormat:@"VALUE platform cutoff original=%@ returned=distantFuture",original]);
-    }
-    return NSDate.distantFuture;
 }
 static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     diagnosticProbe=YES;
     @try {
         writeLine([NSString stringWithFormat:@"SESSION pid=%d enabled=%@ actual=%@ (%@) target=%@ (%@)",getpid(),enabled?@"YES":@"NO",realVersion,realBuild,version,build]);
-        writeLine([NSString stringWithFormat:@"ENV tweak=0.3.6 app=%@ appBuild=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]]);
+        writeLine([NSString stringWithFormat:@"ENV tweak=0.3.7 app=%@ appBuild=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]]);
+        BOOL appIdentityUnchanged=[originalAppVersion isEqual:[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]] && [originalAppBuild isEqual:[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]];
+        writeLine([NSString stringWithFormat:@"PROBE app bundle identity=%@ (read-only check; not a network payload test)",appIdentityUnchanged?@"UNCHANGED":@"CHANGED OR UNAVAILABLE"]);
         NSDictionary *counts;
         @synchronized(seenHits) { counts=[hitCounts copy]; }
         if (!counts.count) writeLine(@"COUNTS no observed hook calls since logging was enabled");
@@ -459,6 +461,8 @@ __attribute__((constructor)) static void initialize(void) {
         if (!validVersion(profile[@"ProductVersion"],&targetVersion) || !validBuild(profile[@"ProductBuildVersion"])) return;
         version=[profile[@"ProductVersion"] copy]; build=[profile[@"ProductBuildVersion"] copy];
         descriptionString=[[NSString alloc] initWithFormat:@"Version %@ (Build %@)",version,build];
+        originalAppVersion=[[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] copy];
+        originalAppBuild=[[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"] copy];
         actual=NSProcessInfo.processInfo.operatingSystemVersion;
         realVersion=[UIDevice.currentDevice.systemVersion copy];
         char buffer[128]={0}; size_t size=sizeof(buffer);
@@ -503,9 +507,6 @@ __attribute__((constructor)) static void initialize(void) {
         installPayloadHooks();
         installFoundationParser();
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
-        // Verified NSDate *(void) ABI in SharedModules 26.32.75. Mach-O nm's
-        // leading underscore is not part of the dlsym name.
-        installFunction("WADeprecatedPlatformCutOffDate",(void *)platformCutoff,(void **)&originalPlatformCutoff);
         installFunction("sysctlbyname",(void *)byName,(void **)&originalByName);
         installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);
         installFunction("CFPropertyListCreateWithData",(void *)parse,(void **)&originalParse);
@@ -517,7 +518,7 @@ __attribute__((constructor)) static void initialize(void) {
             installFunction("CFReadStreamCreateWithFile",(void *)fileStream,(void **)&originalFileStream);
         }
         installFileReaders();
-        // WhatsApp 26.32.75 WASystemVersion delegates to the hooked NSProcessInfo getter.
+        // Core hooks use OS APIs; optional payload fields are checked at runtime.
         runDiagnostics();
     }
 }
