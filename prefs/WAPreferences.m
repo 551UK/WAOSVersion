@@ -61,7 +61,6 @@ static BOOL syncSettings(NSDictionary *settings) {
     }
     return success;
 }
-}
 static void notify(NSString *name) {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),(__bridge CFStringRef)name,NULL,NULL,YES);
 }
