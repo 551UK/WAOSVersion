@@ -21,3 +21,9 @@ assert 'DEVICE MATCH UNAVAILABLE' in s
 print('Device firmware mappings, setting and initialization order: PASS')
 
 assert s.index('profile=WAManualFirmware(settings,profile)') < s.index('version=[profile[@"ProductVersion"] copy]')
+
+for model in ('iPhone8,1','iPhone8,2','iPhone8,4','iPhone9,1','iPhone9,2','iPhone9,3','iPhone9,4'):
+    assert models[model]==('15.8.8','19H422')
+for path in ('Makefile','prefs/Makefile','helper/Makefile'):
+    assert 'iphone:clang:16.5:15.1' in (r/path).read_text()
+assert 'firmware (>= 15.1)' in (r/'control').read_text()

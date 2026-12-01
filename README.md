@@ -1,6 +1,6 @@
 WAOSVersion
 
-An experimental iOS version spoofing tweak for WhatsApp, supporting rootless jailbreaks on iOS 16 and above.
+An experimental iOS version spoofing tweak for WhatsApp, supporting rootless jailbreaks on iOS 15.1 and above.
 
 Includes 23 independently configurable hooks, custom firmware targeting, automatic firmware lookup and diagnostics. Relaunch WhatsApp after making changes.
 

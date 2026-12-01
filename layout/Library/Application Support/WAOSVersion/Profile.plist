@@ -13,6 +13,24 @@
 		<dict>
 			<key>Models</key>
 			<array>
+				<string>iPhone8,1</string>
+				<string>iPhone8,2</string>
+				<string>iPhone8,4</string>
+				<string>iPhone9,1</string>
+				<string>iPhone9,2</string>
+				<string>iPhone9,3</string>
+				<string>iPhone9,4</string>
+			</array>
+			<key>ProductVersion</key>
+			<string>15.8.8</string>
+			<key>ProductBuildVersion</key>
+			<string>19H422</string>
+			<key>Source</key>
+			<string>https://ipsw.me/iOS/15.8.8/</string>
+		</dict>
+		<dict>
+			<key>Models</key>
+			<array>
 				<string>iPhone10,1</string>
 				<string>iPhone10,2</string>
 				<string>iPhone10,3</string>

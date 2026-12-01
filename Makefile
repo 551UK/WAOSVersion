@@ -1,4 +1,4 @@
-TARGET := iphone:clang:16.5:16.0
+TARGET := iphone:clang:16.5:15.1
 ARCHS = arm64
 THEOS_PACKAGE_SCHEME = rootless
 INSTALL_TARGET_PROCESSES = WhatsApp
