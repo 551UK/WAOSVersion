@@ -76,6 +76,9 @@ static void notify(NSString *name) {
     text.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
     text.editable=NO; text.font=[UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
     text.backgroundColor=UIColor.systemBackgroundColor;
+    text.textColor=UIColor.labelColor;
+    text.textContainerInset=UIEdgeInsetsMake(16,16,16,16);
+    text.alwaysBounceVertical=YES;
     self.view=text; [self refresh];
 }
 - (void)refresh {
@@ -101,6 +104,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 @implementation WAPreferences
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    self.view.tintColor=UIColor.systemBlueColor;
     // Migrate existing choices on first opening Settings after an upgrade.
     if (!syncSettings(WAReadSettings())) {
         dispatch_async(dispatch_get_main_queue(), ^{ [self showMessage:@"Could not sync settings to WhatsApp. Open WhatsApp once, then return to Settings. Hooks remain disabled if the app cannot read its copy."]; });
@@ -109,6 +113,28 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 - (NSArray *)specifiers {
     if (!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"Root" target:self];
     return _specifiers;
+}
+// Keep native Preferences switch cells and callbacks. Style only presentation.
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    UITableViewCell *cell=[super tableView:tableView cellForRowAtIndexPath:indexPath];
+    cell.tintColor=UIColor.systemBlueColor;
+    cell.textLabel.adjustsFontSizeToFitWidth=YES;
+    cell.textLabel.minimumScaleFactor=0.75;
+    NSString *label=cell.textLabel.text;
+    if ([label isEqualToString:@"Disable All Hooks"]) {
+        cell.textLabel.textColor=UIColor.systemRedColor;
+    } else if ([label isEqualToString:@"Enable All Hooks"]) {
+        cell.textLabel.textColor=UIColor.systemBlueColor;
+    }
+    NSString *symbol=nil;
+    if ([label isEqualToString:@"Hook Testing"]) symbol=@"slider.horizontal.3";
+    else if ([label isEqualToString:@"Diagnostics"]) symbol=@"waveform.path.ecg";
+    if (symbol) {
+        UIImageSymbolConfiguration *configuration=[UIImageSymbolConfiguration configurationWithPointSize:20 weight:UIImageSymbolWeightSemibold];
+        cell.imageView.image=[UIImage systemImageNamed:symbol withConfiguration:configuration];
+        cell.imageView.tintColor=UIColor.systemBlueColor;
+    }
+    return cell;
 }
 - (id)readPreferenceValue:(PSSpecifier *)specifier {
     NSString *key=[specifier propertyForKey:@"key"];
@@ -215,43 +241,69 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 }
 @end
 
-// Presentation only: custom static rows are never preference switches.
-@interface WASectionHeaderCell : PSTableCell
-@property(nonatomic,strong) UILabel *waHeading;
-@property(nonatomic,strong) UIView *waDivider;
+// A single branded, non-interactive header. All switches stay native.
+@interface WABrandCell : PSTableCell
+@property(nonatomic,strong) UIView *panel;
+@property(nonatomic,strong) UILabel *brand;
+@property(nonatomic,strong) UILabel *product;
+@property(nonatomic,strong) UILabel *subtitle;
+@property(nonatomic,strong) UIImageView *mark;
 @end
-@implementation WASectionHeaderCell
+@implementation WABrandCell
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier specifier:(PSSpecifier *)specifier {
     self=[super initWithStyle:style reuseIdentifier:reuseIdentifier specifier:specifier];
     if (self) {
         self.selectionStyle=UITableViewCellSelectionStyleNone;
         self.userInteractionEnabled=NO;
-        self.backgroundColor=UIColor.secondarySystemGroupedBackgroundColor;
-        self.waHeading=[UILabel new];
-        self.waHeading.text=[specifier propertyForKey:@"label"] ?: specifier.name;
-        self.waHeading.font=[UIFont boldSystemFontOfSize:23.0];
-        self.waHeading.textColor=UIColor.labelColor;
-        self.waHeading.adjustsFontSizeToFitWidth=YES;
-        self.waHeading.minimumScaleFactor=0.75;
-        self.waHeading.accessibilityTraits=UIAccessibilityTraitHeader;
-        [self.contentView addSubview:self.waHeading];
-        self.waDivider=[UIView new];
-        self.waDivider.backgroundColor=[UIColor.labelColor colorWithAlphaComponent:0.65];
-        [self.contentView addSubview:self.waDivider];
-        self.isAccessibilityElement=NO;
+        self.backgroundColor=UIColor.clearColor;
+        self.contentView.backgroundColor=UIColor.clearColor;
+        self.panel=[UIView new];
+        self.panel.backgroundColor=[UIColor colorWithRed:0.055 green:0.12 blue:0.20 alpha:1.0];
+        self.panel.layer.cornerRadius=15.0;
+        self.panel.layer.masksToBounds=YES;
+        [self.contentView addSubview:self.panel];
+        UIColor *ice=[UIColor colorWithRed:0.57 green:0.82 blue:1.0 alpha:1.0];
+        self.brand=[UILabel new];
+        self.brand.text=@"COLD BAR TWEAKS";
+        self.brand.font=[UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
+        self.brand.textColor=ice;
+        self.brand.adjustsFontSizeToFitWidth=YES;
+        self.brand.minimumScaleFactor=0.8;
+        self.product=[UILabel new];
+        self.product.text=@"WAOSVersion";
+        self.product.font=[UIFont systemFontOfSize:29 weight:UIFontWeightBold];
+        self.product.textColor=UIColor.whiteColor;
+        self.product.adjustsFontSizeToFitWidth=YES;
+        self.product.minimumScaleFactor=0.7;
+        self.subtitle=[UILabel new];
+        self.subtitle.text=@"iOS compatibility";
+        self.subtitle.font=[UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
+        self.subtitle.textColor=[UIColor colorWithWhite:0.82 alpha:1.0];
+        self.subtitle.adjustsFontSizeToFitWidth=YES;
+        self.subtitle.minimumScaleFactor=0.75;
+        self.mark=[[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"snowflake" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:34 weight:UIImageSymbolWeightLight]]];
+        self.mark.contentMode=UIViewContentModeScaleAspectFit;
+        self.mark.tintColor=ice;
+        for (UIView *v in @[self.brand,self.product,self.subtitle,self.mark]) [self.panel addSubview:v];
+        self.isAccessibilityElement=YES;
+        self.accessibilityTraits=UIAccessibilityTraitHeader;
+        self.accessibilityLabel=@"Cold Bar Tweaks, WAOSVersion, iOS compatibility";
     }
     return self;
 }
-- (CGFloat)preferredHeightForWidth:(CGFloat)width { (void)width; return 62.0; }
+- (CGFloat)preferredHeightForWidth:(CGFloat)width { (void)width; return 134.0; }
 - (void)layoutSubviews {
     [super layoutSubviews];
     self.textLabel.hidden=YES;
     self.detailTextLabel.hidden=YES;
-    CGRect b=self.contentView.bounds;
-    CGFloat inset=16.0;
-    CGFloat width=MAX(0.0,CGRectGetWidth(b)-2.0*inset);
-    self.waHeading.frame=CGRectMake(inset,8.0,width,34.0);
-    self.waDivider.frame=CGRectMake(inset,CGRectGetHeight(b)-9.0,width,2.0);
+    CGRect bounds=self.contentView.bounds;
+    CGFloat w=CGRectGetWidth(bounds),h=CGRectGetHeight(bounds);
+    self.panel.frame=CGRectMake(0,0,w,h);
+    CGFloat left=20, usable=MAX(0,w-104);
+    self.brand.frame=CGRectMake(left,16,usable,19);
+    self.product.frame=CGRectMake(left,39,usable,37);
+    self.subtitle.frame=CGRectMake(left,82,usable,22);
+    self.mark.frame=CGRectMake(MAX(left,w-69),MAX(0,(h-46)/2),46,46);
 }
 @end
 

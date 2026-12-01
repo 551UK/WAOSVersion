@@ -25,18 +25,19 @@ assert 'HookNamedSysctl' in switches
 assert 'originalByName' not in s and 'static int byName(' not in s
 print('Twenty-four hook switches and install gates: PASS')
 
-# Presentation-only grouping must retain all individual controls.
+# Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert ordered[:5]==["HookDeviceVersion","HookProcessVersionString","HookProcessVersion","HookPayloadVersion","HookPayloadBuild"]
-headings=[x for x in items if x.get('cellClass')=='WASectionHeaderCell']
-assert [x['label'] for x in headings]==['PRIMARY HOOKS','ADDITIONAL HOOKS']
-assert all(x['cell']=='PSStaticTextCell' and x['height']>=60 and 'key' not in x for x in headings)
-assert items[items.index(headings[0])+1]['key']=='HookDeviceVersion'
-assert items[items.index(headings[1])+1]['key']=='HookSysctl'
+assert ordered[:7]==["HookDeviceVersion","HookProcessVersionString","HookProcessVersion","HookPayloadVersion","HookPayloadBuild","HookWAInternalVersion","HookDailyOSBuild"]
+assert ordered[7:9]==['HookSysctl','HookNamedSysctl']
+assert [x['label'] for x in items if x.get('cell')=='PSGroupCell']==["Quick Controls","Primary Hooks","Additional Hooks · System Queries","Additional Hooks · Property Lists","Additional Hooks · File Access","Additional Hooks · NSData","Additional Hooks · NSDictionary"]
+assert len([x for x in items if x.get('footerText')])==2
+assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
+root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
+assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','IncludeBusiness','DeviceSpecificVersion'}
+assert any(x.get('cellClass')=='WABrandCell' and x.get('height')==134 for x in root_items)
+assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WAHooks','WADiagnostics'}
+diagnostics=plistlib.loads((root/'prefs/Resources/Diagnostics.plist').read_bytes())['items']
+assert {x['action'] for x in diagnostics if x.get('cell')=='PSButtonCell'}=={'runDiagnostics','viewLog','openFilza','copyLocation'}
 prefs=(root/'prefs/WAPreferences.m').read_text()
-assert '@interface WASectionHeaderCell : PSTableCell' in prefs
-assert 'boldSystemFontOfSize:23.0' in prefs and 'waDivider.frame=' in prefs
-
-assert ordered[5:7]==['HookWAInternalVersion','HookDailyOSBuild']
-assert ordered.index('HookDictionaryInitFile')>ordered.index('HookSysctl')
-assert ordered.index('HookDictionaryURLError')>ordered.index('HookSysctl')
+assert '@interface WABrandCell : PSTableCell' in prefs and 'COLD BAR TWEAKS' in prefs
+print('Native grouped layout, branding and all controls: PASS')

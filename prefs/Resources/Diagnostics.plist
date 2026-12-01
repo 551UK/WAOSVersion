@@ -2,68 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>items</key>
-	<array>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>footerText</key>
-			<string>Normal WhatsApp only. Logging records hook status, call counts, version values and saved switch states. Switching away from WhatsApp saves a fresh snapshot. Business never logs. No message or account data is recorded. No synthetic OS probes or call-stack collection. A hook with no hits may simply not have run yet.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<false/>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>key</key>
-			<string>LoggingEnabled</string>
-			<key>label</key>
-			<string>Logging</string>
-		</dict>
-		<dict>
-			<key>action</key>
-			<string>runDiagnostics</string>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>Run Diagnostic Snapshot</string>
-		</dict>
-		<dict>
-			<key>action</key>
-			<string>viewLog</string>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>View Log</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>footerText</key>
-			<string>WhatsApp/Documents/WAOSVersion/diagnostics.log. Tap below to open the full location in Filza or copy it.</string>
-			<key>label</key>
-			<string>Log Location</string>
-		</dict>
-		<dict>
-			<key>action</key>
-			<string>openFilza</string>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>Open Log Location in Filza</string>
-		</dict>
-		<dict>
-			<key>action</key>
-			<string>copyLocation</string>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>Copy Full Log Path</string>
-		</dict>
-	</array>
-	<key>title</key>
-	<string>Diagnostics</string>
+<key>title</key><string>Diagnostics</string>
+<key>items</key><array>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Logging</string><key>footerText</key><string>Normal WhatsApp only. Records hook activity and version information, not messages or account data.</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>LoggingEnabled</string><key>label</key><string>Enable Logging</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><false/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Diagnostic Tools</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Run Snapshot</string><key>action</key><string>runDiagnostics</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>View Log</string><key>action</key><string>viewLog</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Log File</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Open in Filza</string><key>action</key><string>openFilza</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Copy File Path</string><key>action</key><string>copyLocation</string></dict>
+</array>
 </dict>
 </plist>

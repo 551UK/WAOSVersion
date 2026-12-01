@@ -2,70 +2,19 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>items</key>
-	<array>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>footerText</key>
-			<string>Enabled by default. Enabled controls the injection dylib itself. After changing it, respring and fully close/reopen WhatsApp. Business changes require app relaunch. Logging applies only to normal WhatsApp.</string>
-			<key>label</key>
-			<string>WhatsApp OS Version</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<true/>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>key</key>
-			<string>Enabled</string>
-			<key>label</key>
-			<string>Enabled</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<false/>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>key</key>
-			<string>IncludeBusiness</string>
-			<key>label</key>
-			<string>Include WhatsApp Business</string>
-		</dict>
-		<dict>
-			<key>cell</key><string>PSGroupCell</string>
-			<key>label</key><string>Device Compatibility</string>
-			<key>footerText</key><string>Older iPhones cannot run every newer iOS release. This matches the reported version and build to your iPhone model to avoid incompatible firmware combinations. Turn off to use the standard version. Relaunch WhatsApp after changing.</string>
-		</dict>
-		<dict>
-			<key>cell</key><string>PSSwitchCell</string>
-			<key>label</key><string>Device-Specific iOS Version</string>
-			<key>key</key><string>DeviceSpecificVersion</string>
-			<key>defaults</key><string>uk.local.waosversion</string>
-			<key>default</key><true/>
-		</dict>
-		<dict><key>cell</key><string>PSGroupCell</string></dict>
-		<dict><key>cell</key><string>PSLinkCell</string><key>detail</key><string>WAHooks</string><key>label</key><string>Hook Testing</string></dict>
-		<dict>
-			<key>cell</key>
-			<string>PSLinkCell</string>
-			<key>detail</key>
-			<string>WADiagnostics</string>
-			<key>label</key>
-			<string>Diagnostics</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>footerText</key>
-			<string>Version reporting does not guarantee continued login. API availability checks retain the real iOS version to avoid enabling unavailable APIs.</string>
-		</dict>
-	</array>
-	<key>title</key>
-	<string>WAOSVersion</string>
+<key>title</key><string>Cold Bar Tweaks</string>
+<key>items</key><array>
+<dict><key>cell</key><string>PSGroupCell</string></dict>
+<dict><key>cell</key><string>PSStaticTextCell</string><key>cellClass</key><string>WABrandCell</string><key>label</key><string>WAOSVersion</string><key>height</key><integer>134</integer></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>General</string><key>footerText</key><string>Respring after changing Enabled. Relaunch WhatsApp after other changes.</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>Enabled</string><key>label</key><string>Enabled</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>IncludeBusiness</string><key>label</key><string>WhatsApp Business</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><false/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Device Compatibility</string><key>footerText</key><string>Older iPhones cannot run every iOS release. Match the reported version to your device to avoid incompatible combinations.</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>DeviceSpecificVersion</string><key>label</key><string>Device-Specific iOS Version</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Advanced</string></dict>
+<dict><key>cell</key><string>PSLinkCell</string><key>label</key><string>Hook Testing</string><key>detail</key><string>WAHooks</string></dict>
+<dict><key>cell</key><string>PSLinkCell</string><key>label</key><string>Diagnostics</string><key>detail</key><string>WADiagnostics</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Version reporting does not guarantee continued access.</string></dict>
+</array>
 </dict>
 </plist>

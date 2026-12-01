@@ -1,58 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict><key>title</key><string>Hook Testing</string><key>items</key><array>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>All hooks default ON. Fully close and reopen WhatsApp after every change. Start with all hooks OFF, then enable one at a time. Master OFF disables injection entirely.</string></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Changes the iOS version string returned by UIDevice.systemVersion.</string></dict>
-<dict><key>cell</key><string>PSStaticTextCell</string><key>cellClass</key><string>WASectionHeaderCell</string><key>label</key><string>PRIMARY HOOKS</string><key>height</key><integer>62</integer></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>UIDevice.systemVersion</string><key>key</key><string>HookDeviceVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>NSProcessInfo.operatingSystemVersionString — changes the readable iOS version/build.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSProcessInfo version string</string><key>key</key><string>HookProcessVersionString</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>NSProcessInfo.operatingSystemVersion — changes major/minor/patch numbers. Includes the real-OS API-availability safeguard.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSProcessInfo numeric version</string><key>key</key><string>HookProcessVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>WAPBClientPayload_UserAgent.osVersion / setOsVersion: — changes the reported iOS version, not the app version.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Payload.osVersion</string><key>key</key><string>HookPayloadVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>WAPBClientPayload_UserAgent.osBuildNumber / setOsBuildNumber: — changes the reported iOS build, not the app build.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Payload.osBuildNumber</string><key>key</key><string>HookPayloadBuild</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>App-internal iOS version function; skipped if the symbol is unavailable.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>WASystemVersion</string><key>key</key><string>HookWAInternalVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>OS build-number telemetry getter and setter; no jailbreak-status changes.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>WamEventDaily OS build</string><key>key</key><string>HookDailyOSBuild</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Changes iOS version/build queries addressed by numeric MIB.</string></dict>
-<dict><key>cell</key><string>PSStaticTextCell</string><key>cellClass</key><string>WASectionHeaderCell</string><key>label</key><string>ADDITIONAL HOOKS</string><key>height</key><integer>62</integer></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>sysctl</string><key>key</key><string>HookSysctl</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Experimental named system queries. Previously caused startup crashes. Fully relaunch after changing; disable if startup fails.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>sysctlbyname (Experimental)</string><key>key</key><string>HookNamedSysctl</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Changes iOS version/build fields when Core Foundation parses the matching system-version dictionary.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>CFPropertyListCreateWithData</string><key>key</key><string>HookCFParser</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>propertyListWithData:options:format:error: — changes the matching system-version dictionary.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSPropertyListSerialization</string><key>key</key><string>HookFoundationParser</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Redirects read-only opens of SystemVersion.plist to the spoofed copy.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>open</string><key>key</key><string>HookOpen</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Redirects the non-cancellable open variant for SystemVersion.plist.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>open$NOCANCEL</string><key>key</key><string>HookOpenNoCancel</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Redirects directory-relative reads of SystemVersion.plist.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>openat</string><key>key</key><string>HookOpenAt</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Redirects C file-stream reads of SystemVersion.plist.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>fopen</string><key>key</key><string>HookFopen</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Redirects Core Foundation streams reading SystemVersion.plist.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>CFReadStreamCreateWithFile</string><key>key</key><string>HookCFStream</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>dataWithContentsOfFile: — changes data read from SystemVersion.plist.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSData file read</string><key>key</key><string>HookDataFile</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>dataWithContentsOfURL: — changes data read from the SystemVersion.plist file URL.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSData URL read</string><key>key</key><string>HookDataURL</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>dictionaryWithContentsOfFile: — changes the SystemVersion.plist dictionary.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSDictionary file read</string><key>key</key><string>HookDictionaryFile</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>dictionaryWithContentsOfURL: — changes the SystemVersion.plist dictionary loaded by file URL.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSDictionary URL read</string><key>key</key><string>HookDictionaryURL</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Instance initializer initWithContentsOfFile: for SystemVersion.plist.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSDictionary init file</string><key>key</key><string>HookDictionaryInitFile</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Class method dictionaryWithContentsOfURL:error: for SystemVersion.plist.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSDictionary URL + error</string><key>key</key><string>HookDictionaryURLError</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>dataWithContentsOfFile:options:error: — changes SystemVersion.plist data.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSData file read + options</string><key>key</key><string>HookDataFileOptions</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>dataWithContentsOfURL:options:error: — changes SystemVersion.plist data.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSData URL read + options</string><key>key</key><string>HookDataURLOptions</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string></dict>
-<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Turn All Hooks OFF</string><key>action</key><string>allHooksOff</string></dict>
-<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Restore All Hooks ON</string><key>action</key><string>allHooksOn</string></dict>
-</array></dict></plist>
+<plist version="1.0">
+<dict>
+<key>title</key><string>Hook Testing</string>
+<key>items</key><array>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Quick Controls</string><key>footerText</key><string>Relaunch WhatsApp after changes. For crash testing, disable all hooks and enable them individually.</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Enable All Hooks</string><key>action</key><string>allHooksOn</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Disable All Hooks</string><key>action</key><string>allHooksOff</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Primary Hooks</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDeviceVersion</string><key>label</key><string>UIDevice.systemVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookProcessVersionString</string><key>label</key><string>NSProcessInfo · Version string</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookProcessVersion</string><key>label</key><string>NSProcessInfo · Numeric version</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookPayloadVersion</string><key>label</key><string>Payload.osVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookPayloadBuild</string><key>label</key><string>Payload.osBuildNumber</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookWAInternalVersion</string><key>label</key><string>WASystemVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDailyOSBuild</string><key>label</key><string>WamEventDaily · OS build</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Additional Hooks · System Queries</string><key>footerText</key><string>If WhatsApp fails to open, try disabling the experimental sysctlbyname hook.</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookSysctl</string><key>label</key><string>sysctl</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookNamedSysctl</string><key>label</key><string>sysctlbyname (Experimental)</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Additional Hooks · Property Lists</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookCFParser</string><key>label</key><string>CFPropertyListCreateWithData</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookFoundationParser</string><key>label</key><string>NSPropertyListSerialization</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Additional Hooks · File Access</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookOpen</string><key>label</key><string>open</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookOpenNoCancel</string><key>label</key><string>open$NOCANCEL</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookOpenAt</string><key>label</key><string>openat</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookFopen</string><key>label</key><string>fopen</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookCFStream</string><key>label</key><string>CFReadStreamCreateWithFile</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Additional Hooks · NSData</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDataFile</string><key>label</key><string>NSData · File read</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDataURL</string><key>label</key><string>NSData · URL read</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDataFileOptions</string><key>label</key><string>NSData · File + options</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDataURLOptions</string><key>label</key><string>NSData · URL + options</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>Additional Hooks · NSDictionary</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDictionaryFile</string><key>label</key><string>NSDictionary · File read</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDictionaryURL</string><key>label</key><string>NSDictionary · URL read</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDictionaryInitFile</string><key>label</key><string>NSDictionary · File initializer</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDictionaryURLError</string><key>label</key><string>NSDictionary · URL + error</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+</array>
+</dict>
+</plist>
