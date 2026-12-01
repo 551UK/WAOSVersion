@@ -19,6 +19,7 @@ static NSString *version, *build, *descriptionString, *realVersion, *realBuild;
 static NSOperatingSystemVersion targetVersion, actual;
 static NSString *originalAppVersion, *originalAppBuild;
 static BOOL enabled, hooksReady;
+static NSString *startupStatus=@"OS hook setup did not complete";
 static NSDictionary *hookSettings;
 static void (*hookFunction)(void *, void *, void **);
 static int (*originalByName)(const char *, void *, size_t *, void *, size_t);
@@ -77,7 +78,7 @@ static BOOL recordHit(NSString *name) {
     }
     if (first) {
         writeLine([NSString stringWithFormat:@"HIT %@ -> %@ (%@)",name,version,build]);
-        writeLine([NSString stringWithFormat:@"CALLER %@ %@",name,[[NSThread callStackSymbols] componentsJoinedByString:@" | "]]);
+        writeLine([NSString stringWithFormat:@"CALLER %@ %@",name,[[[NSThread callStackReturnAddresses] valueForKey:@"description"] componentsJoinedByString:@" | "]]);
     }
     return first;
 }
@@ -422,11 +423,11 @@ static void installPayloadHooks(void) {
 }
 static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
-    if (!hooksReady) { writeLine(@"STATUS loaded, but OS hook setup did not complete; check STARTUP/ERROR"); return; }
+    if (!hooksReady) { writeLine([@"STATUS " stringByAppendingString:startupStatus]); return; }
     diagnosticProbe=YES;
     @try {
         writeLine([NSString stringWithFormat:@"SESSION pid=%d enabled=%@ actual=%@ (%@) target=%@ (%@)",getpid(),enabled?@"YES":@"NO",realVersion,realBuild,version,build]);
-        writeLine([NSString stringWithFormat:@"ENV tweak=0.3.9 app=%@ appBuild=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]]);
+        writeLine([NSString stringWithFormat:@"ENV tweak=0.3.10 app=%@ appBuild=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]]);
         BOOL appIdentityUnchanged=[originalAppVersion isEqual:[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]] && [originalAppBuild isEqual:[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]];
         writeLine([NSString stringWithFormat:@"PROBE app bundle identity=%@ (read-only check; not a network payload test)",appIdentityUnchanged?@"UNCHANGED":@"CHANGED OR UNAVAILABLE"]);
         for (NSString *key in WAHookKeys()) writeLine([NSString stringWithFormat:@"HOOK_CONFIG %@=%@",key,WAHookEnabled(hookSettings,key)?@"ON":@"OFF"]);
@@ -490,6 +491,8 @@ __attribute__((constructor)) static void initialize(void) {
         // This guard also protects against a loader that cached the old filename.
         NSDictionary *settings=WAReadSettings();
         hookSettings=[settings copy];
+        BOOL anyHook=NO;
+        for (NSString *key in WAHookKeys()) if (WAHookEnabled(settings,key)) anyHook=YES;
         if (access("/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib.disabled",F_OK)==0) return;
         if (business && !WASettingBool(settings,@"IncludeBusiness")) return;
         enabled=YES;
@@ -506,8 +509,18 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.9 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.10 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
+        // Safe all-OFF baseline: no version queries, snapshot creation, private
+        // class resolution, hooks or diagnostic probes after this point.
+        if (!settings || !anyHook) {
+            enabled=NO;
+            startupStatus=settings ? @"ALL HOOKS OFF: no spoof setup or probes executed" : @"SETTINGS UNREADABLE: all spoofing disabled (fail closed)";
+            writeLine(startupStatus);
+            for (NSString *key in WAHookKeys()) writeLine([NSString stringWithFormat:@"HOOK_CONFIG %@=OFF",key]);
+            if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
+            return;
+        }
         NSDictionary *profile=[NSDictionary dictionaryWithContentsOfFile:@"/var/jb/Library/Application Support/WAOSVersion/Profile.plist"];
         if (!validVersion(profile[@"ProductVersion"],&targetVersion) || !validBuild(profile[@"ProductBuildVersion"])) { writeLine(@"ERROR invalid or unreadable OS profile; no spoof hooks installed"); return; }
         version=[profile[@"ProductVersion"] copy]; build=[profile[@"ProductBuildVersion"] copy];

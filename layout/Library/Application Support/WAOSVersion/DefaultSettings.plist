@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>HookCFParser</key>
+	<true/>
+	<key>HookCFStream</key>
+	<true/>
+	<key>HookDataFile</key>
+	<true/>
+	<key>HookDataFileOptions</key>
+	<true/>
+	<key>HookDataURL</key>
+	<true/>
+	<key>HookDataURLOptions</key>
+	<true/>
+	<key>HookDeviceVersion</key>
+	<true/>
+	<key>HookDictionaryFile</key>
+	<true/>
+	<key>HookDictionaryURL</key>
+	<true/>
+	<key>HookFopen</key>
+	<true/>
+	<key>HookFoundationParser</key>
+	<true/>
+	<key>HookOpen</key>
+	<true/>
+	<key>HookOpenAt</key>
+	<true/>
+	<key>HookOpenNoCancel</key>
+	<true/>
+	<key>HookPayloadBuild</key>
+	<true/>
+	<key>HookPayloadVersion</key>
+	<true/>
+	<key>HookProcessVersion</key>
+	<true/>
+	<key>HookProcessVersionString</key>
+	<true/>
+	<key>HookSysctl</key>
+	<true/>
+	<key>HookSysctlByName</key>
+	<true/>
+	<key>IncludeBusiness</key>
+	<false/>
+	<key>LoggingEnabled</key>
+	<false/>
+</dict>
+</plist>

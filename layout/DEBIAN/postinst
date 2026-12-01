@@ -10,6 +10,11 @@ chown 0:0 /var/jb/var/lib/waosversion/control.lock
 chmod 600 /var/jb/var/lib/waosversion/control.lock
 chown 0:0 "$helper"
 chmod 4755 "$helper"
+# Seed explicit defaults only on a fresh installation. Never overwrite hook choices.
+settings=/var/mobile/Library/Preferences/uk.local.waosversion.settings.plist
+if [ ! -e "$settings" ] && [ ! -L "$settings" ]; then
+    install -o 501 -g 501 -m 644 '/var/jb/Library/Application Support/WAOSVersion/DefaultSettings.plist' "$settings"
+fi
 # Preserve a deliberate physical OFF across package upgrades.
 if [ -f "$base/WAOSVersion.dylib.disabled" ]; then
     mv -f "$base/WAOSVersion.dylib" "$base/WAOSVersion.dylib.disabled"

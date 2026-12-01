@@ -32,6 +32,12 @@ jobs:
         run: python3 tests/test_injection_control.py
       - name: Check individual hook switches
         run: python3 tests/test_hook_switches.py
+      - name: Check all-OFF safety and real preference semantics
+        run: |
+          python3 tests/test_safe_off.py
+          clang -fobjc-arc -framework Foundation -I. tests/settings_policy.m -o /tmp/wa-settings-policy
+          /tmp/wa-settings-policy
+          python3 tests/test_install_matrix.py
       - name: Build
         run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
       - uses: actions/upload-artifact@v4
@@ -42,14 +48,14 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.9
-          name: WAOSVersion 0.3.9
+          tag_name: v0.3.10
+          name: WAOSVersion 0.3.10
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
           body: |
-            Enabled by default. OFF physically renames the injection dylib; ON restores it, with verified error reporting.
-            Respring and fully close/reopen WhatsApp after changing Enabled. Already loaded code cannot be unloaded by a switch.
-            Logging now records startup before OS hooks, first-call stacks, write errors and diagnostic acknowledgements. Normal WhatsApp only.
-            Twenty default-ON hook switches plus all-OFF/all-ON test controls. Relaunch WhatsApp after each change; logs record the launch configuration.
-            All existing iOS spoof hooks retained. No app-version or expiry bypass. The expiry warning's root cause is still under investigation.
+            Fixes missing/unreadable settings silently enabling hooks. Settings failures now disable spoofing.
+            All-hooks-OFF exits before OS version queries, snapshot preparation, private-class resolution and diagnostic probes.
+            Fresh installs receive explicit ON defaults; existing choices are preserved. Replaces symbolicated caller stacks with raw return addresses.
+            Retains physical master OFF, twenty hook switches and normal-WhatsApp logging. Respring after installation, then test all hooks OFF.
+            Device crash resolution still requires retesting; no app-version or expiry bypass added.
