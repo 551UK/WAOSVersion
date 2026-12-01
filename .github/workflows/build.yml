@@ -53,6 +53,24 @@ jobs:
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
-          body: |
-            Reorganise Hook Testing into Primary hooks and Additional hooks, keeping all 19 switches, existing descriptions and saved preferences unchanged.
-            Retain the removal of the crash-triggering sysctlbyname replacement. No hook implementation changes.
+          generate_release_notes: false
+          body: ""
+      - name: Keep only the new DEB
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: v0.3.14
+        shell: bash
+        run: |
+          set -euo pipefail
+          release="$(gh api "repos/$GH_REPO/releases/tags/$RELEASE_TAG")"
+          release_id="$(jq -er '.id' <<< "$release")"
+          # Never remove older packages until the new release has a nonempty DEB.
+          jq -e '.draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
+          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -f body='' --silent
+          old_assets="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.tag_name != "'"$RELEASE_TAG"'") | .assets[] | select(.name | endswith(".deb")) | .id')"
+          while IFS= read -r asset_id; do
+            if [[ -n "$asset_id" ]]; then
+              gh api --method DELETE "repos/$GH_REPO/releases/assets/$asset_id" --silent
+            fi
+          done <<< "$old_assets"
