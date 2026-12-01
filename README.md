@@ -8,6 +8,6 @@ Hooks: UIDevice, NSProcessInfo, sysctl, SystemVersion.plist reads and optional r
 
 Normal WhatsApp diagnostics include startup, hook counts, passive hook activity and log-write responses. Business never logs. Rootless iOS 16+; compatibility and continued login are not guaranteed.
 
-Hook Testing: 20 default-ON switches, plus all-OFF/all-ON buttons. Relaunch WhatsApp after every change. Start all OFF, then test one ON at a time; logs record the launch configuration.
+Hook Testing: 19 default-ON switches, plus all-OFF/all-ON buttons. Relaunch WhatsApp after every change. Start all OFF, then test one ON at a time; logs record the launch configuration.
 
-Unreadable settings disable spoofing. All-hooks-OFF skips version queries, spoof setup and diagnostic probes.
+The sysctlbyname replacement was removed after a reproducible startup crash. Unreadable settings disable spoofing. All-hooks-OFF skips version queries, spoof setup and diagnostic probes.

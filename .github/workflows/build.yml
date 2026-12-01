@@ -48,12 +48,12 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.12
-          name: WAOSVersion 0.3.12
+          tag_name: v0.3.13
+          name: WAOSVersion 0.3.13
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
           body: |
-            Use the same app Documents directory for configuration and diagnostics, rather than NSHomeDirectory. Copy the bundled OS profile with the settings and report the actual startup/current read results.
-            Existing switch selections are preserved. Open WAOSVersion in Settings after installation and fully close and reopen WhatsApp. Missing settings still fail closed.
-            Hook implementations and physical master switch are unchanged. Device validation is still required.
+            Remove the sysctlbyname replacement and its switch after the reported reproducible startup crash.
+            Retain the other 19 independent switches, verified app-local settings, passive diagnostics and physical master switch. Existing settings for the removed switch are ignored.
+            Open WAOSVersion Settings after upgrading, then fully close and reopen WhatsApp. Device validation is still required.

@@ -40,8 +40,6 @@
 	<true/>
 	<key>HookSysctl</key>
 	<true/>
-	<key>HookSysctlByName</key>
-	<true/>
 	<key>IncludeBusiness</key>
 	<false/>
 	<key>LoggingEnabled</key>

@@ -61,7 +61,7 @@ expected={
 'HookDeviceVersion':['UIDevice.systemVersion'],
 'HookProcessVersionString':['NSProcessInfo.operatingSystemVersionString'],
 'HookProcessVersion':['NSProcessInfo.operatingSystemVersion','NSProcessInfo.isOperatingSystemAtLeastVersion:'],
-'HookSysctlByName':['sysctlbyname'],'HookSysctl':['sysctl'],
+'HookSysctl':['sysctl'],
 'HookCFParser':['CFPropertyListCreateWithData'],
 'HookFoundationParser':['NSPropertyListSerialization.propertyListWithData:options:format:error:'],
 'HookOpen':['open'],'HookOpenNoCancel':['open$NOCANCEL'],'HookOpenAt':['openat'],'HookFopen':['fopen'],'HookCFStream':['CFReadStreamCreateWithFile'],
@@ -70,7 +70,7 @@ expected={
 'HookDataFileOptions':['NSData.dataWithContentsOfFile:options:error:'],'HookDataURLOptions':['NSData.dataWithContentsOfURL:options:error:'],
 'HookPayloadVersion':['WAPBClientPayload_UserAgent.osVersion','WAPBClientPayload_UserAgent.setOsVersion:'],
 'HookPayloadBuild':['WAPBClientPayload_UserAgent.osBuildNumber','WAPBClientPayload_UserAgent.setOsBuildNumber:']}
-exports=['sysctlbyname','sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL','openat','fopen','CFReadStreamCreateWithFile']
+exports=['sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL','openat','fopen','CFReadStreamCreateWithFile']
 run='static void runInstallers(void) { [installed removeAllObjects]; installCore(); installPayloadHooks(); installFoundationParser(); installFileReaders(); void *original=NULL;\n'
 run+='\n'.join('installFunction("'+n+'",NULL,&original);' for n in exports)+'\n}\n'
 expected_literal='@{'+','.join('@"'+k+'":@['+','.join('@"'+v+'"' for v in vals)+']' for k,vals in expected.items())+'}'
@@ -95,7 +95,7 @@ int main(void) { @autoreleasepool {
     for (NSString *key in WAHookKeys()) flags[key]=@NO;
     runInstallers(); assert(installed.count==0);
     hookSettings=nil; runInstallers(); assert(installed.count==0);
-    puts("Actual installers: 20 only-ON + 20 only-OFF + all-ON/all-OFF/missing-settings: PASS");
+    puts("Actual installers: 19 only-ON + 19 only-OFF + all-ON/all-OFF/missing-settings: PASS");
 } return 0; }
 '''.replace('EXPECTED',expected_literal)
 with tempfile.TemporaryDirectory() as d:

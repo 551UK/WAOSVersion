@@ -22,7 +22,6 @@ static BOOL enabled, hooksReady;
 static NSString *startupStatus=@"OS hook setup did not complete";
 static NSDictionary *hookSettings;
 static void (*hookFunction)(void *, void *, void **);
-static int (*originalByName)(const char *, void *, size_t *, void *, size_t);
 static int (*originalSysctl)(int *, unsigned, void *, size_t *, void *, size_t);
 static CFPropertyListRef (*originalParse)(CFAllocatorRef, CFDataRef, CFOptionFlags, CFPropertyListFormat *, CFErrorRef *);
 static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME];
@@ -133,12 +132,6 @@ static BOOL validBuild(NSString *value) {
     if (![value isKindOfClass:NSString.class]) return NO;
     return [value rangeOfString:@"^[0-9]{2}[A-Z][0-9]{1,5}[a-z]?$" options:NSRegularExpressionSearch].location!=NSNotFound;
 }
-static const char *valueFor(const char *name) {
-    if (!enabled || !name) return NULL;
-    if (!strcmp(name,"kern.osversion")) return build.UTF8String;
-    if (!strcmp(name,"kern.osproductversion")) return version.UTF8String;
-    return NULL;
-}
 static int respond(const char *value, void *out, size_t *size) {
     if (!size) { errno=EFAULT; return -1; }
     size_t required=strlen(value)+1;
@@ -148,11 +141,6 @@ static int respond(const char *value, void *out, size_t *size) {
     *size=copied;
     if (copied<required) { errno=ENOMEM; return -1; }
     return 0;
-}
-static int byName(const char *name, void *out, size_t *size, void *in, size_t inSize) {
-    const char *value=valueFor(name);
-    if (value && !in && !inSize) { recordHit(@"sysctlbyname"); return respond(value,out,size); }
-    return originalByName(name,out,size,in,inSize);
 }
 static int byMIB(int *name,unsigned len,void *out,size_t *size,void *in,size_t inSize) {
     if (enabled && !in && !inSize && name) {
@@ -333,7 +321,7 @@ static void prepareSystemVersionSnapshot(void) {
     } else [installedHooks addObject:@"SystemVersion snapshot=write failed"];
 }
 static BOOL installFunction(const char *name, void *replacement, void **original) {
-    NSDictionary *keys=@{@"sysctlbyname":@"HookSysctlByName",@"sysctl":@"HookSysctl",@"CFPropertyListCreateWithData":@"HookCFParser",@"open":@"HookOpen",@"open$NOCANCEL":@"HookOpenNoCancel",@"openat":@"HookOpenAt",@"fopen":@"HookFopen",@"CFReadStreamCreateWithFile":@"HookCFStream"};
+    NSDictionary *keys=@{@"sysctl":@"HookSysctl",@"CFPropertyListCreateWithData":@"HookCFParser",@"open":@"HookOpen",@"open$NOCANCEL":@"HookOpenNoCancel",@"openat":@"HookOpenAt",@"fopen":@"HookFopen",@"CFReadStreamCreateWithFile":@"HookCFStream"};
     NSString *key=keys[[NSString stringWithUTF8String:name]];
     if (!key || !hookEnabled(key)) return NO;
     void *target=dlsym(RTLD_DEFAULT,name);
@@ -426,7 +414,7 @@ static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     // Passive snapshot only. Do not invoke any spoofed getter, parser, file read
     // or stack symbolication just to produce diagnostic output.
-    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.12 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.13 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
     writeLine([NSString stringWithFormat:@"SETTINGS startup path=%@ result=%@",startupSettingsPath ?: @"unavailable",startupSettingsError ?: @"readable"]);
     NSError *currentError=nil;
     NSDictionary *currentSettings=WAReadSettingsAtPath(WAProcessSettingsPath(),&currentError);
@@ -473,7 +461,7 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.12 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.13 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         // Safe all-OFF baseline: no version queries, snapshot creation, private
         // class resolution, hooks or diagnostic probes after this point.
@@ -532,7 +520,6 @@ __attribute__((constructor)) static void initialize(void) {
         installPayloadHooks();
         installFoundationParser();
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
-        installFunction("sysctlbyname",(void *)byName,(void **)&originalByName);
         installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);
         installFunction("CFPropertyListCreateWithData",(void *)parse,(void **)&originalParse);
         if (systemVersionSnapshot) {
