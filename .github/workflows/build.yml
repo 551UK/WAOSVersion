@@ -28,6 +28,8 @@ jobs:
         run: python3 tests/test_startup_safety.py
       - name: Check OS-only hook scope
         run: python3 tests/test_os_only_scope.py
+      - name: Check physical injection control
+        run: python3 tests/test_injection_control.py
       - name: Build
         run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
       - uses: actions/upload-artifact@v4
@@ -38,14 +40,13 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.7
-          name: WAOSVersion 0.3.7
+          tag_name: v0.3.8
+          name: WAOSVersion 0.3.8
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
           body: |
-            Removes the deprecated-platform cutoff override. Only iOS version/build values are spoofed.
-            WhatsApp app version, build hash, build date and expiry behaviour are untouched.
-            No exact WhatsApp version gate: optional payload fields are validated at runtime and skipped if incompatible.
-            Retains the 0.3.6 startup-crash and master-switch fixes, optional Business support and diagnostics for normal WhatsApp.
-            Fully close Settings and WhatsApp after installing. The reported expiry screen still needs an on-device retest.
+            Enabled by default. OFF physically renames the injection dylib; ON restores it, with verified error reporting.
+            Respring and fully close/reopen WhatsApp after changing Enabled. Already loaded code cannot be unloaded by a switch.
+            Logging now records startup before OS hooks, first-call stacks, write errors and diagnostic acknowledgements. Normal WhatsApp only.
+            All existing iOS spoof hooks retained. No app-version or expiry bypass. The expiry warning's root cause is still under investigation.

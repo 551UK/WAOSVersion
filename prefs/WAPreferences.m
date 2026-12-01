@@ -3,6 +3,22 @@
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
 #import "../WASettings.h"
+#include <spawn.h>
+#include <sys/wait.h>
+#include <errno.h>
+extern char **environ;
+#define WA_DYLIB @"/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
+static BOOL injectionEnabled(void) { return [NSFileManager.defaultManager fileExistsAtPath:WA_DYLIB]; }
+static int setInjection(BOOL on) {
+    const char *exe="/var/jb/usr/libexec/waosversion-control";
+    char *args[]={(char *)exe,(char *)(on?"on":"off"),NULL};
+    pid_t pid; int status=0;
+    int error=posix_spawn(&pid,exe,NULL,NULL,args,environ);
+    if (error) return error;
+    pid_t result; do { result=waitpid(pid,&status,0); } while (result<0 && errno==EINTR);
+    if (result<0 || !WIFEXITED(status)) return -1;
+    return WEXITSTATUS(status);
+}
 
 static NSString *logLocation(void) {
     Class cls=NSClassFromString(@"LSApplicationProxy");
@@ -33,11 +49,19 @@ static void notify(NSString *name) {
 - (void)refresh {
     NSString *path=logLocation(); NSError *error=nil;
     NSString *contents=path ? [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:&error] : nil;
-    ((UITextView *)self.view).text=contents ?: @"No readable log yet. Turn on Logging, open WhatsApp, then return here and refresh. If Settings cannot read the app container, use Open in Filza.";
+    ((UITextView *)self.view).text=contents ?: [NSString stringWithFormat:@"No readable log. Injection: %@. Logging setting: %@.\nPath: %@\nRead error: %@\nEnable injection and logging, respring and relaunch WhatsApp. Run Diagnostic Snapshot to check for a response.",injectionEnabled()?@"ON":@"OFF",WASettingBool(WAReadSettings(),@"LoggingEnabled")?@"ON":@"OFF",path?:@"Container unavailable",error.localizedDescription?:@"No file/container"];
 }
 @end
 @interface WAPreferences : PSListController
+@property(nonatomic) BOOL waitingForDiagnostic;
+- (void)showMessage:(NSString *)message;
+- (void)diagnosticReply:(NSString *)name;
 @end
+static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStringRef name,const void *object,CFDictionaryRef info) {
+    WAPreferences *controller=(__bridge WAPreferences *)observer;
+    NSString *reply=[(__bridge NSString *)name copy];
+    dispatch_async(dispatch_get_main_queue(), ^{ [controller diagnosticReply:reply]; });
+}
 @interface WADiagnostics : WAPreferences
 @end
 @implementation WAPreferences
@@ -46,20 +70,34 @@ static void notify(NSString *name) {
     return _specifiers;
 }
 - (id)readPreferenceValue:(PSSpecifier *)specifier {
-    return @(WASettingBool(WAReadSettings(),[specifier propertyForKey:@"key"]));
+    NSString *key=[specifier propertyForKey:@"key"];
+    if ([key isEqual:@"Enabled"]) return @(injectionEnabled());
+    return @(WASettingBool(WAReadSettings(),key));
 }
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
-    NSMutableDictionary *settings=[WAReadSettings() mutableCopy] ?: [NSMutableDictionary dictionary];
     NSString *key=[specifier propertyForKey:@"key"];
+    if ([key isEqual:@"Enabled"]) {
+        int result=setInjection([value boolValue]);
+        [self reloadSpecifiers];
+        if (result || injectionEnabled()!=[value boolValue]) {
+            [self showMessage:[NSString stringWithFormat:@"Injection change failed (code %d). The switch shows the actual dylib state.",result]];
+        } else {
+            [self showMessage:@"Injection file changed. Respring, then fully close and reopen WhatsApp. An already running process keeps its loaded code until it exits."];
+        }
+        return;
+    }
+    NSMutableDictionary *settings=[WAReadSettings() mutableCopy] ?: [NSMutableDictionary dictionary];
     settings[key]=@([value boolValue]);
     BOOL written=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
     BOOL verified=written && WASettingBool(WAReadSettings(),key)==[value boolValue];
     if (!verified) {
         [self reloadSpecifiers];
-        [self showMessage:@"The setting could not be saved. WAOSVersion stays disabled if its settings file cannot be read."];
+        [self showMessage:@"The setting could not be saved. The change was not applied."];
         return;
     }
-    notify(@"uk.local.waosversion/preferencesChanged");
+    if ([key isEqual:@"LoggingEnabled"]) notify([value boolValue]?@"uk.local.waosversion/loggingOn":@"uk.local.waosversion/loggingOffRequest");
+    else notify(@"uk.local.waosversion/preferencesChanged");
+    if ([key isEqual:@"LoggingEnabled"] && [value boolValue] && !injectionEnabled()) [self showMessage:@"Logging is selected, but injection is OFF. Turn Enabled ON, respring and relaunch WhatsApp to create a log. OFF intentionally loads no diagnostic code."];
 }
 - (void)showMessage:(NSString *)message {
     UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"WAOSVersion" message:message preferredStyle:UIAlertControllerStyleAlert];
@@ -67,9 +105,31 @@ static void notify(NSString *name) {
     [self presentViewController:alert animated:YES completion:nil];
 }
 - (void)viewLog { [self.navigationController pushViewController:[WALogController new] animated:YES]; }
+- (void)dealloc {
+    CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(),(__bridge void *)self);
+}
+- (void)diagnosticReply:(NSString *)name {
+    if (!self.waitingForDiagnostic) return;
+    self.waitingForDiagnostic=NO;
+    NSString *message=[name hasSuffix:@"/logWritten"] ? @"WhatsApp responded and wrote the log. Tap View Log." :
+        ([name hasSuffix:@"/loggingOff"] ? @"WhatsApp responded, but sees Logging OFF. Close and reopen WhatsApp after enabling Logging." :
+        @"WhatsApp responded, but could not write its log. Check the app container permissions and free storage.");
+    [self showMessage:message];
+}
 - (void)runDiagnostics {
+    if (!injectionEnabled()) { [self showMessage:@"Injection is OFF. No tweak or logger will load in a fresh WhatsApp process. Enable it, respring and relaunch WhatsApp first."]; return; }
+    if (!WASettingBool(WAReadSettings(),@"LoggingEnabled")) { [self showMessage:@"Turn Logging ON first."]; return; }
+    CFNotificationCenterRef center=CFNotificationCenterGetDarwinNotifyCenter();
+    CFNotificationCenterRemoveEveryObserver(center,(__bridge void *)self);
+    for (NSString *name in @[@"uk.local.waosversion/logWritten",@"uk.local.waosversion/logFailed",@"uk.local.waosversion/loggingOff"])
+        CFNotificationCenterAddObserver(center,(__bridge void *)self,diagnosticReply,(__bridge CFStringRef)name,NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+    self.waitingForDiagnostic=YES;
     notify(@"uk.local.waosversion/diagnose");
-    [self showMessage:@"Requested a diagnostic snapshot. Logging must be on and WhatsApp must be running. Open WhatsApp briefly, then refresh the log. PROBE lines are self-tests; HIT lines show calls observed in WhatsApp's process."];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,15*NSEC_PER_SEC),dispatch_get_main_queue(), ^{
+        if (!self.waitingForDiagnostic) return;
+        self.waitingForDiagnostic=NO;
+        [self showMessage:@"No response from WhatsApp. Open it, reproduce the warning, then return here. A suspended app, blocked injection or startup failure can cause no response; this does not confirm which."];
+    });
 }
 - (void)openFilza {
     NSString *path=logLocation();

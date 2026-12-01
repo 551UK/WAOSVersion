@@ -18,7 +18,7 @@
 static NSString *version, *build, *descriptionString, *realVersion, *realBuild;
 static NSOperatingSystemVersion targetVersion, actual;
 static NSString *originalAppVersion, *originalAppBuild;
-static BOOL enabled;
+static BOOL enabled, hooksReady;
 static void (*hookFunction)(void *, void *, void **);
 static int (*originalByName)(const char *, void *, size_t *, void *, size_t);
 static int (*originalSysctl)(int *, unsigned, void *, size_t *, void *, size_t);
@@ -33,6 +33,9 @@ static NSMutableDictionary *hitCounts;
 static NSMutableArray *installedHooks;
 static NSString *logPath;
 static __thread BOOL diagnosticProbe;
+static void diagnosticStatus(CFStringRef status) {
+    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),status,NULL,NULL,YES);
+}
 static void writeLine(NSString *line) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     dispatch_async(logQueue, ^{
@@ -47,12 +50,13 @@ static void writeLine(NSString *line) {
             }
             if (![fm fileExistsAtPath:logPath]) [fm createFileAtPath:logPath contents:nil attributes:nil];
             NSFileHandle *handle=[NSFileHandle fileHandleForWritingAtPath:logPath];
-            if (!handle) return;
+            if (!handle) { diagnosticStatus(CFSTR("uk.local.waosversion/logFailed")); return; }
             @try {
                 [handle seekToEndOfFile];
                 NSString *entry=[NSString stringWithFormat:@"%@ %@\n",[NSDate date],line];
                 [handle writeData:[entry dataUsingEncoding:NSUTF8StringEncoding]];
-            } @catch (NSException *exception) { (void)exception; }
+                diagnosticStatus(CFSTR("uk.local.waosversion/logWritten"));
+            } @catch (NSException *exception) { (void)exception; diagnosticStatus(CFSTR("uk.local.waosversion/logFailed")); }
             @finally { [handle closeFile]; }
         }
     });
@@ -65,7 +69,10 @@ static BOOL recordHit(NSString *name) {
         first=![seenHits containsObject:name];
         if (first) [seenHits addObject:name];
     }
-    if (first) writeLine([NSString stringWithFormat:@"HIT %@ -> %@ (%@)",name,version,build]);
+    if (first) {
+        writeLine([NSString stringWithFormat:@"HIT %@ -> %@ (%@)",name,version,build]);
+        writeLine([NSString stringWithFormat:@"CALLER %@ %@",name,[[NSThread callStackSymbols] componentsJoinedByString:@" | "]]);
+    }
     return first;
 }
 static NSString *safeVersionValue(id value) {
@@ -85,9 +92,12 @@ static BOOL preference(NSString *key, BOOL fallback) {
 static void runDiagnostics(void);
 static void preferencesChanged(CFNotificationCenterRef center, void *observer, CFStringRef name, const void *object, CFDictionaryRef info) {
     BOOL requested=name && CFEqual(name,CFSTR("uk.local.waosversion/diagnose"));
+    BOOL explicitOn=name && CFEqual(name,CFSTR("uk.local.waosversion/loggingOn"));
+    BOOL explicitOff=name && CFEqual(name,CFSTR("uk.local.waosversion/loggingOffRequest"));
     dispatch_async(dispatch_get_main_queue(), ^{
         BOOL wasOn=__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED);
-        BOOL isOn=preference(@"LoggingEnabled",NO);
+        BOOL isOn=(requested || explicitOn) ? YES : (explicitOff ? NO : preference(@"LoggingEnabled",NO));
+        if (requested && !isOn) diagnosticStatus(CFSTR("uk.local.waosversion/loggingOff"));
         __atomic_store_n(&loggingEnabled,isOn,__ATOMIC_RELAXED);
         if (isOn && !wasOn) {
             @synchronized(seenHits) { [seenHits removeAllObjects]; [hitCounts removeAllObjects]; }
@@ -393,10 +403,11 @@ static void installPayloadHooks(void) {
 }
 static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
+    if (!hooksReady) { writeLine(@"STATUS loaded, but OS hook setup did not complete; check STARTUP/ERROR"); return; }
     diagnosticProbe=YES;
     @try {
         writeLine([NSString stringWithFormat:@"SESSION pid=%d enabled=%@ actual=%@ (%@) target=%@ (%@)",getpid(),enabled?@"YES":@"NO",realVersion,realBuild,version,build]);
-        writeLine([NSString stringWithFormat:@"ENV tweak=0.3.7 app=%@ appBuild=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]]);
+        writeLine([NSString stringWithFormat:@"ENV tweak=0.3.8 app=%@ appBuild=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]]);
         BOOL appIdentityUnchanged=[originalAppVersion isEqual:[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"]] && [originalAppBuild isEqual:[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]];
         writeLine([NSString stringWithFormat:@"PROBE app bundle identity=%@ (read-only check; not a network payload test)",appIdentityUnchanged?@"UNCHANGED":@"CHANGED OR UNAVAILABLE"]);
         NSDictionary *counts;
@@ -451,14 +462,29 @@ __attribute__((constructor)) static void initialize(void) {
         NSString *bundleID=NSBundle.mainBundle.bundleIdentifier;
         BOOL business=[bundleID isEqual:@"net.whatsapp.WhatsAppSMB"];
         if (![bundleID isEqual:@"net.whatsapp.WhatsApp"] && !business) return;
-        // Fail closed BEFORE version queries, log setup, class lookups or hooks.
-        // Both processes read the same explicit file written by Settings.
+        // Physical loader state is authoritative. Old Enabled preferences are ignored.
+        // This guard also protects against a loader that cached the old filename.
         NSDictionary *settings=WAReadSettings();
-        if (!WASettingBool(settings,@"Enabled")) return;
+        if (access("/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib.disabled",F_OK)==0) return;
         if (business && !WASettingBool(settings,@"IncludeBusiness")) return;
         enabled=YES;
+        installedHooks=[NSMutableArray new]; seenHits=[NSMutableSet new]; hitCounts=[NSMutableDictionary new];
+        logQueue=dispatch_queue_create("uk.local.waosversion.log",DISPATCH_QUEUE_SERIAL);
+        logPath=[[[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject] stringByAppendingPathComponent:@"WAOSVersion/diagnostics.log"] copy];
+        __atomic_store_n(&loggingEnabled,!business && preference(@"LoggingEnabled",NO),__ATOMIC_RELAXED);
+        if (!business) {
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/preferencesChanged"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/diagnose"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/loggingOn"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/loggingOffRequest"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+        [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:nil usingBlock:^(NSNotification *notification) {
+            if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
+        }];
+        }
+        writeLine(@"STARTUP tweak=0.3.8 injection=loaded OS hooks not installed yet");
+        if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         NSDictionary *profile=[NSDictionary dictionaryWithContentsOfFile:@"/var/jb/Library/Application Support/WAOSVersion/Profile.plist"];
-        if (!validVersion(profile[@"ProductVersion"],&targetVersion) || !validBuild(profile[@"ProductBuildVersion"])) return;
+        if (!validVersion(profile[@"ProductVersion"],&targetVersion) || !validBuild(profile[@"ProductBuildVersion"])) { writeLine(@"ERROR invalid or unreadable OS profile; no spoof hooks installed"); return; }
         version=[profile[@"ProductVersion"] copy]; build=[profile[@"ProductBuildVersion"] copy];
         descriptionString=[[NSString alloc] initWithFormat:@"Version %@ (Build %@)",version,build];
         originalAppVersion=[[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] copy];
@@ -470,17 +496,6 @@ __attribute__((constructor)) static void initialize(void) {
         productLen=CTL_MAXNAME; buildLen=CTL_MAXNAME;
         if (sysctlnametomib("kern.osproductversion",productMIB,&productLen)) productLen=0;
         if (sysctlnametomib("kern.osversion",buildMIB,&buildLen)) buildLen=0;
-        installedHooks=[NSMutableArray new]; seenHits=[NSMutableSet new]; hitCounts=[NSMutableDictionary new];
-        logQueue=dispatch_queue_create("uk.local.waosversion.log",DISPATCH_QUEUE_SERIAL);
-        logPath=[[[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject] stringByAppendingPathComponent:@"WAOSVersion/diagnostics.log"] copy];
-        __atomic_store_n(&loggingEnabled,!business && preference(@"LoggingEnabled",NO),__ATOMIC_RELAXED);
-        if (!business) {
-        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/preferencesChanged"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
-        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/diagnose"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
-        [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:nil usingBlock:^(NSNotification *notification) {
-            if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
-        }];
-        }
         diagnosticProbe=YES;
         prepareSystemVersionSnapshot();
         diagnosticProbe=NO;
@@ -519,6 +534,7 @@ __attribute__((constructor)) static void initialize(void) {
         }
         installFileReaders();
         // Core hooks use OS APIs; optional payload fields are checked at runtime.
+        hooksReady=YES;
         runDiagnostics();
     }
 }

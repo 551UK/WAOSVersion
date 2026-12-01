@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+if [ "${1:-}" = remove ] || [ "${1:-}" = purge ]; then
+    rm -f /var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib.disabled
+    rm -f /var/jb/var/lib/waosversion/control.lock
+    rmdir /var/jb/var/lib/waosversion 2>/dev/null || true
+fi
+exit 0

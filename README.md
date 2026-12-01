@@ -1,16 +1,9 @@
 # WAOSVersion
 
-Experimental tweak that spoofs the iOS version reported inside WhatsApp to **27.2.1 (24B156)**. Includes optional WhatsApp Business support, an enable switch, and diagnostics with optional logging for normal WhatsApp.
+Experimental iOS version/build spoof for WhatsApp, with optional Business support. App version and expiry values are untouched.
 
-No exact WhatsApp version required: core hooks use OS APIs; optional payload hooks validate runtime types and skip unsupported fields. Future WhatsApp changes may need updates.
+Enabled by default. OFF physically disables the injection dylib. Respring and relaunch WhatsApp after switching. An explicit physical OFF survives upgrades.
 
-For rootless iOS 16+ with compatible tweak injection. Does not change WhatsApp’s app version, build hash or expiry dates.
+Hooks: UIDevice, NSProcessInfo, sysctl, SystemVersion.plist reads and optional runtime-validated OS payload fields.
 
-## Hooks
-
-- `UIDevice` and `NSProcessInfo` version getters
-- `sysctl` / `sysctlbyname` version and build queries
-- `SystemVersion.plist` parsers, file reads and CF streams
-- User-agent payload: `osVersion` and `osBuildNumber`
-
-Disabled by default. Enable in Settings, then fully close and reopen WhatsApp.
+Normal WhatsApp diagnostics include startup, hook counts, first-call stacks and log-write responses. Business never logs. Rootless iOS 16+; compatibility and continued login are not guaranteed.

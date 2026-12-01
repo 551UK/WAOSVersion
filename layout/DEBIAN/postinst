@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+base=/var/jb/Library/MobileSubstrate/DynamicLibraries
+helper=/var/jb/usr/libexec/waosversion-control
+mkdir -p /var/jb/var/lib/waosversion
+chown 0:0 /var/jb/var/lib/waosversion
+chmod 755 /var/jb/var/lib/waosversion
+touch /var/jb/var/lib/waosversion/control.lock
+chown 0:0 /var/jb/var/lib/waosversion/control.lock
+chmod 600 /var/jb/var/lib/waosversion/control.lock
+chown 0:0 "$helper"
+chmod 4755 "$helper"
+# Preserve a deliberate physical OFF across package upgrades.
+if [ -f "$base/WAOSVersion.dylib.disabled" ]; then
+    mv -f "$base/WAOSVersion.dylib" "$base/WAOSVersion.dylib.disabled"
+fi
+exit 0

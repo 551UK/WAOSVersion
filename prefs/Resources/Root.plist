@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Off by default. After changing Enabled or Business, fully close and reopen the affected app. If settings cannot be read, no hooks are installed. Logging applies only to normal WhatsApp.</string>
+			<string>Enabled by default. Enabled controls the injection dylib itself. After changing it, respring and fully close/reopen WhatsApp. Business changes require app relaunch. Logging applies only to normal WhatsApp.</string>
 			<key>label</key>
 			<string>WhatsApp OS Version</string>
 		</dict>
@@ -16,7 +16,7 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>key</key>

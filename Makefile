@@ -9,5 +9,5 @@ WAOSVersion_FRAMEWORKS = Foundation UIKit CoreFoundation
 WAOSVersion_CFLAGS = -Os
 include $(THEOS_MAKE_PATH)/tweak.mk
 
-SUBPROJECTS += prefs
+SUBPROJECTS += prefs helper
 include $(THEOS_MAKE_PATH)/aggregate.mk
