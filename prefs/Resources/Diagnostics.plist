@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Normal WhatsApp only. Business never writes diagnostic logs. Logging is off by default. Records hook status and version queries only, without message or account data. Logs rotate at approximately 512 KB.</string>
+			<string>Normal WhatsApp only. Logging records hook status, call counts, version values and probe results. Switching away from WhatsApp saves a fresh snapshot. Business never logs. No message or account data is recorded. A hook with no hits may simply not have run yet.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

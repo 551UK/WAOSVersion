@@ -28,6 +28,7 @@ static const CFStringRef preferencesDomain=CFSTR("uk.local.waosversion");
 static BOOL loggingEnabled;
 static dispatch_queue_t logQueue;
 static NSMutableSet *seenHits;
+static NSMutableDictionary *hitCounts;
 static NSMutableArray *installedHooks;
 static NSString *logPath;
 static __thread BOOL diagnosticProbe;
@@ -55,13 +56,25 @@ static void writeLine(NSString *line) {
         }
     });
 }
-static void recordHit(NSString *name) {
-    if (diagnosticProbe || !__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
+static BOOL recordHit(NSString *name) {
+    if (diagnosticProbe || !__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return NO;
+    BOOL first=NO;
     @synchronized(seenHits) {
-        if ([seenHits containsObject:name]) return;
-        [seenHits addObject:name];
+        hitCounts[name]=@([hitCounts[name] unsignedLongLongValue]+1);
+        first=![seenHits containsObject:name];
+        if (first) [seenHits addObject:name];
     }
-    writeLine([NSString stringWithFormat:@"HIT %@ -> %@ (%@)",name,version,build]);
+    if (first) writeLine([NSString stringWithFormat:@"HIT %@ -> %@ (%@)",name,version,build]);
+    return first;
+}
+static NSString *safeVersionValue(id value) {
+    if (![value isKindOfClass:NSString.class]) return value ? @"<non-string>" : @"<nil>";
+    if ([value length]>64) return @"<unrecognized version>";
+    NSRange match=[value rangeOfString:@"^([0-9]+(\\.[0-9]+){1,3}|[0-9]{2}[A-Z][0-9]{1,5}[a-z]?)$" options:NSRegularExpressionSearch];
+    return match.location==NSNotFound ? @"<unrecognized version format>" : value;
+}
+static void recordValueHit(NSString *name,id original,id replacement) {
+    if (recordHit(name)) writeLine([NSString stringWithFormat:@"VALUE %@ original=%@ returned=%@",name,safeVersionValue(original),safeVersionValue(replacement)]);
 }
 static BOOL preference(NSString *key, BOOL fallback) {
     CFPropertyListRef value=CFPreferencesCopyAppValue((CFStringRef)key,preferencesDomain);
@@ -78,7 +91,7 @@ static void preferencesChanged(CFNotificationCenterRef center, void *observer, C
         BOOL isOn=preference(@"LoggingEnabled",NO);
         __atomic_store_n(&loggingEnabled,isOn,__ATOMIC_RELAXED);
         if (isOn && !wasOn) {
-            @synchronized(seenHits) { [seenHits removeAllObjects]; }
+            @synchronized(seenHits) { [seenHits removeAllObjects]; [hitCounts removeAllObjects]; }
             runDiagnostics();
         }
         if (requested && isOn && wasOn) runDiagnostics();
@@ -311,14 +324,17 @@ static BOOL installFunction(const char *name, void *replacement, void **original
 // when an override calls super, and mutating inherited Methods affects other classes.
 static BOOL installStringGetter(Class cls, SEL selector, NSString *replacement, BOOL requireRealMatch) {
     Method method=class_getInstanceMethod(cls,selector);
-    if (!method || method_getNumberOfArguments(method)!=2) return NO;
+    if (!method || method_getNumberOfArguments(method)!=2) {
+        [installedHooks addObject:[NSString stringWithFormat:@"%@.%@=missing/incompatible",NSStringFromClass(cls),NSStringFromSelector(selector)]];
+        return NO;
+    }
     char type[64]; method_getReturnType(method,type,sizeof(type));
-    if (type[0]!='@') return NO;
+    if (type[0]!='@') { [installedHooks addObject:[NSStringFromSelector(selector) stringByAppendingString:@"=unsupported return type"]]; return NO; }
     IMP original=method_getImplementation(method);
     IMP hook=imp_implementationWithBlock(^id(id receiver) {
         id value=((id(*)(id,SEL))original)(receiver,selector);
         if (!enabled || (requireRealMatch && ![value isEqual:realVersion])) return value;
-        recordHit(NSStringFromSelector(selector));
+        recordValueHit(NSStringFromSelector(selector),value,replacement);
         return replacement;
     });
     class_replaceMethod(cls,selector,hook,method_getTypeEncoding(method));
@@ -356,7 +372,7 @@ static void installPayloadHooks(void) {
         NSString *replacement=values[i];
         IMP hook=imp_implementationWithBlock(^(id receiver,id value) {
             if (enabled) {
-                recordHit([@"PAYLOAD " stringByAppendingString:NSStringFromSelector(setter)]);
+                recordValueHit([@"PAYLOAD " stringByAppendingString:NSStringFromSelector(setter)],value,replacement);
                 value=replacement;
             }
             ((void(*)(id,SEL,id))original)(receiver,setter,value);
@@ -385,19 +401,42 @@ static void installPrivateGetters(void) {
     }
     free(classes);
 }
+static NSDate *(*originalPlatformCutoff)(void);
+static NSDate *platformCutoff(void) {
+    if (!enabled) return originalPlatformCutoff();
+    if (recordHit(@"WADeprecatedPlatformCutOffDate")) {
+        NSDate *original=originalPlatformCutoff();
+        writeLine([NSString stringWithFormat:@"VALUE platform cutoff original=%@ returned=distantFuture",original]);
+    }
+    return NSDate.distantFuture;
+}
 static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     diagnosticProbe=YES;
     @try {
         writeLine([NSString stringWithFormat:@"SESSION pid=%d enabled=%@ actual=%@ (%@) target=%@ (%@)",getpid(),enabled?@"YES":@"NO",realVersion,realBuild,version,build]);
+        writeLine([NSString stringWithFormat:@"ENV tweak=0.3.5 app=%@ appBuild=%@",[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"]]);
+        NSDictionary *counts;
+        @synchronized(seenHits) { counts=[hitCounts copy]; }
+        if (!counts.count) writeLine(@"COUNTS no observed hook calls since logging was enabled");
+        for (NSString *name in [[counts allKeys] sortedArrayUsingSelector:@selector(compare:)]) writeLine([NSString stringWithFormat:@"COUNT %@=%@",name,counts[name]]);
+        [counts release];
+        writeLine(@"NOTE No HIT means unobserved in this test, not necessarily broken. PROBE calls are excluded from counts.");
         writeLine([@"INSTALL " stringByAppendingString:[installedHooks componentsJoinedByString:@"; "]]);
-        writeLine([NSString stringWithFormat:@"PROBE UIDevice=%@ NSProcessInfo=%@",UIDevice.currentDevice.systemVersion,NSProcessInfo.processInfo.operatingSystemVersionString]);
+        NSString *device=UIDevice.currentDevice.systemVersion;
+        NSString *expected=enabled?version:realVersion;
+        writeLine([NSString stringWithFormat:@"PROBE UIDevice %@ actual=%@ expected=%@",[device isEqual:expected]?@"PASS":@"FAIL",device,expected]);
+        writeLine([NSString stringWithFormat:@"PROBE NSProcessInfo string=%@",NSProcessInfo.processInfo.operatingSystemVersionString]);
         NSOperatingSystemVersion v=NSProcessInfo.processInfo.operatingSystemVersion;
-        writeLine([NSString stringWithFormat:@"PROBE numeric=%ld.%ld.%ld availability uses actual OS",(long)v.majorVersion,(long)v.minorVersion,(long)v.patchVersion]);
+        NSOperatingSystemVersion expectedNumeric=enabled?targetVersion:actual;
+        BOOL numericPass=v.majorVersion==expectedNumeric.majorVersion && v.minorVersion==expectedNumeric.minorVersion && v.patchVersion==expectedNumeric.patchVersion;
+        writeLine([NSString stringWithFormat:@"PROBE numeric %@ value=%ld.%ld.%ld availability uses actual OS",numericPass?@"PASS":@"FAIL",(long)v.majorVersion,(long)v.minorVersion,(long)v.patchVersion]);
         for (NSString *key in @[@"kern.osproductversion",@"kern.osversion"]) {
             char buffer[128]={0}; size_t size=sizeof(buffer);
             int result=sysctlbyname(key.UTF8String,buffer,&size,NULL,0);
-            writeLine([NSString stringWithFormat:@"PROBE %@=%s result=%d",key,buffer,result]);
+            NSString *expectedValue=[key isEqual:@"kern.osversion"] ? (enabled?build:realBuild) : (enabled?version:realVersion);
+            BOOL pass=result==0 && [[NSString stringWithUTF8String:buffer] isEqual:expectedValue];
+            writeLine([NSString stringWithFormat:@"PROBE %@ %@ value=%s result=%d",key,pass?@"PASS":@"FAIL",buffer,result]);
         }
         if (productLen) {
             char buffer[128]={0}; size_t size=sizeof(buffer);
@@ -442,7 +481,7 @@ __attribute__((constructor)) static void initialize(void) {
         productLen=CTL_MAXNAME; buildLen=CTL_MAXNAME;
         if (sysctlnametomib("kern.osproductversion",productMIB,&productLen)) productLen=0;
         if (sysctlnametomib("kern.osversion",buildMIB,&buildLen)) buildLen=0;
-        installedHooks=[NSMutableArray new]; seenHits=[NSMutableSet new];
+        installedHooks=[NSMutableArray new]; seenHits=[NSMutableSet new]; hitCounts=[NSMutableDictionary new];
         logQueue=dispatch_queue_create("uk.local.waosversion.log",DISPATCH_QUEUE_SERIAL);
         logPath=[[[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject] stringByAppendingPathComponent:@"WAOSVersion/diagnostics.log"] copy];
         CFPreferencesAppSynchronize(preferencesDomain);
@@ -451,6 +490,9 @@ __attribute__((constructor)) static void initialize(void) {
         if (!business) {
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/preferencesChanged"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/diagnose"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+        [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil queue:nil usingBlock:^(NSNotification *notification) {
+            if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
+        }];
         }
         if (!enabled) { runDiagnostics(); return; }
         diagnosticProbe=YES;
@@ -477,6 +519,9 @@ __attribute__((constructor)) static void initialize(void) {
         installPayloadHooks();
         installFoundationParser();
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
+        // Verified NSDate *(void) ABI in SharedModules 26.32.75. Mach-O nm's
+        // leading underscore is not part of the dlsym name.
+        installFunction("WADeprecatedPlatformCutOffDate",(void *)platformCutoff,(void **)&originalPlatformCutoff);
         installFunction("sysctlbyname",(void *)byName,(void **)&originalByName);
         installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);
         installFunction("CFPropertyListCreateWithData",(void *)parse,(void **)&originalParse);
