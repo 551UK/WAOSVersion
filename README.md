@@ -1,11 +1,11 @@
 # WAOSVersion
 
-WhatsApp-only iOS version reporting for rootless iOS 16 (arm64). Version 0.3.0.
+WhatsApp and optional WhatsApp Business iOS version reporting for rootless iOS 16 (arm64). Version 0.3.1.
 Reports **iOS 27.2.1 (24B156)**, verified against [Apple's release listing](https://developer.apple.com/news/releases/release-20261109b/) on 1 December 2026. The profile is bundled locally; it does not automatically track future releases.
 
 ## Settings
 
-Open **Settings → WAOSVersion**. Enabled defaults to on. Fully close WhatsApp in the app switcher and reopen it after changing Enabled. Disabled starts without installing version hooks.
+Open **Settings → WAOSVersion**. Enabled defaults to on. Fully close WhatsApp in the app switcher and reopen it after changing Enabled. Disabled starts without installing version hooks. **Include WhatsApp Business** defaults to off and also requires the master Enabled switch. Fully close and reopen Business after changing either switch. Logging, diagnostic notifications, and the Settings log viewer apply to normal WhatsApp only; Business never writes a diagnostic log.
 
 **Diagnostics** contains the Logging switch (off by default), Run Diagnostic Snapshot, View Log, Open Log Location in Filza, and Copy Full Log Path. Turn logging on, open WhatsApp, reproduce the update warning, then read the log. Logging changes are delivered live; suspended apps receive changes when they resume or relaunch.
 

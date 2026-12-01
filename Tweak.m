@@ -202,7 +202,7 @@ static void installPrivateGetters(void) {
     SEL selector=sel_registerName("currentDeviceSystemVersion");
     for (unsigned i=0;i<n;i++) {
         const char *image=class_getImageName(classes[i]);
-        if (!image || !strstr(image,"/WhatsApp.app/")) continue;
+        if (!image || ![[NSString stringWithUTF8String:image] hasPrefix:[NSBundle.mainBundle.bundlePath stringByAppendingString:@"/"]]) continue;
         Class candidates[]={classes[i],object_getClass(classes[i])};
         for (unsigned j=0;j<2;j++) {
             unsigned count=0; Method *methods=class_copyMethodList(candidates[j],&count);
@@ -245,7 +245,11 @@ static void runDiagnostics(void) {
 }
 __attribute__((constructor)) static void initialize(void) {
     @autoreleasepool {
-        if (![[NSBundle mainBundle].bundleIdentifier isEqual:@"net.whatsapp.WhatsApp"]) return;
+        NSString *bundleID=NSBundle.mainBundle.bundleIdentifier;
+        BOOL business=[bundleID isEqual:@"net.whatsapp.WhatsAppSMB"];
+        if (![bundleID isEqual:@"net.whatsapp.WhatsApp"] && !business) return;
+        CFPreferencesAppSynchronize(preferencesDomain);
+        if (business && (!preference(@"IncludeBusiness",NO) || !preference(@"Enabled",YES))) return;
         NSDictionary *profile=[NSDictionary dictionaryWithContentsOfFile:@"/var/jb/Library/Application Support/WAOSVersion/Profile.plist"];
         if (!validVersion(profile[@"ProductVersion"],&targetVersion) || !validBuild(profile[@"ProductBuildVersion"])) return;
         version=[profile[@"ProductVersion"] copy]; build=[profile[@"ProductBuildVersion"] copy];
@@ -262,9 +266,11 @@ __attribute__((constructor)) static void initialize(void) {
         logPath=[[[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject] stringByAppendingPathComponent:@"WAOSVersion/diagnostics.log"] copy];
         CFPreferencesAppSynchronize(preferencesDomain);
         enabled=preference(@"Enabled",YES);
-        __atomic_store_n(&loggingEnabled,preference(@"LoggingEnabled",NO),__ATOMIC_RELAXED);
+        __atomic_store_n(&loggingEnabled,!business && preference(@"LoggingEnabled",NO),__ATOMIC_RELAXED);
+        if (!business) {
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/preferencesChanged"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),NULL,preferencesChanged,CFSTR("uk.local.waosversion/diagnose"),NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
+        }
         if (!enabled) { runDiagnostics(); return; }
         installStringGetter(UIDevice.class,@selector(systemVersion),version,NO);
         installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),descriptionString,NO);

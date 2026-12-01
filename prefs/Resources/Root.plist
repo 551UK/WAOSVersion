@@ -8,7 +8,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Reports iOS 27.2.1 (24B156) inside WhatsApp. After changing Enabled, fully close WhatsApp from the app switcher and reopen it. Does not update iOS or WhatsApp.</string>
+			<string>Reports iOS 27.2.1 (24B156). Enabled is the master switch. Business is optional and off by default. Fully close and reopen each affected app after changing either switch. Logging and diagnostics apply only to normal WhatsApp.</string>
 			<key>label</key>
 			<string>WhatsApp OS Version</string>
 		</dict>
@@ -23,6 +23,18 @@
 			<string>Enabled</string>
 			<key>label</key>
 			<string>Enabled</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>key</key>
+			<string>IncludeBusiness</string>
+			<key>label</key>
+			<string>Include WhatsApp Business</string>
 		</dict>
 		<dict>
 			<key>cell</key>
