@@ -1,7 +1,9 @@
-# WAOSVersion
+WAOSVersion
 
-Experimental iOS version reporting tweak for WhatsApp. Rootless iOS 16+.
+An experimental iOS version spoofing tweak for WhatsApp, supporting rootless jailbreaks on iOS 16 and above.
 
-23 independent hook switches and diagnostics. Relaunch WhatsApp after changing hooks.
+Includes 23 independently configurable hooks, custom firmware targeting, automatic firmware lookup and diagnostics. Relaunch WhatsApp after making changes.
 
-No final version until its proven to work in 2 weeks when Whatapp start logging people out.
+A final release will only be considered once the tweak has been proven effective following WhatsApp's upcoming iOS compatibility restrictions.
+
+At present, it remains unconfirmed which hooks are essential and which are redundant. The tweak may be streamlined in future releases once further testing has been completed, although there is currently no significant need to do so.
