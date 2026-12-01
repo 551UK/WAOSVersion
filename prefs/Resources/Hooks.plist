@@ -13,6 +13,10 @@
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Payload.osVersion</string><key>key</key><string>HookPayloadVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
 <dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>WAPBClientPayload_UserAgent.osBuildNumber / setOsBuildNumber: — changes the reported iOS build, not the app build.</string></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>Payload.osBuildNumber</string><key>key</key><string>HookPayloadBuild</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>App-internal iOS version function; skipped if the symbol is unavailable.</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>WASystemVersion</string><key>key</key><string>HookWAInternalVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>OS build-number telemetry getter and setter; no jailbreak-status changes.</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>WamEventDaily OS build</string><key>key</key><string>HookDailyOSBuild</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
 <dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Changes iOS version/build queries addressed by numeric MIB.</string></dict>
 <dict><key>cell</key><string>PSStaticTextCell</string><key>cellClass</key><string>WASectionHeaderCell</string><key>label</key><string>ADDITIONAL HOOKS</string><key>height</key><integer>62</integer></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>sysctl</string><key>key</key><string>HookSysctl</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
@@ -38,6 +42,10 @@
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSDictionary file read</string><key>key</key><string>HookDictionaryFile</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
 <dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>dictionaryWithContentsOfURL: — changes the SystemVersion.plist dictionary loaded by file URL.</string></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSDictionary URL read</string><key>key</key><string>HookDictionaryURL</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Instance initializer initWithContentsOfFile: for SystemVersion.plist.</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSDictionary init file</string><key>key</key><string>HookDictionaryInitFile</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>Class method dictionaryWithContentsOfURL:error: for SystemVersion.plist.</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSDictionary URL + error</string><key>key</key><string>HookDictionaryURLError</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
 <dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>dataWithContentsOfFile:options:error: — changes SystemVersion.plist data.</string></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>NSData file read + options</string><key>key</key><string>HookDataFileOptions</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
 <dict><key>cell</key><string>PSGroupCell</string><key>footerText</key><string>dataWithContentsOfURL:options:error: — changes SystemVersion.plist data.</string></dict>

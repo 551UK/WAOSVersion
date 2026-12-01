@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
 items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
-assert len(switches)==19
+assert len(switches)==23
 assert all(x['default'] is True for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
@@ -22,7 +22,7 @@ assert 'HOOK_CONFIG' in s
 assert 'HookSysctlByName' not in s and 'HookSysctlByName' not in h
 assert 'installFunction("sysctlbyname"' not in s
 assert 'originalByName' not in s and 'static int byName(' not in s
-print('Nineteen hook switches and install gates: PASS')
+print('Twenty-three hook switches and install gates: PASS')
 
 # Presentation-only grouping must retain all individual controls.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
@@ -35,3 +35,7 @@ assert items[items.index(headings[1])+1]['key']=='HookSysctl'
 prefs=(root/'prefs/WAPreferences.m').read_text()
 assert '@interface WASectionHeaderCell : PSTableCell' in prefs
 assert 'boldSystemFontOfSize:23.0' in prefs and 'waDivider.frame=' in prefs
+
+assert ordered[5:7]==['HookWAInternalVersion','HookDailyOSBuild']
+assert ordered.index('HookDictionaryInitFile')>ordered.index('HookSysctl')
+assert ordered.index('HookDictionaryURLError')>ordered.index('HookSysctl')

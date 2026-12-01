@@ -12,7 +12,7 @@ def body(marker):
             depth-=1
             if depth==0:return source[start:i+1]
     raise AssertionError(marker)
-functions=[body(m) for m in ['static BOOL hookEnabled(', 'static BOOL installFunction(', 'static BOOL installStringGetter(', 'static void installPayloadHooks(', 'static void installFoundationParser(', 'static void installFileReaders(']]
+functions=[body(m) for m in ['static BOOL hookEnabled(', 'static BOOL installFunction(', 'static BOOL installStringGetter(', 'static void installPayloadHooks(', 'static void installFoundationParser(', 'static void installFileReaders(', 'static void installAdditionalDictionaryReaders(', 'static void installTelemetryBuild(']]
 start=source.index('        if (hookEnabled(@"HookDeviceVersion"))')
 end=source.index('        // Never enumerate the runtime class list:',start)
 core='static void installCore(void) {\n'+source[start:end]+'\n}'
@@ -57,6 +57,11 @@ static IMP recordReplacement(Class cls,SEL sel,IMP imp,const char *type) {
 @end
 @implementation WAPBClientPayload_UserAgent
 @end
+@interface WamEventDaily : NSObject
+@property(nonatomic,copy) NSString *os_build_number;
+@end
+@implementation WamEventDaily
+@end
 '''
 expected={
 'HookDeviceVersion':['UIDevice.systemVersion'],
@@ -70,9 +75,13 @@ expected={
 'HookDictionaryFile':['NSDictionary.dictionaryWithContentsOfFile:'],'HookDictionaryURL':['NSDictionary.dictionaryWithContentsOfURL:'],
 'HookDataFileOptions':['NSData.dataWithContentsOfFile:options:error:'],'HookDataURLOptions':['NSData.dataWithContentsOfURL:options:error:'],
 'HookPayloadVersion':['WAPBClientPayload_UserAgent.osVersion','WAPBClientPayload_UserAgent.setOsVersion:'],
-'HookPayloadBuild':['WAPBClientPayload_UserAgent.osBuildNumber','WAPBClientPayload_UserAgent.setOsBuildNumber:']}
-exports=['sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL','openat','fopen','CFReadStreamCreateWithFile']
-run='static void runInstallers(void) { [installed removeAllObjects]; installCore(); installPayloadHooks(); installFoundationParser(); installFileReaders(); void *original=NULL;\n'
+'HookPayloadBuild':['WAPBClientPayload_UserAgent.osBuildNumber','WAPBClientPayload_UserAgent.setOsBuildNumber:'],
+'HookWAInternalVersion':['WASystemVersion'],
+'HookDailyOSBuild':['WamEventDaily.os_build_number','WamEventDaily.setOs_build_number:'],
+'HookDictionaryInitFile':['NSDictionary.initWithContentsOfFile:'],
+'HookDictionaryURLError':['NSDictionary.dictionaryWithContentsOfURL:error:']}
+exports=['WASystemVersion','sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL','openat','fopen','CFReadStreamCreateWithFile']
+run='static void runInstallers(void) { [installed removeAllObjects]; installCore(); installPayloadHooks(); installFoundationParser(); installFileReaders(); installAdditionalDictionaryReaders(); installTelemetryBuild(); void *original=NULL;\n'
 run+='\n'.join('installFunction("'+n+'",NULL,&original);' for n in exports)+'\n}\n'
 expected_literal='@{'+','.join('@"'+k+'":@['+','.join('@"'+v+'"' for v in vals)+']' for k,vals in expected.items())+'}'
 main=r'''
@@ -96,7 +105,7 @@ int main(void) { @autoreleasepool {
     for (NSString *key in WAHookKeys()) flags[key]=@NO;
     runInstallers(); assert(installed.count==0);
     hookSettings=nil; runInstallers(); assert(installed.count==0);
-    puts("Actual installers: 19 only-ON + 19 only-OFF + all-ON/all-OFF/missing-settings: PASS");
+    puts("Actual installers: 23 only-ON + 23 only-OFF + all-ON/all-OFF/missing-settings: PASS");
 } return 0; }
 '''.replace('EXPECTED',expected_literal)
 with tempfile.TemporaryDirectory() as d:

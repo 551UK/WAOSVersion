@@ -50,8 +50,8 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.16
-          name: WAOSVersion 0.3.16
+          tag_name: v0.3.17
+          name: WAOSVersion 0.3.17
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
@@ -61,7 +61,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: v0.3.16
+          RELEASE_TAG: v0.3.17
         shell: bash
         run: |
           set -euo pipefail

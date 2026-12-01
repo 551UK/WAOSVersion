@@ -25,6 +25,7 @@ static NSString *startupStatus=@"OS hook setup did not complete";
 static NSDictionary *hookSettings;
 static void (*hookFunction)(void *, void *, void **);
 static int (*originalSysctl)(int *, unsigned, void *, size_t *, void *, size_t);
+static NSString *(*originalWASystemVersion)(void);
 static CFPropertyListRef (*originalParse)(CFAllocatorRef, CFDataRef, CFOptionFlags, CFPropertyListFormat *, CFErrorRef *);
 static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME];
 static size_t productLen, buildLen;
@@ -256,6 +257,48 @@ static void installFileReaders(void) {
         [installedHooks addObject:[name stringByAppendingString:@"=installed"]];
     }
 }
+// Additional Foundation entry points, each installed under its own switch.
+static void installAdditionalDictionaryReaders(void) {
+    if (hookEnabled(@"HookDictionaryInitFile")) {
+        Class cls=NSDictionary.class;
+        SEL sel=@selector(initWithContentsOfFile:);
+        Method m=class_getInstanceMethod(cls,sel);
+        if (m && method_getNumberOfArguments(m)==3) {
+            char type[16]={0},arg[16]={0};
+            method_getReturnType(m,type,sizeof(type)); method_getArgumentType(m,2,arg,sizeof(arg));
+            if (type[0]=='@' && arg[0]=='@') {
+                IMP original=method_getImplementation(m);
+                IMP hook=imp_implementationWithBlock(^id(id receiver,id path) {
+                    // An init-family method returns an owned object. Preserve that contract.
+                    id result=((id(*)(id,SEL,id))original)(receiver,sel,path);
+                    id replacement=rewriteFileResult(result,path);
+                    if (replacement!=result) { [replacement retain]; [result release]; }
+                    return replacement;
+                });
+                class_replaceMethod(cls,sel,hook,method_getTypeEncoding(m));
+                [installedHooks addObject:@"NSDictionary.initWithContentsOfFile:=installed"];
+            }
+        }
+    }
+    if (hookEnabled(@"HookDictionaryURLError")) {
+        Class cls=object_getClass(NSDictionary.class);
+        SEL sel=NSSelectorFromString(@"dictionaryWithContentsOfURL:error:");
+        Method m=class_getInstanceMethod(cls,sel);
+        if (m && method_getNumberOfArguments(m)==4) {
+            char type[16]={0},arg[16]={0},err[16]={0};
+            method_getReturnType(m,type,sizeof(type)); method_getArgumentType(m,2,arg,sizeof(arg)); method_getArgumentType(m,3,err,sizeof(err));
+            if (type[0]=='@' && arg[0]=='@' && err[0]=='^') {
+                IMP original=method_getImplementation(m);
+                IMP hook=imp_implementationWithBlock(^id(id receiver,id path,NSError **error) {
+                    id result=((id(*)(id,SEL,id,NSError **))original)(receiver,sel,path,error);
+                    return rewriteFileResult(result,path);
+                });
+                class_replaceMethod(cls,sel,hook,method_getTypeEncoding(m));
+                [installedHooks addObject:@"NSDictionary.dictionaryWithContentsOfURL:error:=installed"];
+            }
+        }
+    }
+}
 static NSString *systemVersionSnapshot;
 static int (*originalOpen)(const char *,int,...);
 static int (*originalOpenNoCancel)(const char *,int,...);
@@ -323,7 +366,7 @@ static void prepareSystemVersionSnapshot(void) {
     } else [installedHooks addObject:@"SystemVersion snapshot=write failed"];
 }
 static BOOL installFunction(const char *name, void *replacement, void **original) {
-    NSDictionary *keys=@{@"sysctl":@"HookSysctl",@"CFPropertyListCreateWithData":@"HookCFParser",@"open":@"HookOpen",@"open$NOCANCEL":@"HookOpenNoCancel",@"openat":@"HookOpenAt",@"fopen":@"HookFopen",@"CFReadStreamCreateWithFile":@"HookCFStream"};
+    NSDictionary *keys=@{@"WASystemVersion":@"HookWAInternalVersion",@"sysctl":@"HookSysctl",@"CFPropertyListCreateWithData":@"HookCFParser",@"open":@"HookOpen",@"open$NOCANCEL":@"HookOpenNoCancel",@"openat":@"HookOpenAt",@"fopen":@"HookFopen",@"CFReadStreamCreateWithFile":@"HookCFStream"};
     NSString *key=keys[[NSString stringWithUTF8String:name]];
     if (!key || !hookEnabled(key)) return NO;
     void *target=dlsym(RTLD_DEFAULT,name);
@@ -417,11 +460,41 @@ static void installPayloadHooks(void) {
         installStringGetter(cls,getter,replacement,NO);
     }
 }
+// Optional app-internal OS version reporting. Never load additional frameworks
+// or change expiry, account checks, or application identity.
+static NSString *reportedWASystemVersion(void) {
+    NSString *value=originalWASystemVersion ? originalWASystemVersion() : nil;
+    if (!enabled || !version) return value;
+    recordValueHit(@"WASystemVersion",value,version);
+    return version;
+}
+static void installTelemetryBuild(void) {
+    if (!hookEnabled(@"HookDailyOSBuild")) return;
+    Class cls=NSClassFromString(@"WamEventDaily");
+    if (!cls) { [installedHooks addObject:@"WamEventDaily=unavailable"]; return; }
+    SEL getter=NSSelectorFromString(@"os_build_number"),setter=NSSelectorFromString(@"setOs_build_number:");
+    Method gm=class_getInstanceMethod(cls,getter),sm=class_getInstanceMethod(cls,setter);
+    char gt[16]={0},st[16]={0},arg[16]={0};
+    if (gm) method_getReturnType(gm,gt,sizeof(gt));
+    if (sm) { method_getReturnType(sm,st,sizeof(st)); if (method_getNumberOfArguments(sm)==3) method_getArgumentType(sm,2,arg,sizeof(arg)); }
+    if (!gm || !sm || method_getNumberOfArguments(gm)!=2 || method_getNumberOfArguments(sm)!=3 ||
+        gt[0]!='@' || st[0]!='v' || arg[0]!='@') {
+        [installedHooks addObject:@"WamEventDaily.os_build_number=unavailable or incompatible"]; return;
+    }
+    IMP original=method_getImplementation(sm);
+    IMP hook=imp_implementationWithBlock(^(id receiver,id value) {
+        if (enabled) { recordValueHit(@"WamEventDaily.setOs_build_number:",value,build); value=build; }
+        ((void(*)(id,SEL,id))original)(receiver,setter,value);
+    });
+    class_replaceMethod(cls,setter,hook,method_getTypeEncoding(sm));
+    [installedHooks addObject:@"WamEventDaily.setOs_build_number:=installed"];
+    installStringGetter(cls,getter,build,NO);
+}
 static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     // Passive snapshot only. Do not invoke any spoofed getter, parser, file read
     // or stack symbolication just to produce diagnostic output.
-    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.16 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.17 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
     writeLine([NSString stringWithFormat:@"SETTINGS startup path=%@ result=%@",startupSettingsPath ?: @"unavailable",startupSettingsError ?: @"readable"]);
     NSError *currentError=nil;
     NSDictionary *currentSettings=WAReadSettingsAtPath(WAProcessSettingsPath(),&currentError);
@@ -469,7 +542,7 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.16 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.17 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         // Safe all-OFF baseline: no version queries, snapshot creation, private
         // class resolution, hooks or diagnostic probes after this point.
@@ -534,6 +607,8 @@ __attribute__((constructor)) static void initialize(void) {
         installPayloadHooks();
         installFoundationParser();
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
+        installFunction("WASystemVersion",(void *)reportedWASystemVersion,(void **)&originalWASystemVersion);
+        installTelemetryBuild();
         installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);
         installFunction("CFPropertyListCreateWithData",(void *)parse,(void **)&originalParse);
         if (systemVersionSnapshot) {
@@ -544,6 +619,7 @@ __attribute__((constructor)) static void initialize(void) {
             installFunction("CFReadStreamCreateWithFile",(void *)fileStream,(void **)&originalFileStream);
         }
         installFileReaders();
+        installAdditionalDictionaryReaders();
         // Core hooks use OS APIs; optional payload fields are checked at runtime.
         hooksReady=YES;
         startupStatus=@"selected hooks installed; inspect INSTALL for unsupported targets";

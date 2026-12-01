@@ -9,12 +9,14 @@ assert 'NSArray *setters=@[@"setOsVersion:",@"setOsBuildNumber:"];' in source
 assert 'CFBundleShortVersionString' in source  # read-only diagnostic, not a hook
 assert 'installStringGetter(NSBundle' not in source
 assert set(re.findall(r'installFunction\("([^"\n]+)"',source)) == {
-    'sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL',
+    'WASystemVersion','sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL',
     'openat','fopen','CFReadStreamCreateWithFile'
 }
-assert set(re.findall(r'NSClassFromString\(@"([^"\n]+)"',source)) == {'WAPBClientPayload_UserAgent'}
-adapter=source.split('static void installPayloadHooks(void) {',1)[1].split('static void runDiagnostics(void)',1)[0]
+assert set(re.findall(r'NSClassFromString\(@"([^"\n]+)"',source)) == {'WAPBClientPayload_UserAgent','WamEventDaily'}
+adapter=source.split('static void installPayloadHooks(void) {',1)[1].split('static NSString *reportedWASystemVersion(void)',1)[0]
 assert not re.search(r'\b\d+\.\d+\.\d+\b',adapter), 'Adapter must not gate on a WhatsApp version'
 assert adapter.index('getterType[0]') < adapter.index('class_replaceMethod')
 assert 'property_getAttributes' in adapter and 'method_getArgumentType' in adapter
 print('OS-only hook scope and optional adapter guards: PASS')
+
+assert 'iphone_jailbroken' not in source

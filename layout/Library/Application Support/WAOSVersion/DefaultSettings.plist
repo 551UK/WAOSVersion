@@ -40,6 +40,14 @@
 	<true/>
 	<key>HookSysctl</key>
 	<true/>
+	<key>HookWAInternalVersion</key>
+	<true/>
+	<key>HookDailyOSBuild</key>
+	<true/>
+	<key>HookDictionaryInitFile</key>
+	<true/>
+	<key>HookDictionaryURLError</key>
+	<true/>
 	<key>IncludeBusiness</key>
 	<false/>
 	<key>LoggingEnabled</key>
