@@ -30,8 +30,8 @@ print('Twenty-three hook switches and install gates: PASS')
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
 assert ordered[:7]==["HookDeviceVersion","HookProcessVersionString","HookProcessVersion","HookPayloadVersion","HookPayloadBuild","HookWAInternalVersion","HookDailyOSBuild"]
 assert ordered[7]=='HookSysctl'
-assert [x['label'] for x in items if x.get('cell')=='PSGroupCell']==["QUICK CONTROLS","PRIMARY · VERSION REPORTING","ADDITIONAL · SYSTEM QUERIES","ADDITIONAL · PROPERTY LISTS","ADDITIONAL · FILE ACCESS","ADDITIONAL · DATA READERS","ADDITIONAL · DICTIONARY READERS"]
-assert len([x for x in items if x.get('footerText')])==1
+assert [x['label'] for x in items if x.get('cell')=='PSGroupCell']==["QUICK CONTROLS","PRIMARY HOOKS","ADDITIONAL · SYSTEM QUERIES","ADDITIONAL · PROPERTY LISTS","ADDITIONAL · FILE ACCESS","ADDITIONAL · DATA READERS","ADDITIONAL · DICTIONARY READERS"]
+assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
 assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','IncludeBusiness','DeviceSpecificVersion'}
@@ -66,3 +66,6 @@ assert 'NSDictionary *pair=WAManualFirmware(WAReadSettings(),WABundledFirmware()
 
 assert 'requireRealMatch' not in s
 assert 'WAVisibleFirmware' not in prefs
+
+assert next(x for x in root_items if x.get('detail')=='WAHooks')['label']=='Hook Configuration'
+assert plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['title']=='Hook Configuration'

@@ -14,7 +14,7 @@
 <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>DEVICE COMPATIBILITY</string><key>footerText</key><string>For iPhone XS, XS Max, XR and older supported models with a lower iOS limit. When enabled, the bundled device-specific version takes priority over the manual target.</string></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>DeviceSpecificVersion</string><key>label</key><string>Automatic Device Matching</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><false/></dict>
 <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>ADVANCED</string></dict>
-<dict><key>cell</key><string>PSLinkCell</string><key>label</key><string>Version Reporting</string><key>detail</key><string>WAHooks</string><key>isController</key><true/><key>waIcon</key><string>slider.horizontal.3</string></dict>
+<dict><key>cell</key><string>PSLinkCell</string><key>label</key><string>Hook Configuration</string><key>detail</key><string>WAHooks</string><key>isController</key><true/><key>waIcon</key><string>slider.horizontal.3</string></dict>
 <dict><key>cell</key><string>PSLinkCell</string><key>label</key><string>Diagnostics</string><key>detail</key><string>WADiagnostics</string><key>isController</key><true/><key>waIcon</key><string>waveform.path.ecg</string></dict>
 </array>
 </dict>

@@ -128,7 +128,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     [super viewDidLoad];
     BOOL main=[self class]==WAPreferences.class;
     BOOL hooks=[self isKindOfClass:WAHooks.class];
-    self.navigationItem.title = main ? @"WAOSVersion" : (hooks ? @"Version Reporting" : @"Diagnostics");
+    self.navigationItem.title = main ? @"WAOSVersion" : (hooks ? @"Hook Configuration" : @"Diagnostics");
     UITableView *table = self.table;
     if (!table) return;
     table.backgroundColor = UIColor.systemGroupedBackgroundColor;
@@ -174,7 +174,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     UILabel *heading = [UILabel new];
     heading.translatesAutoresizingMaskIntoConstraints = NO;
     heading.text = @"WAOSVersion";
-    if (!main) heading.text=hooks ? @"Version Reporting" : @"Diagnostics";
+    if (!main) heading.text=hooks ? @"Hook Configuration" : @"Diagnostics";
     heading.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
     heading.textColor = UIColor.whiteColor;
     heading.adjustsFontSizeToFitWidth = YES;
