@@ -48,8 +48,6 @@
 	<true/>
 	<key>HookDictionaryURLError</key>
 	<true/>
-	<key>HookNamedSysctl</key>
-	<true/>
 	<key>DeviceSpecificVersion</key>
 	<false/>
 	<key>IncludeBusiness</key>

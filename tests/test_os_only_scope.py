@@ -9,7 +9,7 @@ assert 'NSArray *setters=@[@"setOsVersion:",@"setOsBuildNumber:"];' in source
 assert 'CFBundleShortVersionString' in source  # read-only diagnostic, not a hook
 assert 'installStringGetter(NSBundle' not in source
 assert set(re.findall(r'installFunction\("([^"\n]+)"',source)) == {
-    'WASystemVersion','sysctlbyname','sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL',
+    'WASystemVersion','sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL',
     'openat','fopen','CFReadStreamCreateWithFile'
 }
 assert set(re.findall(r'NSClassFromString\(@"([^"\n]+)"',source)) == {'WAPBClientPayload_UserAgent','WamEventDaily'}

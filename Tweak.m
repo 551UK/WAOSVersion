@@ -26,8 +26,6 @@ static NSString *startupStatus=@"OS hook setup did not complete";
 static NSDictionary *hookSettings;
 static void (*hookFunction)(void *, void *, void **);
 static int (*originalSysctl)(int *, unsigned, void *, size_t *, void *, size_t);
-static int (*originalNamedSysctl)(const char *,void *,size_t *,void *,size_t);
-static char namedVersion[64],namedBuild[64];
 static NSString *(*originalWASystemVersion)(void);
 static CFPropertyListRef (*originalParse)(CFAllocatorRef, CFDataRef, CFOptionFlags, CFPropertyListFormat *, CFErrorRef *);
 static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME];
@@ -137,25 +135,6 @@ static BOOL validVersion(NSString *value, NSOperatingSystemVersion *result) {
 static BOOL validBuild(NSString *value) {
     if (![value isKindOfClass:NSString.class]) return NO;
     return [value rangeOfString:@"^[0-9]{2}[A-Z][0-9]{1,5}[a-z]?$" options:NSRegularExpressionSearch].location!=NSNotFound;
-}
-// Named-query callback deliberately uses only C operations, no logging or Objective-C.
-static int respondNamed(const char *value,void *out,size_t *size) {
-    if (!size) { errno=EINVAL; return -1; }
-    size_t required=strlen(value)+1;
-    if (!out) { *size=required; return 0; }
-    if (*size<required) { *size=required; errno=ENOMEM; return -1; }
-    memcpy(out,value,required);
-    *size=required;
-    return 0;
-}
-static int namedSysctl(const char *name,void *out,size_t *size,void *in,size_t inSize) {
-    if (enabled && name && !in && !inSize) {
-        if (namedBuild[0] && !strcmp(name,"kern.osversion")) return respondNamed(namedBuild,out,size);
-        if (namedVersion[0] && !strcmp(name,"kern.osproductversion")) return respondNamed(namedVersion,out,size);
-    }
-    if (originalNamedSysctl) return originalNamedSysctl(name,out,size,in,inSize);
-    errno=ENOSYS;
-    return -1;
 }
 static int respond(const char *value, void *out, size_t *size) {
     if (!size) { errno=EFAULT; return -1; }
@@ -388,7 +367,7 @@ static void prepareSystemVersionSnapshot(void) {
     } else [installedHooks addObject:@"SystemVersion snapshot=write failed"];
 }
 static BOOL installFunction(const char *name, void *replacement, void **original) {
-    NSDictionary *keys=@{@"sysctlbyname":@"HookNamedSysctl",@"WASystemVersion":@"HookWAInternalVersion",@"sysctl":@"HookSysctl",@"CFPropertyListCreateWithData":@"HookCFParser",@"open":@"HookOpen",@"open$NOCANCEL":@"HookOpenNoCancel",@"openat":@"HookOpenAt",@"fopen":@"HookFopen",@"CFReadStreamCreateWithFile":@"HookCFStream"};
+    NSDictionary *keys=@{@"WASystemVersion":@"HookWAInternalVersion",@"sysctl":@"HookSysctl",@"CFPropertyListCreateWithData":@"HookCFParser",@"open":@"HookOpen",@"open$NOCANCEL":@"HookOpenNoCancel",@"openat":@"HookOpenAt",@"fopen":@"HookFopen",@"CFReadStreamCreateWithFile":@"HookCFStream"};
     NSString *key=keys[[NSString stringWithUTF8String:name]];
     if (!key || !hookEnabled(key)) return NO;
     void *target=dlsym(RTLD_DEFAULT,name);
@@ -516,7 +495,7 @@ static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     // Passive snapshot only. Do not invoke any spoofed getter, parser, file read
     // or stack symbolication just to produce diagnostic output.
-    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.22 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.23 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
     writeLine([NSString stringWithFormat:@"SETTINGS startup path=%@ result=%@",startupSettingsPath ?: @"unavailable",startupSettingsError ?: @"readable"]);
     NSError *currentError=nil;
     NSDictionary *currentSettings=WAReadSettingsAtPath(WAProcessSettingsPath(),&currentError);
@@ -564,7 +543,7 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.22 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.23 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         // Safe all-OFF baseline: no version queries, snapshot creation, private
         // class resolution, hooks or diagnostic probes after this point.
@@ -603,8 +582,6 @@ __attribute__((constructor)) static void initialize(void) {
             return;
         }
         version=[profile[@"ProductVersion"] copy]; build=[profile[@"ProductBuildVersion"] copy];
-        snprintf(namedVersion,sizeof(namedVersion),"%s",version.UTF8String);
-        snprintf(namedBuild,sizeof(namedBuild),"%s",build.UTF8String);
         descriptionString=[[NSString alloc] initWithFormat:@"Version %@ (Build %@)",version,build];
         originalAppVersion=[[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] copy];
         originalAppBuild=[[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"] copy];
@@ -645,7 +622,6 @@ __attribute__((constructor)) static void initialize(void) {
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
         installFunction("WASystemVersion",(void *)reportedWASystemVersion,(void **)&originalWASystemVersion);
         installTelemetryBuild();
-        installFunction("sysctlbyname",(void *)namedSysctl,(void **)&originalNamedSysctl);
         installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);
         installFunction("CFPropertyListCreateWithData",(void *)parse,(void **)&originalParse);
         if (systemVersionSnapshot) {
