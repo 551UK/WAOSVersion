@@ -17,7 +17,8 @@ defaults=plistlib.loads((r/'layout/Library/Application Support/WAOSVersion/Defau
 assert defaults['DeviceSpecificVersion'] is False
 s=(r/'Tweak.m').read_text()
 assert s.index('profile=WADeviceFirmware(profile,deviceModel)') < s.index('version=[profile[@"ProductVersion"] copy]')
-assert 'DEVICE MATCH UNAVAILABLE' in s
+match=s.split('profile=WADeviceFirmware(profile,deviceModel);',1)[1].split('if (!deviceMatching)',1)[0]
+assert 'if (!profile)' in match and 'enabled=NO;' in match and 'return;' in match
 print('Device firmware mappings, setting and initialization order: PASS')
 
 assert s.index('profile=WAManualFirmware(settings,profile)') < s.index('version=[profile[@"ProductVersion"] copy]')

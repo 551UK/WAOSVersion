@@ -96,3 +96,15 @@ static inline BOOL WAHookEnabled(NSDictionary *settings, NSString *key) {
 static inline NSArray *WAHookKeys(void) {
     return @[@"HookSysctlByName",@"HookDeviceVersion",@"HookProcessVersionString",@"HookProcessVersion",@"HookSysctl",@"HookPayloadVersion",@"HookPayloadBuild",@"HookWAInternalVersion",@"HookDailyOSBuild"];
 }
+
+// Persist only currently supported controls; preserve explicit values and fail-closed validation.
+static inline NSDictionary *WAActiveSettings(NSDictionary *settings) {
+    if (![settings isKindOfClass:NSDictionary.class]) return nil;
+    NSMutableDictionary *active=[NSMutableDictionary dictionary];
+    NSArray *keys=[WAHookKeys() arrayByAddingObjectsFromArray:@[@"IncludeBusiness",@"DeviceSpecificVersion",@"ManualFirmware"]];
+    for (NSString *key in keys) {
+        id value=settings[key];
+        if (value) active[key]=value;
+    }
+    return active;
+}

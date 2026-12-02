@@ -5,7 +5,7 @@ INSTALL_TARGET_PROCESSES = WhatsApp
 include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = WAOSVersion
 WAOSVersion_FILES = Tweak.m Rebind.c
-WAOSVersion_FRAMEWORKS = Foundation UIKit CoreFoundation
+WAOSVersion_FRAMEWORKS = Foundation UIKit
 WAOSVersion_CFLAGS = -Os
 include $(THEOS_MAKE_PATH)/tweak.mk
 

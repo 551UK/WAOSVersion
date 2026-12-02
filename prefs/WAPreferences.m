@@ -10,6 +10,8 @@
 #include <string.h>
 #include <sys/wait.h>
 #include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
 extern char **environ;
 #define WA_DYLIB @"/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
 static BOOL injectionEnabled(void) { return [NSFileManager.defaultManager fileExistsAtPath:WA_DYLIB]; }
@@ -34,13 +36,70 @@ static NSString *appContainer(NSString *identifier) {
     NSURL *url=((id(*)(id,SEL))objc_msgSend)(proxy,container);
     return [url isKindOfClass:NSURL.class] && url.isFileURL ? url.path : nil;
 }
+// Upgrade housekeeping only. Open directory components without following symlinks;
+// unlink exact retired files, never a directory tree or WhatsApp's own data.
+static BOOL removeRetiredFiles(NSString *home) {
+    int root=open(home.fileSystemRepresentation,O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
+    if (root<0) return NO;
+    BOOL success=YES;
+    const char *parents[]={"Documents","Library"};
+    for (int i=0;i<2;i++) {
+        int parent=openat(root,parents[i],O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
+        if (parent<0) { if (errno!=ENOENT) success=NO; continue; }
+        if (i==1) {
+            int caches=openat(parent,"Caches",O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
+            int savedError=errno;
+            close(parent);
+            parent=caches;
+            if (parent<0) { if (savedError!=ENOENT) success=NO; continue; }
+        }
+        int dir=openat(parent,"WAOSVersion",O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
+        if (dir<0) { if (errno!=ENOENT) success=NO; }
+        else {
+            if (i==0) {
+                if (unlinkat(dir,"diagnostics.log",0)<0 && errno!=ENOENT) success=NO;
+                if (unlinkat(dir,"diagnostics.log.previous",0)<0 && errno!=ENOENT) success=NO;
+            } else {
+                if (unlinkat(dir,"SystemVersion.plist",0)<0 && errno!=ENOENT) success=NO;
+            }
+            close(dir);
+        }
+        // Remove the old cache directory only if empty; keep Documents/settings.plist.
+        if (i==1 && dir>=0) unlinkat(parent,"WAOSVersion",AT_REMOVEDIR);
+        close(parent);
+    }
+    close(root);
+    return success;
+}
+static BOOL cleanRetiredData(void) {
+    BOOL success=YES;
+    // Earlier releases stored their options in this now-unused CFPreferences domain.
+    CFStringRef domain=CFSTR("uk.local.waosversion");
+    CFArrayRef keys=CFPreferencesCopyKeyList(domain,kCFPreferencesCurrentUser,kCFPreferencesAnyHost);
+    if (keys) {
+        for (CFIndex i=0;i<CFArrayGetCount(keys);i++)
+            CFPreferencesSetValue((CFStringRef)CFArrayGetValueAtIndex(keys,i),NULL,domain,kCFPreferencesCurrentUser,kCFPreferencesAnyHost);
+        CFRelease(keys);
+        if (!CFPreferencesSynchronize(domain,kCFPreferencesCurrentUser,kCFPreferencesAnyHost)) success=NO;
+    }
+    for (NSString *identifier in @[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"]) {
+        NSString *home=appContainer(identifier);
+        if (home.length && !removeRetiredFiles(home)) success=NO;
+    }
+    return success;
+}
 // Copy only our own settings into each installed application's data container.
 // Verify the entire dictionary, not just the last switch. Preserve explicit OFFs.
 static BOOL syncSettings(NSDictionary *settings) {
     BOOL success=YES;
     NSDictionary *profile=[NSDictionary dictionaryWithContentsOfFile:WA_PROFILE_PATH];
     if (!settings || !profile) return NO;
-    NSMutableDictionary *payload=[settings mutableCopy];
+    NSDictionary *active=WAActiveSettings(settings);
+    if (![active isEqualToDictionary:settings]) {
+        if (![active writeToFile:WA_SETTINGS_PATH atomically:YES] ||
+            ![WAReadSettings() isEqualToDictionary:active]) return NO;
+    }
+    NSMutableDictionary *payload=[active mutableCopy];
     payload[@"WAOSVersionProfile"]=profile;
     for (NSString *identifier in @[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"]) {
         NSString *home=appContainer(identifier);
@@ -178,9 +237,12 @@ static NSDictionary *WABundledFirmware(void) {
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     self.view.tintColor=UIColor.systemBlueColor;
-    // Migrate existing choices on first opening Settings after an upgrade.
+    // Migrate existing choices and remove retired files after upgrading.
+    BOOL cleaned=cleanRetiredData();
     if (!syncSettings(WAReadSettings())) {
         dispatch_async(dispatch_get_main_queue(), ^{ [self showMessage:@"Could not sync settings to WhatsApp. Open WhatsApp once, then return to Settings. Hooks remain disabled if the app cannot read its copy."]; });
+    } else if (!cleaned) {
+        dispatch_async(dispatch_get_main_queue(), ^{ [self showMessage:@"Some files from an older WAOSVersion installation could not be removed. Reopen Settings to retry."]; });
     }
 }
 - (NSArray *)specifiers {

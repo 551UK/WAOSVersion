@@ -1,7 +1,6 @@
 #import <Foundation/Foundation.h>
 #import "WASettings.h"
 #import <UIKit/UIKit.h>
-#import <CoreFoundation/CoreFoundation.h>
 #import <objc/runtime.h>
 #include <dlfcn.h>
 #include <sys/sysctl.h>
