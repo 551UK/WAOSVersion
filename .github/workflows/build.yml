@@ -50,6 +50,18 @@ jobs:
           python3 tests/test_rebinding.py
       - name: Build
         run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+      - name: Brand package filename
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          packages=(packages/*.deb)
+          [[ ${#packages[@]} -eq 1 ]]
+          package="${packages[0]}"
+          version="$(dpkg-deb -f "$package" Version)"
+          architecture="$(dpkg-deb -f "$package" Architecture)"
+          [[ "$(dpkg-deb -f "$package" Package)" == "uk.local.waosversion" ]]
+          mv "$package" "packages/551uk.waosversion_${version}_${architecture}.deb"
       - uses: actions/upload-artifact@v4
         with:
           name: WAOSVersion-rootless
@@ -58,8 +70,8 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.32
-          name: WAOSVersion 0.3.32
+          tag_name: v0.3.33
+          name: WAOSVersion 0.3.33
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
@@ -69,7 +81,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: v0.3.32
+          RELEASE_TAG: v0.3.33
         shell: bash
         run: |
           set -euo pipefail

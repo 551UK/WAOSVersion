@@ -1,8 +1,8 @@
 Package: uk.local.waosversion
 Name: WAOSVersion
-Version: 0.3.32
+Version: 0.3.33
 Architecture: iphoneos-arm64
-Description: Experimental app-local OS version compatibility reporting.
+Description: Experimental jailbreak tweak that spoofs iOS version identifiers within WhatsApp to help maintain compatibility on older iOS versions.
 Maintainer: 551UK
 Section: Tweaks
 Depends: firmware (>= 15.1), mobilesubstrate, preferenceloader
