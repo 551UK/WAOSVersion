@@ -34,9 +34,6 @@ static NSString *appContainer(NSString *identifier) {
     NSURL *url=((id(*)(id,SEL))objc_msgSend)(proxy,container);
     return [url isKindOfClass:NSURL.class] && url.isFileURL ? url.path : nil;
 }
-static NSString *logLocation(void) {
-    return [WADocumentsDirectoryForContainer(appContainer(@"net.whatsapp.WhatsApp")) stringByAppendingPathComponent:@"WAOSVersion/diagnostics.log"];
-}
 // Copy only our own settings into each installed application's data container.
 // Verify the entire dictionary, not just the last switch. Preserve explicit OFFs.
 static BOOL syncSettings(NSDictionary *settings) {
@@ -73,33 +70,7 @@ static NSString *WAHardwareModel(void) {
 static NSDictionary *WABundledFirmware(void) {
     return [NSDictionary dictionaryWithContentsOfFile:WA_PROFILE_PATH];
 }
-static void notify(NSString *name) {
-    CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),(__bridge CFStringRef)name,NULL,NULL,YES);
-}
-@interface WALogController : UIViewController
-@end
-@implementation WALogController
-- (void)viewDidLoad {
-    [super viewDidLoad];
-    self.title=@"Diagnostics Log";
-    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(refresh)];
-    UITextView *text=[[UITextView alloc] initWithFrame:self.view.bounds];
-    text.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
-    text.editable=NO; text.font=[UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular];
-    text.backgroundColor=UIColor.systemBackgroundColor;
-    text.textColor=UIColor.labelColor;
-    text.textContainerInset=UIEdgeInsetsMake(16,16,16,16);
-    text.alwaysBounceVertical=YES;
-    self.view=text; [self refresh];
-}
-- (void)refresh {
-    NSString *path=logLocation(); NSError *error=nil;
-    NSString *contents=path ? [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:&error] : nil;
-    ((UITextView *)self.view).text=contents ?: [NSString stringWithFormat:@"No readable log. Injection: %@. Logging setting: %@.\nPath: %@\nRead error: %@\nEnable injection and logging, respring and relaunch WhatsApp. Run Diagnostic Snapshot to check for a response.",injectionEnabled()?@"ON":@"OFF",WASettingBool(WAReadSettings(),@"LoggingEnabled")?@"ON":@"OFF",path?:@"Container unavailable",error.localizedDescription?:@"No file/container"];
-}
-@end
 @interface WAPreferences : PSListController
-@property(nonatomic) BOOL waitingForDiagnostic;
 @property(nonatomic) BOOL checkingFirmware;
 - (void)editFirmware;
 - (void)checkLatestFirmware;
@@ -108,16 +79,8 @@ static void notify(NSString *name) {
 @property(nonatomic,strong) UIView *versionHero;
 @property(nonatomic,strong) CAGradientLayer *heroGradient;
 - (void)showMessage:(NSString *)message;
-- (void)diagnosticReply:(NSString *)name;
 @end
-static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStringRef name,const void *object,CFDictionaryRef info) {
-    WAPreferences *controller=(__bridge WAPreferences *)observer;
-    NSString *reply=[(__bridge NSString *)name copy];
-    dispatch_async(dispatch_get_main_queue(), ^{ [controller diagnosticReply:reply]; });
-}
 @interface WAHooks : WAPreferences
-@end
-@interface WADiagnostics : WAPreferences
 @end
 @implementation WAPreferences
 - (UITableViewStyle)tableViewStyle {
@@ -127,8 +90,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 - (void)viewDidLoad {
     [super viewDidLoad];
     BOOL main=[self class]==WAPreferences.class;
-    BOOL hooks=[self isKindOfClass:WAHooks.class];
-    self.navigationItem.title = main ? @"WAOSVersion" : (hooks ? @"Hook Configuration" : @"Diagnostics");
+    self.navigationItem.title = main ? @"WAOSVersion" : @"Hook Configuration";
     UITableView *table = self.table;
     if (!table) return;
     table.backgroundColor = UIColor.systemGroupedBackgroundColor;
@@ -163,7 +125,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     [hero addSubview:emblem];
 
     UIImageView *phone = [[UIImageView alloc] initWithImage:
-                          (main ? ([UIImage imageNamed:@"icon" inBundle:[NSBundle bundleForClass:WAPreferences.class] compatibleWithTraitCollection:nil] ?: [UIImage systemImageNamed:@"iphone"]) : [UIImage systemImageNamed:hooks ? @"slider.horizontal.3" : @"waveform.path.ecg"])];
+                          (main ? ([UIImage imageNamed:@"icon" inBundle:[NSBundle bundleForClass:WAPreferences.class] compatibleWithTraitCollection:nil] ?: [UIImage systemImageNamed:@"iphone"]) : [UIImage systemImageNamed:@"slider.horizontal.3"])];
     phone.translatesAutoresizingMaskIntoConstraints = NO;
     phone.tintColor = UIColor.whiteColor;
     phone.layer.cornerRadius=12;
@@ -174,7 +136,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     UILabel *heading = [UILabel new];
     heading.translatesAutoresizingMaskIntoConstraints = NO;
     heading.text = @"WAOSVersion";
-    if (!main) heading.text=hooks ? @"Hook Configuration" : @"Diagnostics";
+    if (!main) heading.text=@"Hook Configuration";
     heading.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
     heading.textColor = UIColor.whiteColor;
     heading.adjustsFontSizeToFitWidth = YES;
@@ -183,7 +145,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 
     UILabel *tagline = [UILabel new];
     tagline.translatesAutoresizingMaskIntoConstraints = NO;
-    tagline.text = main ? @"iOS version compatibility" : (hooks ? @"9 independent controls" : @"Activity and troubleshooting");
+    tagline.text = main ? @"iOS version compatibility" : @"9 independent controls";
     tagline.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     tagline.textColor = [UIColor colorWithWhite:1 alpha:0.70];
     [hero addSubview:tagline];
@@ -301,10 +263,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
         [self showMessage:@"The setting could not be saved or synced to WhatsApp. Reopen this page to retry, then relaunch WhatsApp."];
         return;
     }
-    if ([key isEqual:@"LoggingEnabled"]) notify([value boolValue]?@"uk.local.waosversion/loggingOn":@"uk.local.waosversion/loggingOffRequest");
-    else notify(@"uk.local.waosversion/preferencesChanged");
     if ([key isEqual:@"DeviceSpecificVersion"]) [self reloadSpecifiers];
-    if ([key isEqual:@"LoggingEnabled"] && [value boolValue] && !injectionEnabled()) [self showMessage:@"Logging is selected, but injection is OFF. Turn Enabled ON, respring and relaunch WhatsApp to create a log. OFF intentionally loads no diagnostic code."];
 }
 - (void)saveManualFirmware:(NSDictionary *)pair {
     if (pair && !WAFirmwarePairValid(pair)) { [self showMessage:@"Enter a valid iOS version and matching build number."]; return; }
@@ -317,7 +276,6 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     NSDictionary *saved=WAReadSettings();
     BOOL verified=written && [saved isEqualToDictionary:settings] && syncSettings(saved);
     [self reloadSpecifiers];
-    if (verified) notify(@"uk.local.waosversion/preferencesChanged");
     [self showMessage:verified ? @"Saved. Fully close and reopen WhatsApp." : @"Could not save or sync firmware settings."];
 }
 - (void)editFirmware {
@@ -390,53 +348,6 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"WAOSVersion" message:message preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
     [self presentViewController:alert animated:YES completion:nil];
-}
-- (void)viewLog { [self.navigationController pushViewController:[WALogController new] animated:YES]; }
-- (void)dealloc {
-    CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(),(__bridge void *)self);
-}
-- (void)diagnosticReply:(NSString *)name {
-    if (!self.waitingForDiagnostic) return;
-    self.waitingForDiagnostic=NO;
-    NSString *message=[name hasSuffix:@"/logWritten"] ? @"WhatsApp responded and wrote the log. Tap View Log." :
-        @"WhatsApp responded, but could not write its log. Check the app container permissions and free storage.";
-    [self showMessage:message];
-}
-- (void)runDiagnostics {
-    if (!injectionEnabled()) { [self showMessage:@"Injection is OFF. No tweak or logger will load in a fresh WhatsApp process. Enable it, respring and relaunch WhatsApp first."]; return; }
-    if (!WASettingBool(WAReadSettings(),@"LoggingEnabled")) { [self showMessage:@"Turn Logging ON first."]; return; }
-    if (!syncSettings(WAReadSettings())) { [self showMessage:@"Settings sync failed. Check the application container and configuration file."]; return; }
-    CFNotificationCenterRef center=CFNotificationCenterGetDarwinNotifyCenter();
-    CFNotificationCenterRemoveEveryObserver(center,(__bridge void *)self);
-    for (NSString *name in @[@"uk.local.waosversion/logWritten",@"uk.local.waosversion/logFailed"])
-        CFNotificationCenterAddObserver(center,(__bridge void *)self,diagnosticReply,(__bridge CFStringRef)name,NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
-    self.waitingForDiagnostic=YES;
-    notify(@"uk.local.waosversion/diagnose");
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,15*NSEC_PER_SEC),dispatch_get_main_queue(), ^{
-        if (!self.waitingForDiagnostic) return;
-        self.waitingForDiagnostic=NO;
-        [self showMessage:@"No response from WhatsApp. Open it, reproduce the warning, then return here. A suspended app, blocked injection or startup failure can cause no response; this does not confirm which."];
-    });
-}
-- (void)openFilza {
-    NSString *path=logLocation();
-    if (!path) { [self showMessage:@"Could not find WhatsApp's data container. Open WhatsApp once and try again."]; return; }
-    NSString *encoded=[path stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLPathAllowedCharacterSet];
-    NSURL *url=[NSURL URLWithString:[@"filza://view" stringByAppendingString:encoded]];
-    [UIApplication.sharedApplication openURL:url options:@{} completionHandler:^(BOOL success) {
-        if (!success) dispatch_async(dispatch_get_main_queue(), ^{ [self showMessage:@"Could not open Filza. Make sure Filza is installed. You can also use View Log here."]; });
-    }];
-}
-- (void)copyLocation {
-    NSString *path=logLocation();
-    if (path) { UIPasteboard.generalPasteboard.string=path; [self showMessage:path]; }
-    else [self showMessage:@"WhatsApp's data container is unavailable."];
-}
-@end
-@implementation WADiagnostics
-- (NSArray *)specifiers {
-    if (!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"Diagnostics" target:self];
-    return _specifiers;
 }
 @end
 

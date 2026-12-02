@@ -22,8 +22,6 @@
 	<false/>
 	<key>IncludeBusiness</key>
 	<false/>
-	<key>LoggingEnabled</key>
-	<false/>
 	<key>HookSysctlByName</key>
 	<true/>
 </dict>

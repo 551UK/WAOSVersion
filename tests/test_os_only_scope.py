@@ -6,7 +6,7 @@ for forbidden in ('WADeprecatedPlatformCutOffDate', 'WAAppExpirationDate', 'WABu
     assert forbidden not in source, f'Non-OS behaviour found: {forbidden}'
 assert 'NSArray *fields=@[@"osVersion",@"osBuildNumber"];' in source
 assert 'NSArray *setters=@[@"setOsVersion:",@"setOsBuildNumber:"];' in source
-assert 'CFBundleShortVersionString' in source  # read-only diagnostic, not a hook
+assert 'CFBundleShortVersionString' not in source and 'CFBundleVersion' not in source
 assert 'installStringGetter(NSBundle' not in source
 assert set(re.findall(r'installFunction\("([^"\n]+)"',source)) == {
     'WASystemVersion','sysctl'

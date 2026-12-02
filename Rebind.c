@@ -9,10 +9,7 @@
 #include <mach-o/dyld.h>
 #include <mach-o/loader.h>
 #include <mach-o/nlist.h>
-static unsigned long boundCount, failedCount;
 static char *appPrefix;
-unsigned long wa_rebind_count(void) { return __atomic_load_n(&boundCount,__ATOMIC_RELAXED); }
-unsigned long wa_rebind_failures(void) { return __atomic_load_n(&failedCount,__ATOMIC_RELAXED); }
 struct rebindings_entry {
     struct wa_rebinding *rebindings;
     size_t rebindings_nel;
@@ -78,16 +75,13 @@ static void perform_rebinding_with_section(struct rebindings_entry *rebindings,
                     mach_port_t object=MACH_PORT_NULL;
                     kern_return_t query=vm_region_64(mach_task_self(),&region,&regionSize,VM_REGION_BASIC_INFO_64,(vm_region_info_t)&info,&infoCount,&object);
                     if (object!=MACH_PORT_NULL) mach_port_deallocate(mach_task_self(),object);
-                    if (query!=KERN_SUCCESS || region>page) { __atomic_fetch_add(&failedCount,1,__ATOMIC_RELAXED); goto symbol_loop; }
+                    if (query!=KERN_SUCCESS || region>page) goto symbol_loop;
                     kern_return_t kr = vm_protect(mach_task_self(), page, vm_page_size, FALSE,
                                                   VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY);
                     if (kr == KERN_SUCCESS) {
                         indirect_symbol_bindings[i] = cur->rebindings[j].replacement;
-                        __atomic_fetch_add(&boundCount,1,__ATOMIC_RELAXED);
-                        if (vm_protect(mach_task_self(),page,vm_page_size,FALSE,info.protection)!=KERN_SUCCESS)
-                            __atomic_fetch_add(&failedCount,1,__ATOMIC_RELAXED);
+                        vm_protect(mach_task_self(),page,vm_page_size,FALSE,info.protection);
                     }
-                    if (kr!=KERN_SUCCESS) __atomic_fetch_add(&failedCount,1,__ATOMIC_RELAXED);
                     goto symbol_loop;
                 }
             }

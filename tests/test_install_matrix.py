@@ -23,7 +23,6 @@ pre=r'''
 #include <assert.h>
 #include <string.h>
 static NSDictionary *hookSettings;
-static NSMutableArray *installedHooks;
 static NSMutableSet *installed;
 static BOOL enabled=YES, runtimeGuard=NO;
 static NSString *realVersion=@"16.3", *runtimeDescription=@"Version 16.3";
@@ -31,8 +30,6 @@ static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 static int byName(const char *a,void *b,size_t *c,void *d,size_t e) { return 0; }
 static NSString *version=@"27.2.1",*build=@"24B156",*descriptionString=@"Version 27.2.1";
 static NSOperatingSystemVersion targetVersion={27,2,1},actual={16,3,0};
-static BOOL recordHit(NSString *name) { return NO; }
-static void recordValueHit(NSString *name,id value,id replacement) {}
 static BOOL WAHookTargetSupported(const void *target) { return target!=NULL; }
 static void *fakeDlsym(void *handle,const char *name) { return (void *)name; }
 static void fakeHook(void *target,void *replacement,void **original) {
@@ -89,7 +86,7 @@ run+='\n'.join('installFunction("'+n+'",NULL,&original);' for n in exports)+'\n}
 expected_literal='@{'+','.join('@"'+k+'":@['+','.join('@"'+v+'"' for v in vals)+']' for k,vals in expected.items())+'}'
 main=r'''
 int main(void) { @autoreleasepool {
-    installedHooks=[NSMutableArray new]; installed=[NSMutableSet new];
+    installed=[NSMutableSet new];
     NSDictionary *expected=EXPECTED;
     NSMutableDictionary *flags=[NSMutableDictionary new];
     for (NSString *key in WAHookKeys()) flags[key]=@YES;

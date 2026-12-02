@@ -11,7 +11,7 @@ int main(void) {
         NSError *error=nil;
         assert(!WAReadSettingsAtPath(path,&error) && error);
         assert([NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:NULL]);
-        NSDictionary *sample=@{@"LoggingEnabled":@YES,@"HookDeviceVersion":@NO,@"WAOSVersionProfile":@{@"ProductVersion":@"16.3"}};
+        NSDictionary *sample=@{@"IncludeBusiness":@YES,@"HookDeviceVersion":@NO,@"WAOSVersionProfile":@{@"ProductVersion":@"16.3"}};
         assert([sample writeToFile:path atomically:YES]);
         assert([WAReadSettingsAtPath(path,NULL) isEqualToDictionary:sample]);
         assert([@"not a plist" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL]);

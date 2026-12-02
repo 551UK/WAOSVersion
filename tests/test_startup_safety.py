@@ -8,17 +8,16 @@ for forbidden in ('objc_copyClassList(', 'objc_getClassList(', 'objc_copyClassNa
     assert forbidden not in source, f'Unsafe global discovery returned: {forbidden}'
 constructor=source[source.index('__attribute__((constructor))'):]
 gate=constructor.index('if (access(')
-for operation in ('validVersion(', 'NSProcessInfo.processInfo', 'dispatch_queue_create(', 'installPayloadHooks(', 'installFunction('):
+for operation in ('validVersion(', 'NSProcessInfo.processInfo', 'installPayloadHooks(', 'installFunction('):
     assert gate<constructor.index(operation), f'{operation} happens before the master switch'
 assert 'CFPreferencesCopyAppValue' not in source
 prefs=(root/'prefs/WAPreferences.m').read_text()
 assert 'WAReadSettings()' in prefs
 assert 'WAReadSettings()' not in source
-assert 'WAReadSettingsAtPath(startupSettingsPath,&readError)' in constructor
+assert 'WAReadSettingsAtPath(WAProcessSettingsPath(),NULL)' in constructor
 header=(root/'WASettings.h').read_text()
 assert 'WASettingsPathForDocuments(WAProcessDocumentsDirectory())' in header
 assert 'WASettingsPathForDocuments(WADocumentsDirectoryForContainer(home))' in prefs
-assert 'WAProcessDocumentsDirectory() stringByAppendingPathComponent:@"WAOSVersion/diagnostics.log"' in constructor
 assert 'NSHomeDirectory()' not in header
 assert 'payload[@"WAOSVersionProfile"]=profile' in prefs
 assert 'settings[@"WAOSVersionProfile"]' in constructor

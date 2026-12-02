@@ -35,9 +35,6 @@ static inline NSDictionary *WAReadSettingsAtPath(NSString *path, NSError **error
     }
     return value;
 }
-static inline NSDictionary *WAReadProcessSettings(void) {
-    return WAReadSettingsAtPath(WAProcessSettingsPath(),NULL);
-}
 static inline BOOL WASettingBool(NSDictionary *settings, NSString *key) {
     id value=settings[key];
     return [value isKindOfClass:NSNumber.class] && [value boolValue];

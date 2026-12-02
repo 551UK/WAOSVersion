@@ -10,13 +10,12 @@ assert all(x['default'] is True for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
 assert 'if (!key || !hookEnabled(key)) return NO;' in s
-payload=s.split('static void installPayloadHooks(void) {')[1].split('static void runDiagnostics(void)')[0]
+payload=s.split('static void installPayloadHooks(void) {')[1].split('static NSString *reportedWASystemVersion(void)')[0]
 assert payload.index('!WAHookEnabled')<payload.index('NSClassFromString')
 assert 'if (!hookEnabled(i==0?@"HookPayloadVersion":@"HookPayloadBuild")) continue;' in payload
 assert 'if (hookEnabled(@"HookDeviceVersion")) installStringGetter' in s
 assert 'if (hookEnabled(@"HookProcessVersionString")) installStringGetter' in s
 assert 'if (hookEnabled(@"HookProcessVersion")) {' in s
-assert 'HOOK_CONFIG' in s
 assert 'HookSysctlByName' in s and 'HookSysctlByName' in h
 assert 'installFunction("sysctlbyname"' not in s
 assert 'HookNamedSysctl' not in switches and 'HookNamedSysctl' not in h
@@ -34,9 +33,7 @@ assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooks
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
 assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','IncludeBusiness','DeviceSpecificVersion'}
 assert not any(x.get('cellClass')=='WABrandCell' for x in root_items)
-assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WAHooks','WADiagnostics'}
-diagnostics=plistlib.loads((root/'prefs/Resources/Diagnostics.plist').read_bytes())['items']
-assert {x['action'] for x in diagnostics if x.get('cell')=='PSButtonCell'}=={'runDiagnostics','viewLog','openFilza','copyLocation'}
+assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WAHooks'}
 prefs=(root/'prefs/WAPreferences.m').read_text()
 assert 'table.tableHeaderView = header;' in prefs and 'CAGradientLayer' in prefs
 assert 'UITableViewStyleInsetGrouped' in prefs and 'Cold Bar' not in prefs

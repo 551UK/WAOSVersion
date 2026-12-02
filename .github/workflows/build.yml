@@ -42,8 +42,8 @@ jobs:
           clang -fobjc-arc -framework Foundation -I. tests/settings_policy.m -o /tmp/wa-settings-policy
           /tmp/wa-settings-policy
           python3 tests/test_install_matrix.py
-      - name: Check logging failure containment
-        run: python3 tests/test_logging_failures.py
+      - name: Check removal of logging and diagnostics
+        run: python3 tests/test_no_logging.py
       - name: Check restored sysctlbyname and import rebinding
         run: |
           python3 tests/test_sysctlbyname.py
@@ -70,8 +70,8 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.33
-          name: WAOSVersion 0.3.33
+          tag_name: v0.3.34
+          name: WAOSVersion 0.3.34
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
@@ -81,7 +81,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: v0.3.33
+          RELEASE_TAG: v0.3.34
         shell: bash
         run: |
           set -euo pipefail

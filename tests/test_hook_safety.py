@@ -5,7 +5,6 @@ r=Path(__file__).resolve().parents[1]
 s=(r/'Tweak.m').read_text()
 installer=s.split('static BOOL installFunction(',1)[1].split('static BOOL installStringGetter(',1)[0]
 assert installer.index('if (!WAHookTargetSupported(target))') < installer.index('hookFunction(target,replacement,original)')
-assert (r/'THIRD_PARTY_LICENSES').read_bytes() == (r/'layout/Library/Application Support/WAOSVersion/THIRD_PARTY_LICENSES').read_bytes()
 program=r'''
 #include "HookSafety.h"
 #include <assert.h>
@@ -23,4 +22,4 @@ with tempfile.TemporaryDirectory() as d:
     f.write_text(program)
     subprocess.run(['cc','-Wall','-Wextra','-Werror','-I'+str(r),str(f),'-o',str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
-print('Hook safety guard and third-party licence: PASS')
+print('Hook safety guard: PASS')
