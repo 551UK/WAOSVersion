@@ -25,7 +25,7 @@ pre=r'''
 #include <string.h>
 static NSDictionary *hookSettings;
 static NSMutableSet *installed;
-static BOOL enabled=YES, runtimeGuard=NO;
+static BOOL enabled=YES, runtimeGuard=NO, namedProductEnabled, namedBuildEnabled;
 static NSString *realVersion=@"16.3", *runtimeDescription=@"Version 16.3";
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 static int byName(const char *a,void *b,size_t *c,void *d,size_t e) { return 0; }
@@ -99,21 +99,21 @@ int main(void) { @autoreleasepool {
     installed=[NSMutableSet new];
     NSDictionary *expected=EXPECTED;
     NSMutableDictionary *flags=[NSMutableDictionary new];
-    for (NSString *key in WALegacyHookKeys()) flags[key]=@YES;
+    for (NSString *key in WAOriginalHookKeys()) flags[key]=@YES;
     hookSettings=flags; runInstallers();
     NSMutableSet *all=[NSMutableSet new]; for (NSArray *values in expected.allValues) [all addObjectsFromArray:values];
     assert([installed isEqualToSet:all]);
     runtimeGuard=YES; runInstallers(); assert([installed isEqualToSet:all]); runtimeGuard=NO;
-    for (NSString *key in WALegacyHookKeys()) {
-        for (NSString *k in WALegacyHookKeys()) flags[k]=@NO;
+    for (NSString *key in WAOriginalHookKeys()) {
+        for (NSString *k in WAOriginalHookKeys()) flags[k]=@NO;
         flags[key]=@YES; runInstallers();
         assert([installed isEqualToSet:[NSSet setWithArray:expected[key]]]);
-        for (NSString *k in WALegacyHookKeys()) flags[k]=@YES;
+        for (NSString *k in WAOriginalHookKeys()) flags[k]=@YES;
         flags[key]=@NO; runInstallers();
         NSMutableSet *remaining=[all mutableCopy]; [remaining minusSet:[NSSet setWithArray:expected[key]]];
         assert([installed isEqualToSet:remaining]);
     }
-    for (NSString *key in WALegacyHookKeys()) flags[key]=@NO;
+    for (NSString *key in WAOriginalHookKeys()) flags[key]=@NO;
     runInstallers(); assert(installed.count==0);
     hookSettings=nil; runInstallers(); assert(installed.count==0);
     puts("Actual installers: 23 only-ON + 23 only-OFF + all-ON/all-OFF/missing-settings: PASS");

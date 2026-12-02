@@ -12,7 +12,7 @@ assert all(next(i for i in items if i.get('key')==k)['waSubtitle']==n for k,n in
 ctor=s.split('__attribute__((constructor))',1)[1]
 assert ctor.index('if (!settings || !anyHook) return;') < ctor.index('installDeprecationHooks();') < ctor.index('if (!anyLegacyHook) return;') < ctor.index('NSDictionary *profile=')
 start=s.index('static BOOL deprecationFalse(')
-end=s.index('__attribute__((constructor))',start)
+end=s.index('// The app executable imports WASystemVersion',start)
 code=s[start:end]
 # The symbol resolver is replaced by a recording mock, preserving the actual installer.
 a=code.index('static void *deprecationTarget(')

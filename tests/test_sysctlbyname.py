@@ -10,7 +10,8 @@ pre=r'''
 #include <string.h>
 #include <stddef.h>
 #define MIN(a,b) ((a)<(b)?(a):(b))
-static int runtimeGuard=1,calls;
+static int runtimeGuard=1,calls,namedProductEnabled,namedBuildEnabled;
+static char selectedVersionC[32]="27.2.1",selectedBuildC[32]="24B156";
 static char runtimeVersionC[32]="16.3",runtimeBuildC[32]="20D47";
 static int pass(const char *n,void *o,size_t *s,void *i,size_t l) { calls++; errno=EPERM; return 73; }
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t)=pass;
@@ -30,6 +31,12 @@ int main(void) {
  assert(byName(0,out,&n,0,0)==73);
  runtimeGuard=0;assert(byName("kern.osproductversion",out,&n,0,0)==73);
  assert(calls==6);
+ namedProductEnabled=1;n=sizeof(out);assert(byName("kern.osproductversion",out,&n,0,0)==0 && !strcmp(out,"27.2.1"));
+ n=sizeof(out);assert(byName("kern.osversion",out,&n,0,0)==73);
+ namedProductEnabled=0;namedBuildEnabled=1;n=sizeof(out);assert(byName("kern.osversion",out,&n,0,0)==0 && !strcmp(out,"24B156"));
+ n=sizeof(out);assert(byName("kern.osproductversion",out,&n,0,0)==73);
+ namedProductEnabled=1;runtimeGuard=1;n=sizeof(out);assert(byName("kern.osproductversion",out,&n,0,0)==0 && !strcmp(out,"16.3"));
+ n=sizeof(out);assert(byName("kern.osversion",out,&n,0,0)==0 && !strcmp(out,"20D47"));
  originalByName=0;assert(byName("other",out,&n,0,0)==-1 && errno==ENOSYS);
 }
 '''

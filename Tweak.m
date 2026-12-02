@@ -31,6 +31,7 @@ static BOOL runtimeGuard;
 static NSString *runtimeDescription;
 static char runtimeVersionC[32], runtimeBuildC[32];
 static char selectedVersionC[32], selectedBuildC[32];
+static BOOL namedProductEnabled, namedBuildEnabled;
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 
 static BOOL hookEnabled(NSString *key) {
@@ -67,19 +68,23 @@ static int respond(const char *value, void *out, size_t *size) {
 }
 // No Objective-C, allocation, or lazy initialization in this callback.
 static int byName(const char *name,void *out,size_t *size,void *in,size_t inSize) {
-    if (runtimeGuard && name && !in && !inSize) {
-        if (!strcmp(name,"kern.osproductversion") && runtimeVersionC[0]) {
-            return respond(runtimeVersionC,out,size);
+    if (name && !in && !inSize) {
+        if (!strcmp(name,"kern.osproductversion")) {
+            const char *value=runtimeGuard ? runtimeVersionC : (namedProductEnabled ? selectedVersionC : NULL);
+            if (value && value[0]) return respond(value,out,size);
         }
-        if (!strcmp(name,"kern.osversion") && runtimeBuildC[0]) {
-            return respond(runtimeBuildC,out,size);
+        if (!strcmp(name,"kern.osversion")) {
+            const char *value=runtimeGuard ? runtimeBuildC : (namedBuildEnabled ? selectedBuildC : NULL);
+            if (value && value[0]) return respond(value,out,size);
         }
     }
     if (originalByName) return originalByName(name,out,size,in,inSize);
     errno=ENOSYS; return -1;
 }
 static void installByName(void) {
-    if (!hookEnabled(@"HookSysctlByName")) return;
+    namedProductEnabled=hookEnabled(@"HookNamedProductVersion");
+    namedBuildEnabled=hookEnabled(@"HookNamedOSBuild");
+    if (!hookEnabled(@"HookSysctlByName") && !namedProductEnabled && !namedBuildEnabled) return;
     originalByName=dlsym(RTLD_NEXT,"sysctlbyname");
     if (!originalByName || originalByName==byName) {
         originalByName=NULL;
@@ -446,6 +451,21 @@ static void installDeprecationHooks(void) {
     }
 }
 
+// The app executable imports WASystemVersion from SharedModules. Rebinding this
+// import is distinct from replacing its implementation; no inline patch required.
+static NSString *reportedVersionImport(void) { return version; }
+static void installInternalVersionImport(void) {
+    if (!hookEnabled(@"HookInternalVersionImport") || !version.length) return;
+    void *target=dlsym(RTLD_DEFAULT,"WASystemVersion");
+    Dl_info info={0};
+    if (!target || !dladdr(target,&info) || !info.dli_fname) return;
+    const char *suffix="/SharedModules.framework/SharedModules";
+    size_t n=strlen(info.dli_fname), m=strlen(suffix);
+    if (n<m || strcmp(info.dli_fname+n-m,suffix)!=0) return;
+    struct wa_rebinding binding={"WASystemVersion",(void *)reportedVersionImport,NULL};
+    wa_rebind_symbols(&binding,1);
+}
+
 __attribute__((constructor)) static void initialize(void) {
     @autoreleasepool {
         NSString *bundleID=NSBundle.mainBundle.bundleIdentifier;
@@ -531,6 +551,7 @@ __attribute__((constructor)) static void initialize(void) {
         // Never enumerate the runtime class list: this realizes unrelated Swift
         // classes while dyld is still running initializers (launch crash on 16.3).
         installPayloadHooks();
+        installInternalVersionImport();
         installFunction("WASystemVersion",(void *)reportedWASystemVersion,(void **)&originalWASystemVersion);
         installTelemetryBuild();
         installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);

@@ -60,5 +60,11 @@
 	<true/>
 	<key>HookDeprecationCutoffPassed</key>
 	<true/>
+	<key>HookNamedProductVersion</key>
+	<false/>
+	<key>HookNamedOSBuild</key>
+	<false/>
+	<key>HookInternalVersionImport</key>
+	<false/>
 </dict>
 </plist>

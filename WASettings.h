@@ -89,17 +89,23 @@ static inline NSDictionary *WALatestSignedFirmware(id response, NSString *model)
 
 // A valid settings dictionary may use default-ON keys. Missing/unreadable settings
 // must NEVER turn disabled hooks back on. Changes require an app relaunch.
+static inline NSArray *WAExperimentalReportingKeys(void) {
+    return @[@"HookNamedProductVersion",@"HookNamedOSBuild",@"HookInternalVersionImport"];
+}
 static inline BOOL WAHookEnabled(NSDictionary *settings, NSString *key) {
     id value=settings[key];
-    return [settings isKindOfClass:NSDictionary.class] && (!value || ([value isKindOfClass:NSNumber.class] && [value boolValue]));
+    return [settings isKindOfClass:NSDictionary.class] && (!value ? ![WAExperimentalReportingKeys() containsObject:key] : ([value isKindOfClass:NSNumber.class] && [value boolValue]));
 }
 static inline NSArray *WADeprecationHookKeys(void) {
     return @[@"HookPlatformDeprecated",@"HookDeprecationNags",@"HookDeprecationCutoffDate",@"HookDeprecationCutoffPassed"];
 }
-static inline NSArray *WALegacyHookKeys(void) {
+static inline NSArray *WAOriginalHookKeys(void) {
     return @[@"HookSysctlByName",@"HookDeviceVersion",@"HookProcessVersionString",@"HookProcessVersion",@"HookSysctl",@"HookCFParser",@"HookFoundationParser",@"HookOpen",@"HookOpenNoCancel",@"HookOpenAt",@"HookFopen",@"HookDataFile",@"HookDataURL",@"HookDictionaryFile",@"HookDictionaryURL",@"HookDataFileOptions",@"HookDataURLOptions",@"HookPayloadVersion",@"HookPayloadBuild",@"HookWAInternalVersion",@"HookDailyOSBuild",@"HookDictionaryInitFile",@"HookDictionaryURLError"];
 }
 
+static inline NSArray *WALegacyHookKeys(void) {
+    return [WAOriginalHookKeys() arrayByAddingObjectsFromArray:WAExperimentalReportingKeys()];
+}
 static inline NSArray *WAHookKeys(void) {
     return [WALegacyHookKeys() arrayByAddingObjectsFromArray:WADeprecationHookKeys()];
 }
