@@ -20,7 +20,8 @@ assert 'if (hookEnabled(@"HookProcessVersion")) {' in s
 assert 'HookSysctlByName' in s and 'HookSysctlByName' in h
 assert 'installFunction("sysctlbyname"' not in s
 assert 'HookNamedSysctl' not in switches and 'HookNamedSysctl' not in h
-assert all(token not in s for token in ("originalNamedSysctl","namedSysctl(","respondNamed(","namedVersion","namedBuild"))
+# Reject retired identifiers, not substrings of unrelated identifiers.
+assert not re.search(r"\b(?:originalNamedSysctl|namedSysctl|respondNamed|namedVersion|namedBuild)\b", s)
 assert 'wa_rebind_symbols(&binding,1)' in s
 print('Thirty hook switches and install gates: PASS')
 
