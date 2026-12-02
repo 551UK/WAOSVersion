@@ -9,8 +9,7 @@ assert 'NSArray *setters=@[@"setOsVersion:",@"setOsBuildNumber:"];' in source
 assert 'CFBundleShortVersionString' in source  # read-only diagnostic, not a hook
 assert 'installStringGetter(NSBundle' not in source
 assert set(re.findall(r'installFunction\("([^"\n]+)"',source)) == {
-    'WASystemVersion','sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL',
-    'openat','fopen','CFReadStreamCreateWithFile'
+    'WASystemVersion','sysctl'
 }
 assert set(re.findall(r'NSClassFromString\(@"([^"\n]+)"',source)) == {'WAPBClientPayload_UserAgent','WamEventDaily'}
 adapter=source.split('static void installPayloadHooks(void) {',1)[1].split('static NSString *reportedWASystemVersion(void)',1)[0]
@@ -20,3 +19,7 @@ assert 'property_getAttributes' in adapter and 'method_getArgumentType' in adapt
 print('OS-only hook scope and optional adapter guards: PASS')
 
 assert 'iphone_jailbroken' not in source
+
+# Removed general-purpose file/data/parser interceptors must stay absent.
+for forbidden in ("installFoundationParser(", "installFileReaders(", "installAdditionalDictionaryReaders(", "prepareSystemVersionSnapshot(", "redirectReadPath(", "rewriteFileResult(", "replaceSystemDictionary(", "originalParse", "CFReadStreamCreateWithFile"):
+    assert forbidden not in source, forbidden

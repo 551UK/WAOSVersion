@@ -2,33 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>HookCFParser</key>
-	<true/>
-	<key>HookCFStream</key>
-	<true/>
-	<key>HookDataFile</key>
-	<true/>
-	<key>HookDataFileOptions</key>
-	<true/>
-	<key>HookDataURL</key>
-	<true/>
-	<key>HookDataURLOptions</key>
-	<true/>
 	<key>HookDeviceVersion</key>
-	<true/>
-	<key>HookDictionaryFile</key>
-	<true/>
-	<key>HookDictionaryURL</key>
-	<true/>
-	<key>HookFopen</key>
-	<true/>
-	<key>HookFoundationParser</key>
-	<true/>
-	<key>HookOpen</key>
-	<true/>
-	<key>HookOpenAt</key>
-	<true/>
-	<key>HookOpenNoCancel</key>
 	<true/>
 	<key>HookPayloadBuild</key>
 	<true/>
@@ -43,10 +17,6 @@
 	<key>HookWAInternalVersion</key>
 	<true/>
 	<key>HookDailyOSBuild</key>
-	<true/>
-	<key>HookDictionaryInitFile</key>
-	<true/>
-	<key>HookDictionaryURLError</key>
 	<true/>
 	<key>DeviceSpecificVersion</key>
 	<false/>

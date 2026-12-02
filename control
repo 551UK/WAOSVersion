@@ -1,6 +1,6 @@
 Package: uk.local.waosversion
 Name: WAOSVersion
-Version: 0.3.27
+Version: 0.3.28
 Architecture: iphoneos-arm64
 Description: Experimental app-local OS version compatibility reporting.
 Maintainer: 551UK

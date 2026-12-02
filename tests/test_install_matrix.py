@@ -12,7 +12,7 @@ def body(marker):
             depth-=1
             if depth==0:return source[start:i+1]
     raise AssertionError(marker)
-functions=[body(m) for m in ['static BOOL hookEnabled(', 'static BOOL installFunction(', 'static BOOL installStringGetter(', 'static void installPayloadHooks(', 'static void installFoundationParser(', 'static void installFileReaders(', 'static void installAdditionalDictionaryReaders(', 'static void installTelemetryBuild(']]
+functions=[body(m) for m in ['static BOOL hookEnabled(', 'static BOOL installFunction(', 'static BOOL installStringGetter(', 'static void installPayloadHooks(', 'static void installTelemetryBuild(']]
 start=source.index('        if (hookEnabled(@"HookDeviceVersion"))')
 end=source.index('        // Never enumerate the runtime class list:',start)
 core='static void installCore(void) {\n'+source[start:end]+'\n}'
@@ -30,8 +30,6 @@ static NSString *version=@"27.2.1",*build=@"24B156",*realVersion=@"16.3",*descri
 static NSOperatingSystemVersion targetVersion={27,2,1},actual={16,3,0};
 static BOOL recordHit(NSString *name) { return NO; }
 static void recordValueHit(NSString *name,id value,id replacement) {}
-static id rewriteFileResult(id result,id path) { return result; }
-static NSDictionary *replaceSystemDictionary(NSDictionary *d) { return d; }
 static BOOL WAHookTargetSupported(const void *target) { return target!=NULL; }
 static void *fakeDlsym(void *handle,const char *name) { return (void *)name; }
 static void fakeHook(void *target,void *replacement,void **original) {
@@ -68,20 +66,12 @@ expected={
 'HookProcessVersionString':['NSProcessInfo.operatingSystemVersionString'],
 'HookProcessVersion':['NSProcessInfo.operatingSystemVersion','NSProcessInfo.isOperatingSystemAtLeastVersion:'],
 'HookSysctl':['sysctl'],
-'HookCFParser':['CFPropertyListCreateWithData'],
-'HookFoundationParser':['NSPropertyListSerialization.propertyListWithData:options:format:error:'],
-'HookOpen':['open'],'HookOpenNoCancel':['open$NOCANCEL'],'HookOpenAt':['openat'],'HookFopen':['fopen'],'HookCFStream':['CFReadStreamCreateWithFile'],
-'HookDataFile':['NSData.dataWithContentsOfFile:'],'HookDataURL':['NSData.dataWithContentsOfURL:'],
-'HookDictionaryFile':['NSDictionary.dictionaryWithContentsOfFile:'],'HookDictionaryURL':['NSDictionary.dictionaryWithContentsOfURL:'],
-'HookDataFileOptions':['NSData.dataWithContentsOfFile:options:error:'],'HookDataURLOptions':['NSData.dataWithContentsOfURL:options:error:'],
 'HookPayloadVersion':['WAPBClientPayload_UserAgent.osVersion','WAPBClientPayload_UserAgent.setOsVersion:'],
 'HookPayloadBuild':['WAPBClientPayload_UserAgent.osBuildNumber','WAPBClientPayload_UserAgent.setOsBuildNumber:'],
 'HookWAInternalVersion':['WASystemVersion'],
-'HookDailyOSBuild':['WamEventDaily.os_build_number','WamEventDaily.setOs_build_number:'],
-'HookDictionaryInitFile':['NSDictionary.initWithContentsOfFile:'],
-'HookDictionaryURLError':['NSDictionary.dictionaryWithContentsOfURL:error:']}
-exports=['WASystemVersion','sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL','openat','fopen','CFReadStreamCreateWithFile']
-run='static void runInstallers(void) { [installed removeAllObjects]; installCore(); installPayloadHooks(); installFoundationParser(); installFileReaders(); installAdditionalDictionaryReaders(); installTelemetryBuild(); void *original=NULL;\n'
+'HookDailyOSBuild':['WamEventDaily.os_build_number','WamEventDaily.setOs_build_number:']}
+exports=['WASystemVersion','sysctl']
+run='static void runInstallers(void) { [installed removeAllObjects]; installCore(); installPayloadHooks(); installTelemetryBuild(); void *original=NULL;\n'
 run+='\n'.join('installFunction("'+n+'",NULL,&original);' for n in exports)+'\n}\n'
 expected_literal='@{'+','.join('@"'+k+'":@['+','.join('@"'+v+'"' for v in vals)+']' for k,vals in expected.items())+'}'
 main=r'''
@@ -105,7 +95,7 @@ int main(void) { @autoreleasepool {
     for (NSString *key in WAHookKeys()) flags[key]=@NO;
     runInstallers(); assert(installed.count==0);
     hookSettings=nil; runInstallers(); assert(installed.count==0);
-    puts("Actual installers: 23 only-ON + 23 only-OFF + all-ON/all-OFF/missing-settings: PASS");
+    puts("Actual installers: 8 only-ON + 8 only-OFF + all-ON/all-OFF/missing-settings: PASS");
 } return 0; }
 '''.replace('EXPECTED',expected_literal)
 with tempfile.TemporaryDirectory() as d:

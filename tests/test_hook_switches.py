@@ -5,16 +5,14 @@ root=Path(__file__).resolve().parents[1]
 s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
 items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
-assert len(switches)==23
+assert len(switches)==8
 assert all(x['default'] is True for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
 assert 'if (!key || !hookEnabled(key)) return NO;' in s
-assert s.count('if (!hookEnabled(keys[name])) continue;')==2
 payload=s.split('static void installPayloadHooks(void) {')[1].split('static void runDiagnostics(void)')[0]
 assert payload.index('!WAHookEnabled')<payload.index('NSClassFromString')
 assert 'if (!hookEnabled(i==0?@"HookPayloadVersion":@"HookPayloadBuild")) continue;' in payload
-assert 'if (!hookEnabled(@"HookFoundationParser")) return;' in s
 assert 'if (hookEnabled(@"HookDeviceVersion")) installStringGetter' in s
 assert 'if (hookEnabled(@"HookProcessVersionString")) installStringGetter' in s
 assert 'if (hookEnabled(@"HookProcessVersion")) {' in s
@@ -24,13 +22,13 @@ assert 'installFunction("sysctlbyname"' not in s
 assert 'HookNamedSysctl' not in switches and 'HookNamedSysctl' not in h
 assert all(token not in s for token in ("originalNamedSysctl","namedSysctl(","respondNamed(","namedVersion","namedBuild"))
 assert 'originalByName' not in s and 'static int byName(' not in s
-print('Twenty-three hook switches and install gates: PASS')
+print('Eight hook switches and install gates: PASS')
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
 assert ordered[:7]==["HookDeviceVersion","HookProcessVersionString","HookProcessVersion","HookPayloadVersion","HookPayloadBuild","HookWAInternalVersion","HookDailyOSBuild"]
 assert ordered[7]=='HookSysctl'
-assert [x['label'] for x in items if x.get('cell')=='PSGroupCell']==["QUICK CONTROLS","PRIMARY HOOKS","ADDITIONAL · SYSTEM QUERIES","ADDITIONAL · PROPERTY LISTS","ADDITIONAL · FILE ACCESS","ADDITIONAL · DATA READERS","ADDITIONAL · DICTIONARY READERS"]
+assert [x['label'] for x in items if x.get('cell')=='PSGroupCell']==["QUICK CONTROLS","PRIMARY HOOKS","ADDITIONAL · SYSTEM QUERIES"]
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']

@@ -183,7 +183,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
 
     UILabel *tagline = [UILabel new];
     tagline.translatesAutoresizingMaskIntoConstraints = NO;
-    tagline.text = main ? @"iOS version compatibility" : (hooks ? @"23 independent controls" : @"Activity and troubleshooting");
+    tagline.text = main ? @"iOS version compatibility" : (hooks ? @"8 independent controls" : @"Activity and troubleshooting");
     tagline.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     tagline.textColor = [UIColor colorWithWhite:1 alpha:0.70];
     [hero addSubview:tagline];
