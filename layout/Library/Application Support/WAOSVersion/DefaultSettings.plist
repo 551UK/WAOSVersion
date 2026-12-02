@@ -24,5 +24,7 @@
 	<false/>
 	<key>LoggingEnabled</key>
 	<false/>
+	<key>HookSysctlByName</key>
+	<true/>
 </dict>
 </plist>

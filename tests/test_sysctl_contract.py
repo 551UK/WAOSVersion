@@ -1,7 +1,7 @@
 """Compile the actual response helper and check sysctl buffer semantics."""
 import pathlib, subprocess, tempfile
 source = (pathlib.Path(__file__).parents[1] / 'Tweak.m').read_text()
-helper = source[source.index('static int respond('):source.index('static int byMIB(')]
+helper = source[source.index('static int respond('):source.index('// No Objective-C, allocation')]
 program = '''#include <string.h>
 #include <errno.h>
 #include <assert.h>

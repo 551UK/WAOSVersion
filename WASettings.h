@@ -97,5 +97,5 @@ static inline BOOL WAHookEnabled(NSDictionary *settings, NSString *key) {
     return [settings isKindOfClass:NSDictionary.class] && (!value || ([value isKindOfClass:NSNumber.class] && [value boolValue]));
 }
 static inline NSArray *WAHookKeys(void) {
-    return @[@"HookDeviceVersion",@"HookProcessVersionString",@"HookProcessVersion",@"HookSysctl",@"HookPayloadVersion",@"HookPayloadBuild",@"HookWAInternalVersion",@"HookDailyOSBuild"];
+    return @[@"HookSysctlByName",@"HookDeviceVersion",@"HookProcessVersionString",@"HookProcessVersion",@"HookSysctl",@"HookPayloadVersion",@"HookPayloadBuild",@"HookWAInternalVersion",@"HookDailyOSBuild"];
 }

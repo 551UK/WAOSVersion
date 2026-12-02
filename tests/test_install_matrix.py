@@ -12,7 +12,7 @@ def body(marker):
             depth-=1
             if depth==0:return source[start:i+1]
     raise AssertionError(marker)
-functions=[body(m) for m in ['static BOOL hookEnabled(', 'static BOOL installFunction(', 'static BOOL installStringGetter(', 'static void installPayloadHooks(', 'static void installTelemetryBuild(']]
+functions=[body(m) for m in ['static BOOL hookEnabled(', 'static BOOL installFunction(', 'static BOOL installStringGetter(', 'static void installPayloadHooks(', 'static void installTelemetryBuild(', 'static void installByName(']]
 start=source.index('        if (hookEnabled(@"HookDeviceVersion"))')
 end=source.index('        // Never enumerate the runtime class list:',start)
 core='static void installCore(void) {\n'+source[start:end]+'\n}'
@@ -25,7 +25,10 @@ pre=r'''
 static NSDictionary *hookSettings;
 static NSMutableArray *installedHooks;
 static NSMutableSet *installed;
-static BOOL enabled=YES;
+static BOOL enabled=YES, runtimeGuard=NO;
+static NSString *realVersion=@"16.3", *runtimeDescription=@"Version 16.3";
+static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
+static int byName(const char *a,void *b,size_t *c,void *d,size_t e) { return 0; }
 static NSString *version=@"27.2.1",*build=@"24B156",*descriptionString=@"Version 27.2.1";
 static NSOperatingSystemVersion targetVersion={27,2,1},actual={16,3,0};
 static BOOL recordHit(NSString *name) { return NO; }
@@ -38,8 +41,17 @@ static void fakeHook(void *target,void *replacement,void **original) {
 static void (*hookFunction)(void *,void *,void **)=fakeHook;
 static IMP recordReplacement(Class cls,SEL sel,IMP imp,const char *type) {
     [installed addObject:[NSString stringWithFormat:@"%s.%@",class_getName(cls),NSStringFromSelector(sel)]];
+    if (cls==NSProcessInfo.class && sel==@selector(operatingSystemVersion)) {
+        NSOperatingSystemVersion got=((NSOperatingSystemVersion(*)(id,SEL))imp)(NSProcessInfo.processInfo,sel);
+        NSOperatingSystemVersion want=runtimeGuard?actual:targetVersion;
+        assert(got.majorVersion==want.majorVersion && got.minorVersion==want.minorVersion && got.patchVersion==want.patchVersion);
+    }
     return NULL;
 }
+#include "Rebind.h"
+static int wa_rebind_symbols_fake(struct wa_rebinding *b,size_t n) { for(size_t i=0;i<n;i++) [installed addObject:[NSString stringWithUTF8String:b[i].name]]; return 0; }
+#define wa_rebind_symbols wa_rebind_symbols_fake
+#define RTLD_NEXT NULL
 #define RTLD_DEFAULT NULL
 #define dlsym fakeDlsym
 #define class_replaceMethod recordReplacement
@@ -66,12 +78,13 @@ expected={
 'HookProcessVersionString':['NSProcessInfo.operatingSystemVersionString'],
 'HookProcessVersion':['NSProcessInfo.operatingSystemVersion','NSProcessInfo.isOperatingSystemAtLeastVersion:'],
 'HookSysctl':['sysctl'],
+'HookSysctlByName':['sysctlbyname'],
 'HookPayloadVersion':['WAPBClientPayload_UserAgent.osVersion','WAPBClientPayload_UserAgent.setOsVersion:'],
 'HookPayloadBuild':['WAPBClientPayload_UserAgent.osBuildNumber','WAPBClientPayload_UserAgent.setOsBuildNumber:'],
 'HookWAInternalVersion':['WASystemVersion'],
 'HookDailyOSBuild':['WamEventDaily.os_build_number','WamEventDaily.setOs_build_number:']}
 exports=['WASystemVersion','sysctl']
-run='static void runInstallers(void) { [installed removeAllObjects]; installCore(); installPayloadHooks(); installTelemetryBuild(); void *original=NULL;\n'
+run='static void runInstallers(void) { [installed removeAllObjects]; installCore(); installByName(); installPayloadHooks(); installTelemetryBuild(); void *original=NULL;\n'
 run+='\n'.join('installFunction("'+n+'",NULL,&original);' for n in exports)+'\n}\n'
 expected_literal='@{'+','.join('@"'+k+'":@['+','.join('@"'+v+'"' for v in vals)+']' for k,vals in expected.items())+'}'
 main=r'''
@@ -83,6 +96,7 @@ int main(void) { @autoreleasepool {
     hookSettings=flags; runInstallers();
     NSMutableSet *all=[NSMutableSet new]; for (NSArray *values in expected.allValues) [all addObjectsFromArray:values];
     assert([installed isEqualToSet:all]);
+    runtimeGuard=YES; runInstallers(); assert([installed isEqualToSet:all]); runtimeGuard=NO;
     for (NSString *key in WAHookKeys()) {
         for (NSString *k in WAHookKeys()) flags[k]=@NO;
         flags[key]=@YES; runInstallers();
@@ -95,7 +109,7 @@ int main(void) { @autoreleasepool {
     for (NSString *key in WAHookKeys()) flags[key]=@NO;
     runInstallers(); assert(installed.count==0);
     hookSettings=nil; runInstallers(); assert(installed.count==0);
-    puts("Actual installers: 8 only-ON + 8 only-OFF + all-ON/all-OFF/missing-settings: PASS");
+    puts("Actual installers: 9 only-ON + 9 only-OFF + all-ON/all-OFF/missing-settings: PASS");
 } return 0; }
 '''.replace('EXPECTED',expected_literal)
 with tempfile.TemporaryDirectory() as d:

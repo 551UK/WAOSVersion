@@ -12,6 +12,6 @@ for forbidden in ('sysctlbyname(', 'sysctl(', 'UIDevice.', 'NSProcessInfo.', 'fo
     assert forbidden not in diagnostics, forbidden
 assert '[settings isKindOfClass:NSDictionary.class] &&' in (r/'WASettings.h').read_text()
 p=plistlib.loads((r/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
-assert len([k for k in p if k.startswith('Hook')])==8
+assert len([k for k in p if k.startswith('Hook')])==9
 assert all(v is True for k,v in p.items() if k.startswith('Hook'))
 print('Fail-closed settings and early all-OFF exit: PASS')

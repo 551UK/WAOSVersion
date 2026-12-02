@@ -9,6 +9,7 @@
 #include <string.h>
 #include <unistd.h>
 #import "HookSafety.h"
+#include "Rebind.h"
 
 // One profile drives every replacement. An unverified profile is never enabled.
 static NSString *version, *build, *descriptionString, *realVersion, *realBuild;
@@ -23,6 +24,11 @@ static int (*originalSysctl)(int *, unsigned, void *, size_t *, void *, size_t);
 static NSString *(*originalWASystemVersion)(void);
 static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME];
 static size_t productLen, buildLen;
+static BOOL runtimeGuard;
+static NSString *runtimeDescription;
+static char runtimeVersionC[32], runtimeBuildC[32];
+static unsigned long byNameVersionHits, byNameBuildHits;
+static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 
 static BOOL loggingEnabled;
 static dispatch_queue_t logQueue;
@@ -148,11 +154,37 @@ static int respond(const char *value, void *out, size_t *size) {
     if (copied<required) { errno=ENOMEM; return -1; }
     return 0;
 }
+// No Objective-C, allocation, logging, or lazy initialization in this callback.
+static int byName(const char *name,void *out,size_t *size,void *in,size_t inSize) {
+    if (runtimeGuard && name && !in && !inSize) {
+        if (!strcmp(name,"kern.osproductversion") && runtimeVersionC[0]) {
+            __atomic_fetch_add(&byNameVersionHits,1,__ATOMIC_RELAXED);
+            return respond(runtimeVersionC,out,size);
+        }
+        if (!strcmp(name,"kern.osversion") && runtimeBuildC[0]) {
+            __atomic_fetch_add(&byNameBuildHits,1,__ATOMIC_RELAXED);
+            return respond(runtimeBuildC,out,size);
+        }
+    }
+    if (originalByName) return originalByName(name,out,size,in,inSize);
+    errno=ENOSYS; return -1;
+}
+static void installByName(void) {
+    if (!hookEnabled(@"HookSysctlByName")) return;
+    originalByName=dlsym(RTLD_NEXT,"sysctlbyname");
+    if (!originalByName || originalByName==byName) {
+        originalByName=NULL;
+        [installedHooks addObject:@"sysctlbyname=unavailable (no original); not installed"]; return;
+    }
+    struct wa_rebinding binding={"sysctlbyname",(void *)byName,NULL};
+    int result=wa_rebind_symbols(&binding,1);
+    [installedHooks addObject:[NSString stringWithFormat:@"sysctlbyname=rebind registration %@; runtime guard uses installed OS",result==0?@"OK":@"FAILED"]];
+}
 static int byMIB(int *name,unsigned len,void *out,size_t *size,void *in,size_t inSize) {
     if (enabled && !in && !inSize && name) {
         const char *value=NULL;
-        if (productLen && len==productLen && !memcmp(name,productMIB,len*sizeof(int))) value=version.UTF8String;
-        if (buildLen && len==buildLen && !memcmp(name,buildMIB,len*sizeof(int))) value=build.UTF8String;
+        if (productLen && len==productLen && !memcmp(name,productMIB,len*sizeof(int))) value=runtimeGuard ? runtimeVersionC : version.UTF8String;
+        if (buildLen && len==buildLen && !memcmp(name,buildMIB,len*sizeof(int))) value=runtimeGuard ? runtimeBuildC : build.UTF8String;
         if (value) { recordHit(@"sysctl MIB"); return respond(value,out,size); }
     }
     return originalSysctl(name,len,out,size,in,inSize);
@@ -286,13 +318,15 @@ static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     // Passive snapshot only. Do not invoke any spoofed getter, parser, file read
     // or stack symbolication just to produce diagnostic output.
-    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.30 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.31 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
     writeLine([NSString stringWithFormat:@"SETTINGS startup path=%@ result=%@",startupSettingsPath ?: @"unavailable",startupSettingsError ?: @"readable"]);
     NSError *currentError=nil;
     NSDictionary *currentSettings=WAReadSettingsAtPath(WAProcessSettingsPath(),&currentError);
     writeLine([NSString stringWithFormat:@"SETTINGS current path=%@ result=%@ restartRequired=%@",WAProcessSettingsPath() ?: @"unavailable",currentSettings ? @"readable" : (currentError.localizedDescription ?: @"unreadable"),(currentSettings && ![currentSettings isEqualToDictionary:hookSettings])?@"YES":@"NO"]);
     for (NSString *key in WAHookKeys()) writeLine([NSString stringWithFormat:@"HOOK_CONFIG %@=%@",key,WAHookEnabled(hookSettings,key)?@"ON":@"OFF"]);
     if (!hooksReady) return;
+    writeLine([NSString stringWithFormat:@"RUNTIME_GUARD %@ runtime=%@ (%@) reported=%@ (%@)",runtimeGuard?@"ON":@"OFF",realVersion,realBuild,version,build]);
+    writeLine([NSString stringWithFormat:@"SYSCTLBYNAME slots=%lu failures=%lu versionCalls=%lu buildCalls=%lu",wa_rebind_count(),wa_rebind_failures(),__atomic_load_n(&byNameVersionHits,__ATOMIC_RELAXED),__atomic_load_n(&byNameBuildHits,__ATOMIC_RELAXED)]);
     writeLine([NSString stringWithFormat:@"SESSION pid=%d actual=%@ (%@) target=%@ (%@)",getpid(),realVersion,realBuild,version,build]);
     writeLine([NSString stringWithFormat:@"DEVICE model=%@ matching=%@",deviceModel ?: @"unavailable",deviceMatching?@"ON":@"OFF"]);
     writeLine([NSString stringWithFormat:@"APP_IDENTITY captured-before-hooks version=%@ build=%@",originalAppVersion,originalAppBuild]);
@@ -334,7 +368,7 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.30 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.31 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         // Safe all-OFF baseline: no version queries, private
         // class resolution, hooks or diagnostic probes after this point.
@@ -380,17 +414,25 @@ __attribute__((constructor)) static void initialize(void) {
         realVersion=[UIDevice.currentDevice.systemVersion copy];
         char buffer[128]={0}; size_t size=sizeof(buffer);
         if (!sysctlbyname("kern.osversion",buffer,&size,NULL,0) && memchr(buffer,0,sizeof(buffer))) realBuild=[[NSString alloc] initWithUTF8String:buffer];
+        runtimeGuard=WAHookEnabled(settings,@"HookSysctlByName");
+        if (runtimeGuard) {
+            if (!realVersion.length || !realBuild.length || strlen(realVersion.UTF8String)>=sizeof(runtimeVersionC) || strlen(realBuild.UTF8String)>=sizeof(runtimeBuildC)) {
+                enabled=NO; startupStatus=@"Runtime firmware unavailable; no hooks installed"; runDiagnostics(); return;
+            }
+            strcpy(runtimeVersionC,realVersion.UTF8String); strcpy(runtimeBuildC,realBuild.UTF8String);
+            runtimeDescription=[[NSString alloc] initWithFormat:@"Version %@ (Build %@)",realVersion,realBuild];
+        }
         productLen=CTL_MAXNAME; buildLen=CTL_MAXNAME;
         if (sysctlnametomib("kern.osproductversion",productMIB,&productLen)) productLen=0;
         if (sysctlnametomib("kern.osversion",buildMIB,&buildLen)) buildLen=0;
-        if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),version);
-        if (hookEnabled(@"HookProcessVersionString")) installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),descriptionString);
+        if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),runtimeGuard?realVersion:version);
+        if (hookEnabled(@"HookProcessVersionString")) installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),runtimeGuard?runtimeDescription:descriptionString);
         if (hookEnabled(@"HookProcessVersion")) {
         Method m=class_getInstanceMethod(NSProcessInfo.class,@selector(operatingSystemVersion));
         IMP original=method_getImplementation(m);
         class_replaceMethod(NSProcessInfo.class,@selector(operatingSystemVersion),imp_implementationWithBlock(^NSOperatingSystemVersion(id receiver) {
             if (!enabled) return ((NSOperatingSystemVersion(*)(id,SEL))original)(receiver,@selector(operatingSystemVersion));
-            recordHit(@"operatingSystemVersion"); return targetVersion;
+            recordHit(@"operatingSystemVersion"); return runtimeGuard?actual:targetVersion;
         }),method_getTypeEncoding(m));
         [installedHooks addObject:@"NSProcessInfo.operatingSystemVersion=installed"];
         // Availability must describe the installed OS, even if Foundation delegates
@@ -409,6 +451,7 @@ __attribute__((constructor)) static void initialize(void) {
         installFunction("WASystemVersion",(void *)reportedWASystemVersion,(void **)&originalWASystemVersion);
         installTelemetryBuild();
         installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);
+        installByName();
         // Core hooks use OS APIs; optional payload fields are checked at runtime.
         hooksReady=YES;
         startupStatus=@"selected hooks installed; inspect INSTALL for unsupported targets";
