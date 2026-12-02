@@ -138,24 +138,21 @@ jobs:
           release="$(gh api "repos/$GH_REPO/releases/tags/$tag")"
           jq -e --arg asset "$(basename "$package")" '.draft == false and any(.assets[]; .name == $asset and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
           echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
-      - name: Verify discoverability and prune superseded releases
+      - name: Verify release discoverability
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
-          # Never remove older releases unless the new one is in the normal release list.
+          # Do not automatically delete releases or tags: bulk deletion can
+          # leave GitHub's repository release index out of sync.
           for attempt in 1 2 3 4 5 6; do
             releases="$(gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100")"
             if jq -e --arg tag "$RELEASE_TAG" 'flatten | any(.[]; .tag_name == $tag and .draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded"))' <<< "$releases" >/dev/null; then
-              old="$(jq -r --arg tag "$RELEASE_TAG" 'flatten | .[] | select(.tag_name != $tag) | .tag_name' <<< "$releases")"
-              while IFS= read -r tag; do
-                [[ -z "$tag" ]] || gh release delete "$tag" --repo "$GH_REPO" --yes --cleanup-tag
-              done <<< "$old"
+              echo "Release is visible in the repository release list."
               exit 0
             fi
             sleep 5
           done
-          echo "::error::Package uploaded, but GitHub has not indexed the release. Existing releases were preserved."
-          exit 1
+          echo "::warning::Package published, but GitHub has not indexed the release. Contact GitHub Support if this persists."
