@@ -30,7 +30,7 @@ int main(int argc,char **argv) {
 #endif
     int lock=open(WA_LOCK,O_RDWR|O_NOFOLLOW);
     struct stat ls;
-    if (lock<0 || fstat(lock,&ls) || !S_ISREG(ls.st_mode) || ls.st_uid!=owner() || flock(lock,LOCK_EX)) return 73;
+    if (lock<0 || fstat(lock,&ls) || !S_ISREG(ls.st_mode) || ls.st_uid!=owner() || flock(lock,LOCK_EX|LOCK_NB)) return 73;
     const char *active=WA_DIR "/WAOSVersion.dylib";
     const char *inactive=WA_DIR "/WAOSVersion.dylib.disabled";
     int a=regular(active), b=regular(inactive);

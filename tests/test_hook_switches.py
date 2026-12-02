@@ -69,8 +69,8 @@ assert plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['title'
 query_rows = {x['key']: x for x in items if x.get('key') in ('HookSysctl', 'HookSysctlByName')}
 assert query_rows['HookSysctl']['label'] == 'Numeric System Query'
 assert query_rows['HookSysctl']['waSubtitle'] == 'sysctl'
-assert query_rows['HookSysctlByName']['label'] == 'Named System Query'
-assert query_rows['HookSysctlByName']['waSubtitle'] == 'sysctlbyname'
+assert query_rows['HookSysctlByName']['label'] == 'Runtime Guard'
+assert query_rows['HookSysctlByName']['waSubtitle'] == 'sysctlbyname · installed iOS for local APIs'
 assert query_rows['HookSysctl']['height'] == query_rows['HookSysctlByName']['height'] == 62
 assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 7
 footer = next(x['footerText'] for x in items if x.get('label') == 'ADDITIONAL · SYSTEM QUERIES')

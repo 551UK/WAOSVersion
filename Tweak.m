@@ -30,6 +30,7 @@ static size_t productLen, buildLen;
 static BOOL runtimeGuard;
 static NSString *runtimeDescription;
 static char runtimeVersionC[32], runtimeBuildC[32];
+static char selectedVersionC[32], selectedBuildC[32];
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 
 static BOOL hookEnabled(NSString *key) {
@@ -90,14 +91,15 @@ static void installByName(void) {
 static int byMIB(int *name,unsigned len,void *out,size_t *size,void *in,size_t inSize) {
     if (enabled && !in && !inSize && name) {
         const char *value=NULL;
-        if (productLen && len==productLen && !memcmp(name,productMIB,len*sizeof(int))) value=runtimeGuard ? runtimeVersionC : version.UTF8String;
-        if (buildLen && len==buildLen && !memcmp(name,buildMIB,len*sizeof(int))) value=runtimeGuard ? runtimeBuildC : build.UTF8String;
+        if (productLen && len==productLen && !memcmp(name,productMIB,len*sizeof(int))) value=runtimeGuard ? runtimeVersionC : selectedVersionC;
+        if (buildLen && len==buildLen && !memcmp(name,buildMIB,len*sizeof(int))) value=runtimeGuard ? runtimeBuildC : selectedBuildC;
         if (value) return respond(value,out,size);
     }
     return originalSysctl(name,len,out,size,in,inSize);
 }
 static NSDictionary *replaceSystemDictionary(NSDictionary *d) {
-    if (!enabled || ![d isKindOfClass:NSDictionary.class] || !realBuild) return d;
+    // General OS file reads must obey the same runtime policy as sysctl/getters.
+    if (!enabled || runtimeGuard || ![d isKindOfClass:NSDictionary.class] || !realBuild) return d;
     if (![d[@"ProductName"] isEqual:@"iPhone OS"] || ![d[@"ProductVersion"] isEqual:realVersion] || ![d[@"ProductBuildVersion"] isEqual:realBuild]) return d;
     NSMutableDictionary *copy=[[d mutableCopy] autorelease];
     copy[@"ProductVersion"]=version;
@@ -107,7 +109,7 @@ static NSDictionary *replaceSystemDictionary(NSDictionary *d) {
 }
 static CFPropertyListRef parse(CFAllocatorRef allocator, CFDataRef data, CFOptionFlags options, CFPropertyListFormat *format, CFErrorRef *error) {
     CFPropertyListRef result=originalParse(allocator,data,options,format,error);
-    if (!enabled || !result || CFGetTypeID(result)!=CFDictionaryGetTypeID()) return result;
+    if (!enabled || runtimeGuard || !result || CFGetTypeID(result)!=CFDictionaryGetTypeID()) return result;
     NSDictionary *replacement=replaceSystemDictionary((NSDictionary *)result);
     if (replacement==(id)result) return result;
     // Preserve Create-rule ownership and the requested mutability, including leaves.
@@ -127,7 +129,7 @@ static void installFoundationParser(void) {
     IMP original=method_getImplementation(method);
     IMP hook=imp_implementationWithBlock(^id(id receiver, NSData *data, NSPropertyListReadOptions options, NSPropertyListFormat *format, NSError **error) {
         id result=((id(*)(id,SEL,NSData *,NSPropertyListReadOptions,NSPropertyListFormat *,NSError **))original)(receiver,sel,data,options,format,error);
-        if (![result isKindOfClass:NSDictionary.class]) return result;
+        if (!enabled || runtimeGuard || ![result isKindOfClass:NSDictionary.class]) return result;
         NSDictionary *replacement=replaceSystemDictionary(result);
         if (replacement==result) return result;
         CFPropertyListRef copy=CFPropertyListCreateDeepCopy(kCFAllocatorDefault,(CFPropertyListRef)replacement,options);
@@ -143,7 +145,7 @@ static BOOL isSystemVersionPath(id path) {
     return [path isKindOfClass:NSString.class] && [[path stringByStandardizingPath] isEqual:@"/System/Library/CoreServices/SystemVersion.plist"];
 }
 static id rewriteFileResult(id result, id path) {
-    if (!enabled || !isSystemVersionPath(path)) return result;
+    if (!enabled || runtimeGuard || !result || !isSystemVersionPath(path)) return result;
     if ([result isKindOfClass:NSDictionary.class]) {
         NSDictionary *replacement=replaceSystemDictionary(result);
         if (replacement==result) return result;
@@ -234,13 +236,16 @@ static void installAdditionalDictionaryReaders(void) {
         }
     }
 }
-static NSString *systemVersionSnapshot;
+static char systemVersionSnapshot[PATH_MAX];
 static int (*originalOpen)(const char *,int,...);
 static int (*originalOpenNoCancel)(const char *,int,...);
 static int (*originalOpenAt)(int,const char *,int,...);
 static FILE *(*originalFopen)(const char *,const char *);
 static const char *redirectReadPath(const char *path, int flags, int directory) {
-    if (!enabled || !systemVersionSnapshot || !path || (flags&O_ACCMODE)!=O_RDONLY || (flags&(O_CREAT|O_TRUNC|O_EVTONLY))) return path;
+    if (!enabled || !systemVersionSnapshot[0] || !path || (flags&O_ACCMODE)!=O_RDONLY || (flags&(O_CREAT|O_TRUNC|O_EVTONLY))) return path;
+    // Most file activity is unrelated: avoid getcwd/fcntl and all Objective-C.
+    const char *leaf=strrchr(path,'/'); leaf=leaf ? leaf+1 : path;
+    if (strcmp(leaf,"SystemVersion.plist")) return path;
     const char *candidate=path;
     char resolved[PATH_MAX],parent[PATH_MAX];
     if (path[0]!='/') {
@@ -251,7 +256,7 @@ static const char *redirectReadPath(const char *path, int flags, int directory) 
         candidate=resolved;
     }
     if (strcmp(candidate,"/System/Library/CoreServices/SystemVersion.plist")) return path;
-    return systemVersionSnapshot.fileSystemRepresentation;
+    return systemVersionSnapshot;
 }
 static int openFile(const char *path,int flags,...) {
     mode_t mode=0;
@@ -286,7 +291,8 @@ static void prepareSystemVersionSnapshot(void) {
     NSString *path=[directory stringByAppendingPathComponent:@"Firmware.plist"];
     if (output && [NSFileManager.defaultManager createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:nil] && [output writeToFile:path options:NSDataWritingAtomic error:nil]) {
         chmod(path.fileSystemRepresentation,0600);
-        systemVersionSnapshot=[path copy];
+        const char *snapshotPath=path.fileSystemRepresentation;
+        if (snapshotPath && strlen(snapshotPath)<sizeof(systemVersionSnapshot)) strcpy(systemVersionSnapshot,snapshotPath);
     }
 }
 static BOOL installFunction(const char *name, void *replacement, void **original) {
@@ -421,7 +427,7 @@ __attribute__((constructor)) static void initialize(void) {
         if (sysctlbyname("hw.machine",machineBuf,&machineLen,NULL,0)==0 &&
             machineLen>0 && machineLen<=sizeof(machineBuf) && machineBuf[0]!='\0' &&
             memchr(machineBuf,0,machineLen)) {
-            deviceModel=[[NSString alloc] initWithUTF8String:machineBuf];
+            deviceModel=[NSString stringWithUTF8String:machineBuf];
         }
         BOOL deviceMatching=WADeviceMatchingEnabled(settings);
         if (deviceMatching) {
@@ -437,6 +443,8 @@ __attribute__((constructor)) static void initialize(void) {
             return;
         }
         version=[profile[@"ProductVersion"] copy]; build=[profile[@"ProductBuildVersion"] copy];
+        if (strlen(version.UTF8String)>=sizeof(selectedVersionC) || strlen(build.UTF8String)>=sizeof(selectedBuildC)) { enabled=NO; return; }
+        strcpy(selectedVersionC,version.UTF8String); strcpy(selectedBuildC,build.UTF8String);
         descriptionString=[[NSString alloc] initWithFormat:@"Version %@ (Build %@)",version,build];
         actual=NSProcessInfo.processInfo.operatingSystemVersion;
         realVersion=[UIDevice.currentDevice.systemVersion copy];
@@ -482,7 +490,7 @@ __attribute__((constructor)) static void initialize(void) {
         installByName();
         installFoundationParser();
         installFunction("CFPropertyListCreateWithData",(void *)parse,(void **)&originalParse);
-        if (systemVersionSnapshot) {
+        if (systemVersionSnapshot[0]) {
             installFunction("open",(void *)openFile,(void **)&originalOpen);
             installFunction("open$NOCANCEL",(void *)openFileNoCancel,(void **)&originalOpenNoCancel);
             installFunction("openat",(void *)openFileAt,(void **)&originalOpenAt);

@@ -44,7 +44,7 @@
 			<key>label</key>
 			<string>PRIMARY HOOKS</string>
 			<key>footerText</key>
-			<string>Direct iOS version and build reporting through system APIs and WhatsApp-specific fields.</string>
+			<string>Runtime Guard keeps local system APIs and SystemVersion.plist on the installed iOS to avoid unsupported features. WhatsApp-specific reporting uses your selected firmware. Turning the guard off allows local version spoofing and may cause crashes.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -188,13 +188,13 @@
 			<key>key</key>
 			<string>HookSysctlByName</string>
 			<key>label</key>
-			<string>Named System Query</string>
+			<string>Runtime Guard</string>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<true/>
 			<key>waSubtitle</key>
-			<string>sysctlbyname</string>
+			<string>sysctlbyname · installed iOS for local APIs</string>
 			<key>height</key>
 			<integer>62</integer>
 		</dict>

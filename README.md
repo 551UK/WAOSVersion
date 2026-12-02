@@ -2,7 +2,9 @@ WAOSVersion
 
 An experimental iOS version spoofing tweak for WhatsApp, supporting rootless jailbreaks on iOS 15.1 and above.
 
-Includes 23 independently configurable hooks, custom firmware targeting and automatic firmware lookup. Relaunch WhatsApp after making changes.
+Includes 23 independently configurable hooks, custom firmware targeting and automatic firmware lookup. Open the tweak’s Settings once after installing to apply its configuration, then relaunch WhatsApp after changes.
+
+Runtime Guard preserves installed iOS values for local compatibility; WhatsApp-specific reporting uses the selected firmware.
 
 A final release will only be considered once the tweak has been proven effective following WhatsApp's upcoming iOS compatibility restrictions.
 

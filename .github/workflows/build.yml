@@ -26,6 +26,8 @@ jobs:
         run: python3 tests/test_sysctl_contract.py
       - name: Check low-level hook safety
         run: python3 tests/test_hook_safety.py
+      - name: Check file hook safety and runtime guard
+        run: python3 tests/test_file_policy.py
       - name: Check device firmware matching
         run: python3 tests/test_device_matching.py
       - name: Check startup safety
@@ -70,8 +72,8 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.36
-          name: WAOSVersion 0.3.36
+          tag_name: v0.3.37
+          name: WAOSVersion 0.3.37
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
@@ -81,7 +83,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: v0.3.36
+          RELEASE_TAG: v0.3.37
         shell: bash
         run: |
           set -euo pipefail

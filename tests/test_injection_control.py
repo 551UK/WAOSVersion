@@ -1,6 +1,6 @@
 """Exercise actual helper file transitions without privileges in a temporary directory."""
 from pathlib import Path
-import os, subprocess, tempfile
+import os, subprocess, tempfile, fcntl
 root=Path(__file__).resolve().parents[1]
 with tempfile.TemporaryDirectory() as tmp:
     d=Path(tmp); lock=d/'control.lock'; lock.touch()
@@ -15,6 +15,10 @@ with tempfile.TemporaryDirectory() as tmp:
     assert run('on')==0 and active.read_bytes()==b'package payload' and not inactive.exists()
     assert run('on')==0
     assert run('invalid')!=0 and active.exists()
+    with lock.open('r+') as held:
+        fcntl.flock(held,fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert subprocess.run([str(exe),'off'],timeout=2).returncode==73
+        assert active.exists() and not inactive.exists()
     inactive.write_bytes(b'ambiguous')
     assert run('off')!=0 and active.exists()
     inactive.unlink(); active.unlink()
