@@ -47,28 +47,39 @@ static __thread BOOL diagnosticProbe;
 static void diagnosticStatus(CFStringRef status) {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),status,NULL,NULL,YES);
 }
+// Logging must never propagate a Foundation exception into the host app.
+static BOOL appendLogLine(NSString *path, NSString *line) {
+    NSFileHandle *handle=nil;
+    BOOL success=NO;
+    @try {
+        NSFileManager *fm=NSFileManager.defaultManager;
+        if (![fm createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil]) return NO;
+        if ([fm attributesOfItemAtPath:path error:nil].fileSize>512*1024) {
+            NSString *previous=[path stringByAppendingString:@".previous"];
+            if ([fm fileExistsAtPath:previous] && ![fm removeItemAtPath:previous error:nil]) return NO;
+            if (![fm moveItemAtPath:path toPath:previous error:nil]) return NO;
+        }
+        if (![fm fileExistsAtPath:path] && ![fm createFileAtPath:path contents:nil attributes:nil]) return NO;
+        handle=[NSFileHandle fileHandleForWritingAtPath:path];
+        if (!handle) return NO;
+        [handle seekToEndOfFile];
+        NSString *entry=[NSString stringWithFormat:@"%@ %@\n",[NSDate date],line];
+        [handle writeData:[entry dataUsingEncoding:NSUTF8StringEncoding]];
+        success=YES;
+    } @catch (NSException *exception) { (void)exception; success=NO; }
+    @finally {
+        @try { [handle closeFile]; }
+        @catch (NSException *exception) { (void)exception; success=NO; }
+    }
+    return success;
+}
 static void writeLine(NSString *line) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     dispatch_async(logQueue, ^{
         @autoreleasepool {
             if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
-            NSFileManager *fm=NSFileManager.defaultManager;
-            [fm createDirectoryAtPath:logPath.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil];
-            if ([fm attributesOfItemAtPath:logPath error:nil].fileSize>512*1024) {
-                NSString *previous=[logPath stringByAppendingString:@".previous"];
-                [fm removeItemAtPath:previous error:nil];
-                [fm moveItemAtPath:logPath toPath:previous error:nil];
-            }
-            if (![fm fileExistsAtPath:logPath]) [fm createFileAtPath:logPath contents:nil attributes:nil];
-            NSFileHandle *handle=[NSFileHandle fileHandleForWritingAtPath:logPath];
-            if (!handle) { diagnosticStatus(CFSTR("uk.local.waosversion/logFailed")); return; }
-            @try {
-                [handle seekToEndOfFile];
-                NSString *entry=[NSString stringWithFormat:@"%@ %@\n",[NSDate date],line];
-                [handle writeData:[entry dataUsingEncoding:NSUTF8StringEncoding]];
-                diagnosticStatus(CFSTR("uk.local.waosversion/logWritten"));
-            } @catch (NSException *exception) { (void)exception; diagnosticStatus(CFSTR("uk.local.waosversion/logFailed")); }
-            @finally { [handle closeFile]; }
+            BOOL success=appendLogLine(logPath,line);
+            diagnosticStatus(success ? CFSTR("uk.local.waosversion/logWritten") : CFSTR("uk.local.waosversion/logFailed"));
         }
     });
 }
@@ -282,7 +293,7 @@ static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     // Passive snapshot only. Do not invoke any spoofed getter, parser, file read
     // or stack symbolication just to produce diagnostic output.
-    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.28 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.29 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
     writeLine([NSString stringWithFormat:@"SETTINGS startup path=%@ result=%@",startupSettingsPath ?: @"unavailable",startupSettingsError ?: @"readable"]);
     NSError *currentError=nil;
     NSDictionary *currentSettings=WAReadSettingsAtPath(WAProcessSettingsPath(),&currentError);
@@ -330,7 +341,7 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.28 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.29 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         // Safe all-OFF baseline: no version queries, private
         // class resolution, hooks or diagnostic probes after this point.

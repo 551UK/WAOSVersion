@@ -42,6 +42,8 @@ jobs:
           clang -fobjc-arc -framework Foundation -I. tests/settings_policy.m -o /tmp/wa-settings-policy
           /tmp/wa-settings-policy
           python3 tests/test_install_matrix.py
+      - name: Check logging failure containment
+        run: python3 tests/test_logging_failures.py
       - name: Build
         run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
       - uses: actions/upload-artifact@v4
@@ -52,8 +54,8 @@ jobs:
       - name: Publish versioned release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.3.28
-          name: WAOSVersion 0.3.28
+          tag_name: v0.3.29
+          name: WAOSVersion 0.3.29
           target_commitish: ${{ github.sha }}
           files: packages/*.deb
           fail_on_unmatched_files: true
@@ -63,7 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: v0.3.28
+          RELEASE_TAG: v0.3.29
         shell: bash
         run: |
           set -euo pipefail
