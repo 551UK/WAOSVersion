@@ -98,5 +98,14 @@ jobs:
           while IFS= read -r old_tag; do
             [[ -z "$old_tag" ]] || gh api --method DELETE "repos/$GH_REPO/git/refs/tags/$old_tag" --silent
           done <<< "$old_tags"
-          gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -se --arg tag "$RELEASE_TAG" 'add | length == 1 and .[0].tag_name == $tag'
-          gh api --paginate "repos/$GH_REPO/tags?per_page=100" | jq -se --arg tag "$RELEASE_TAG" 'add | length == 1 and .[0].name == $tag'
+          # GitHub's paginated indexes can lag behind direct release lookups.
+          # Retry verification without rebuilding or marking an uploaded package as failed.
+          for attempt in 1 2 3 4 5; do
+            if gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -se --arg tag "$RELEASE_TAG" 'add | length == 1 and .[0].tag_name == $tag' >/dev/null &&
+               gh api --paginate "repos/$GH_REPO/tags?per_page=100" | jq -se --arg tag "$RELEASE_TAG" 'add | length == 1 and .[0].name == $tag' >/dev/null; then
+              echo "Verified latest release and tag."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::warning::Package published; release/tag list cleanup could not be verified."
