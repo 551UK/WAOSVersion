@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
 items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
-assert len(switches)==23
+assert len(switches)==27
 assert all(x['default'] is True for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
@@ -21,13 +21,13 @@ assert 'installFunction("sysctlbyname"' not in s
 assert 'HookNamedSysctl' not in switches and 'HookNamedSysctl' not in h
 assert all(token not in s for token in ("originalNamedSysctl","namedSysctl(","respondNamed(","namedVersion","namedBuild"))
 assert 'wa_rebind_symbols(&binding,1)' in s
-print('Twenty-three hook switches and install gates: PASS')
+print('Twenty-seven hook switches and install gates: PASS')
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert ordered[:7]==["HookDeviceVersion","HookProcessVersionString","HookProcessVersion","HookPayloadVersion","HookPayloadBuild","HookWAInternalVersion","HookDailyOSBuild"]
-assert ordered[7]=='HookSysctl'
-assert [x['label'] for x in items if x.get('cell')=='PSGroupCell']==["QUICK CONTROLS","PRIMARY HOOKS","ADDITIONAL · SYSTEM QUERIES","ADDITIONAL · PROPERTY LISTS","ADDITIONAL · FILE ACCESS","ADDITIONAL · DATA READERS","ADDITIONAL · DICTIONARY READERS"]
+assert ordered[4:11]==["HookDeviceVersion","HookProcessVersionString","HookProcessVersion","HookPayloadVersion","HookPayloadBuild","HookWAInternalVersion","HookDailyOSBuild"]
+assert ordered[11]=='HookSysctl'
+assert [x['label'] for x in items if x.get('cell')=='PSGroupCell']==["QUICK CONTROLS","OS DEPRECATION PROTECTION","PRIMARY HOOKS","ADDITIONAL · SYSTEM QUERIES","ADDITIONAL · PROPERTY LISTS","ADDITIONAL · FILE ACCESS","ADDITIONAL · DATA READERS","ADDITIONAL · DICTIONARY READERS"]
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
@@ -72,7 +72,7 @@ assert query_rows['HookSysctl']['waSubtitle'] == 'sysctl'
 assert query_rows['HookSysctlByName']['label'] == 'Runtime Guard'
 assert query_rows['HookSysctlByName']['waSubtitle'] == 'sysctlbyname · installed iOS for local APIs'
 assert query_rows['HookSysctl']['height'] == query_rows['HookSysctlByName']['height'] == 62
-assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 7
+assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 8
 footer = next(x['footerText'] for x in items if x.get('label') == 'ADDITIONAL · SYSTEM QUERIES')
 assert 'installed firmware' in footer and 'selected target' in footer
 

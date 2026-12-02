@@ -404,6 +404,48 @@ static void installTelemetryBuild(void) {
     class_replaceMethod(cls,setter,hook,method_getTypeEncoding(sm));
     installStringGetter(cls,getter,build);
 }
+// Dedicated OS-deprecation functions observed in SharedModules (26.32.75).
+// Do not alter app-build expiry, authentication, or global availability.
+static BOOL deprecationFalse(void) { return NO; }
+static NSDate *deprecationFutureDate(void) { return [NSDate distantFuture]; }
+static void *deprecationTarget(const char *name) {
+    void *target=dlsym(RTLD_DEFAULT,name);
+    Dl_info info={0};
+    if (!target || !dladdr(target,&info) || !info.dli_fname) return NULL;
+    const char *suffix="/SharedModules.framework/SharedModules";
+    size_t n=strlen(info.dli_fname), m=strlen(suffix);
+    if (n<m || strcmp(info.dli_fname+n-m,suffix)!=0) return NULL;
+    return WAHookTargetSupported(target) ? target : NULL;
+}
+static void installDeprecationHooks(void) {
+    if (!hookFunction) return;
+    NSString *keys[]={@"HookPlatformDeprecated",@"HookDeprecationNags",@"HookDeprecationCutoffDate",@"HookDeprecationCutoffPassed"};
+    const char *names[]={"WAIsPlatformDeprecated","WAShouldShowPlatformDeprecationNags","WADeprecatedPlatformCutOffDate","WAIsAfterDeprecatedPlatformCutoffDate"};
+    void *targets[4]={0};
+    static void *originals[4]={0};
+    BOOL active=NO;
+    for (NSUInteger i=0;i<4;i++) if (hookEnabled(keys[i])) active=YES;
+    if (!active) return;
+    // Resolve every address before installing any replacement.
+    for (NSUInteger i=0;i<4;i++) targets[i]=deprecationTarget(names[i]);
+    for (NSUInteger i=0;i<4;i++) {
+        if (!hookEnabled(keys[i]) || !targets[i]) continue;
+        // The date-returning export must never share a boolean implementation.
+        BOOL unsafe=NO;
+        for (NSUInteger j=0;j<4;j++)
+            if (j!=i && targets[j]==targets[i] && ((i==2)!=(j==2))) unsafe=YES;
+        if (unsafe) continue;
+        // Two boolean exports can refer to one implementation (as in 26.32.75).
+        // Either enabled switch activates that shared target, but install only once.
+        BOOL duplicate=NO;
+        for (NSUInteger j=0;j<i;j++)
+            if (hookEnabled(keys[j]) && targets[j]==targets[i]) duplicate=YES;
+        if (duplicate) continue;
+        void *replacement=i==2 ? (void *)deprecationFutureDate : (void *)deprecationFalse;
+        hookFunction(targets[i],replacement,&originals[i]);
+    }
+}
+
 __attribute__((constructor)) static void initialize(void) {
     @autoreleasepool {
         NSString *bundleID=NSBundle.mainBundle.bundleIdentifier;
@@ -419,6 +461,12 @@ __attribute__((constructor)) static void initialize(void) {
         if (business && !WASettingBool(settings,@"IncludeBusiness")) return;
         // Missing settings or all switches OFF must install no hooks.
         if (!settings || !anyHook) return;
+        hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
+        installDeprecationHooks();
+        BOOL anyLegacyHook=NO;
+        for (NSString *key in WALegacyHookKeys()) if (WAHookEnabled(settings,key)) anyLegacyHook=YES;
+        // OS deprecation controls do not depend on a valid spoofed firmware profile.
+        if (!anyLegacyHook) return;
         enabled=YES;
         id profileValue=settings[@"WAOSVersionProfile"];
         NSDictionary *profile=[profileValue isKindOfClass:NSDictionary.class] ? profileValue : nil;
@@ -483,7 +531,6 @@ __attribute__((constructor)) static void initialize(void) {
         // Never enumerate the runtime class list: this realizes unrelated Swift
         // classes while dyld is still running initializers (launch crash on 16.3).
         installPayloadHooks();
-        hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
         installFunction("WASystemVersion",(void *)reportedWASystemVersion,(void **)&originalWASystemVersion);
         installTelemetryBuild();
         installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);

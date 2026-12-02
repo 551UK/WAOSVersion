@@ -52,5 +52,13 @@
 	<true/>
 	<key>HookDictionaryURLError</key>
 	<true/>
+	<key>HookPlatformDeprecated</key>
+	<true/>
+	<key>HookDeprecationNags</key>
+	<true/>
+	<key>HookDeprecationCutoffDate</key>
+	<true/>
+	<key>HookDeprecationCutoffPassed</key>
+	<true/>
 </dict>
 </plist>

@@ -99,21 +99,21 @@ int main(void) { @autoreleasepool {
     installed=[NSMutableSet new];
     NSDictionary *expected=EXPECTED;
     NSMutableDictionary *flags=[NSMutableDictionary new];
-    for (NSString *key in WAHookKeys()) flags[key]=@YES;
+    for (NSString *key in WALegacyHookKeys()) flags[key]=@YES;
     hookSettings=flags; runInstallers();
     NSMutableSet *all=[NSMutableSet new]; for (NSArray *values in expected.allValues) [all addObjectsFromArray:values];
     assert([installed isEqualToSet:all]);
     runtimeGuard=YES; runInstallers(); assert([installed isEqualToSet:all]); runtimeGuard=NO;
-    for (NSString *key in WAHookKeys()) {
-        for (NSString *k in WAHookKeys()) flags[k]=@NO;
+    for (NSString *key in WALegacyHookKeys()) {
+        for (NSString *k in WALegacyHookKeys()) flags[k]=@NO;
         flags[key]=@YES; runInstallers();
         assert([installed isEqualToSet:[NSSet setWithArray:expected[key]]]);
-        for (NSString *k in WAHookKeys()) flags[k]=@YES;
+        for (NSString *k in WALegacyHookKeys()) flags[k]=@YES;
         flags[key]=@NO; runInstallers();
         NSMutableSet *remaining=[all mutableCopy]; [remaining minusSet:[NSSet setWithArray:expected[key]]];
         assert([installed isEqualToSet:remaining]);
     }
-    for (NSString *key in WAHookKeys()) flags[key]=@NO;
+    for (NSString *key in WALegacyHookKeys()) flags[key]=@NO;
     runInstallers(); assert(installed.count==0);
     hookSettings=nil; runInstallers(); assert(installed.count==0);
     puts("Actual installers: 23 only-ON + 23 only-OFF + all-ON/all-OFF/missing-settings: PASS");

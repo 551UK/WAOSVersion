@@ -1,8 +1,8 @@
-"""Prevent app-version/expiry hooks from returning to the OS-only tweak."""
+"""Allow OS deprecation checks, but prevent app-build expiry and identity hooks."""
 from pathlib import Path
 import re
 source=(Path(__file__).resolve().parents[1]/'Tweak.m').read_text()
-for forbidden in ('WADeprecatedPlatformCutOffDate', 'WAAppExpirationDate', 'WABuildDate', 'WABuildHash', 'WABuildVersion', 'isBuildExpired', 'expireBuild', 'setPrimary:', 'setSecondary:', 'setTertiary:', 'setQuaternary:'):
+for forbidden in ('WAAppExpirationDate', 'WABuildDate', 'WABuildHash', 'WABuildVersion', 'isBuildExpired', 'expireBuild', 'setPrimary:', 'setSecondary:', 'setTertiary:', 'setQuaternary:'):
     assert forbidden not in source, f'Non-OS behaviour found: {forbidden}'
 assert 'NSArray *fields=@[@"osVersion",@"osBuildNumber"];' in source
 assert 'NSArray *setters=@[@"setOsVersion:",@"setOsBuildNumber:"];' in source
