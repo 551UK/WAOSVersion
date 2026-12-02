@@ -4,13 +4,53 @@ on:
     branches: [main]
     paths-ignore: ["README.md"]
   workflow_dispatch:
+    inputs:
+      repair_release:
+        description: Republish the existing release without rebuilding
+        type: boolean
+        default: false
 concurrency:
   group: waosversion-release
   cancel-in-progress: true
 permissions:
   contents: write
 jobs:
+  repair:
+    if: ${{ inputs.repair_release || contains(github.event.head_commit.message, '[repair release]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repair release discoverability
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release="$(gh api "repos/$GH_REPO/releases/latest")"
+          tag="$(jq -er .tag_name <<< "$release")"
+          id="$(jq -er .id <<< "$release")"
+          jq -e '.draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
+          gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null
+          listed() {
+            gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" | jq -e --arg tag "$tag" 'flatten | any(.[]; .tag_name == $tag and .draft == false)' >/dev/null
+          }
+          if listed; then echo "Release is already discoverable."; exit 0; fi
+          # Preserve the release ID and attached package. Re-publish to refresh the listing.
+          publish() {
+            gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=false -f make_latest=true >/dev/null
+          }
+          trap 'publish || true' EXIT
+          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=true >/dev/null
+          publish
+          trap - EXIT
+          for attempt in 1 2 3 4 5 6; do
+            if listed; then echo "Release is visible in the repository release list."; exit 0; fi
+            sleep 5
+          done
+          echo "::error::Release is published but GitHub still omits it from the release list."
+          exit 1
   build:
+    if: ${{ !inputs.repair_release && !contains(github.event.head_commit.message, '[repair release]') }}
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
@@ -70,44 +110,52 @@ jobs:
           path: packages/*.deb
           if-no-files-found: error
       - name: Publish versioned release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v0.3.37
-          name: WAOSVersion 0.3.37
-          target_commitish: ${{ github.sha }}
-          files: packages/*.deb
-          fail_on_unmatched_files: true
-          generate_release_notes: false
-          body: ""
-      - name: Keep only the latest release and tag
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: v0.3.37
         shell: bash
         run: |
           set -euo pipefail
-          release="$(gh api "repos/$GH_REPO/releases/latest")"
-          # Keep all previous releases if the intended replacement is not published.
-          jq -e --arg tag "$RELEASE_TAG" '.tag_name == $tag and .draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
-          release_id="$(jq -er '.id' <<< "$release")"
-          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -f body='' --silent
-          old_releases="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -r --arg tag "$RELEASE_TAG" '.[] | select(.tag_name != $tag) | .id')"
-          while IFS= read -r old_id; do
-            [[ -z "$old_id" ]] || gh api --method DELETE "repos/$GH_REPO/releases/$old_id" --silent
-          done <<< "$old_releases"
-          old_tags="$(gh api --paginate "repos/$GH_REPO/tags?per_page=100" | jq -r --arg tag "$RELEASE_TAG" '.[] | select(.name != $tag) | .name | @uri')"
-          while IFS= read -r old_tag; do
-            [[ -z "$old_tag" ]] || gh api --method DELETE "repos/$GH_REPO/git/refs/tags/$old_tag" --silent
-          done <<< "$old_tags"
-          # GitHub's paginated indexes can lag behind direct release lookups.
-          # Retry verification without rebuilding or marking an uploaded package as failed.
-          for attempt in 1 2 3 4 5; do
-            if gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -se --arg tag "$RELEASE_TAG" 'add | length == 1 and .[0].tag_name == $tag' >/dev/null &&
-               gh api --paginate "repos/$GH_REPO/tags?per_page=100" | jq -se --arg tag "$RELEASE_TAG" 'add | length == 1 and .[0].name == $tag' >/dev/null; then
-              echo "Verified latest release and tag."
+          shopt -s nullglob
+          packages=(packages/*.deb)
+          [[ ${#packages[@]} -eq 1 ]]
+          package="${packages[0]}"
+          version="$(dpkg-deb -f "$package" Version)"
+          tag="v$version"
+          # Create the tag explicitly before creating the release.
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
+            actual="$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)"
+            [[ "$actual" == "$GITHUB_SHA" ]] || { echo "::error::Existing tag points to a different commit; increment the package version."; exit 1; }
+          else
+            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
+          fi
+          if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then
+            gh release upload "$tag" "$package" --repo "$GH_REPO" --clobber
+          else
+            gh release create "$tag" "$package" --repo "$GH_REPO" --verify-tag --draft --title "WAOSVersion $version" --notes ""
+          fi
+          gh release edit "$tag" --repo "$GH_REPO" --draft=false --prerelease=false --latest
+          release="$(gh api "repos/$GH_REPO/releases/tags/$tag")"
+          jq -e --arg asset "$(basename "$package")" '.draft == false and any(.assets[]; .name == $asset and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
+      - name: Verify discoverability and prune superseded releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Never remove older releases unless the new one is in the normal release list.
+          for attempt in 1 2 3 4 5 6; do
+            releases="$(gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100")"
+            if jq -e --arg tag "$RELEASE_TAG" 'flatten | any(.[]; .tag_name == $tag and .draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded"))' <<< "$releases" >/dev/null; then
+              old="$(jq -r --arg tag "$RELEASE_TAG" 'flatten | .[] | select(.tag_name != $tag) | .tag_name' <<< "$releases")"
+              while IFS= read -r tag; do
+                [[ -z "$tag" ]] || gh release delete "$tag" --repo "$GH_REPO" --yes --cleanup-tag
+              done <<< "$old"
               exit 0
             fi
             sleep 5
           done
-          echo "::warning::Package published; release/tag list cleanup could not be verified."
+          echo "::error::Package uploaded, but GitHub has not indexed the release. Existing releases were preserved."
+          exit 1
