@@ -94,7 +94,7 @@ static inline BOOL WAHookEnabled(NSDictionary *settings, NSString *key) {
     return [settings isKindOfClass:NSDictionary.class] && (!value || ([value isKindOfClass:NSNumber.class] && [value boolValue]));
 }
 static inline NSArray *WAHookKeys(void) {
-    return @[@"HookSysctlByName",@"HookDeviceVersion",@"HookProcessVersionString",@"HookProcessVersion",@"HookSysctl",@"HookPayloadVersion",@"HookPayloadBuild",@"HookWAInternalVersion",@"HookDailyOSBuild"];
+    return @[@"HookSysctlByName",@"HookDeviceVersion",@"HookProcessVersionString",@"HookProcessVersion",@"HookSysctl",@"HookCFParser",@"HookFoundationParser",@"HookOpen",@"HookOpenNoCancel",@"HookOpenAt",@"HookFopen",@"HookDataFile",@"HookDataURL",@"HookDictionaryFile",@"HookDictionaryURL",@"HookDataFileOptions",@"HookDataURLOptions",@"HookPayloadVersion",@"HookPayloadBuild",@"HookWAInternalVersion",@"HookDailyOSBuild",@"HookDictionaryInitFile",@"HookDictionaryURLError"];
 }
 
 // Persist only currently supported controls; preserve explicit values and fail-closed validation.

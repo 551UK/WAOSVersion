@@ -164,7 +164,7 @@
 			<key>label</key>
 			<string>ADDITIONAL · SYSTEM QUERIES</string>
 			<key>footerText</key>
-			<string>Low-level numeric and named queries for the iOS version and build. With Named System Query enabled, local OS checks use the installed firmware while WhatsApp-specific reporting uses the selected target. Relaunch WhatsApp after changes.</string>
+			<string>Low-level numeric and named queries for the iOS version and build. With Named System Query enabled, standard device and process APIs and these system queries use the installed firmware. WhatsApp reporting and enabled file and parser hooks use the selected target. Relaunch WhatsApp after changes.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -198,6 +198,24 @@
 			<key>height</key>
 			<integer>62</integer>
 		</dict>
+		<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>ADDITIONAL · PROPERTY LISTS</string><key>footerText</key><string>iOS stores its version and build in SystemVersion.plist. These hooks cover parsing that file into readable values.</string></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookCFParser</string><key>label</key><string>Core Foundation Parser</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>CFPropertyListCreateWithData</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookFoundationParser</string><key>label</key><string>Foundation Parser</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>NSPropertyListSerialization</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>ADDITIONAL · FILE ACCESS</string><key>footerText</key><string>Covers direct read-only access to SystemVersion.plist through different file-opening APIs. Other files are not redirected.</string></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookOpen</string><key>label</key><string>File Open</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>open</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookOpenNoCancel</string><key>label</key><string>Non-Cancellable Open</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>open$NOCANCEL</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookOpenAt</string><key>label</key><string>Relative File Open</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>openat</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookFopen</string><key>label</key><string>C File Stream</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>fopen</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>ADDITIONAL · DATA READERS</string><key>footerText</key><string>Covers loading SystemVersion.plist as raw data through NSData, using either a file path or a file URL.</string></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDataFile</string><key>label</key><string>Data from File</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>NSData.dataWithContentsOfFile:</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDataURL</string><key>label</key><string>Data from URL</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>NSData.dataWithContentsOfURL:</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDataFileOptions</string><key>label</key><string>File Data with Options</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>NSData.dataWithContentsOfFile:options:error:</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDataURLOptions</string><key>label</key><string>URL Data with Options</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>NSData.dataWithContentsOfURL:options:error:</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>ADDITIONAL · DICTIONARY READERS</string><key>footerText</key><string>Covers loading SystemVersion.plist directly into a dictionary containing the version and build values.</string></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDictionaryFile</string><key>label</key><string>Dictionary from File</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>NSDictionary.dictionaryWithContentsOfFile:</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDictionaryURL</string><key>label</key><string>Dictionary from URL</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>NSDictionary.dictionaryWithContentsOfURL:</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDictionaryInitFile</string><key>label</key><string>Dictionary Initializer</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>NSDictionary.initWithContentsOfFile:</string><key>height</key><integer>62</integer></dict>
+		<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>HookDictionaryURLError</string><key>label</key><string>Dictionary URL with Error</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/><key>waSubtitle</key><string>NSDictionary.dictionaryWithContentsOfURL:error:</string><key>height</key><integer>62</integer></dict>
 	</array>
 </dict>
 </plist>

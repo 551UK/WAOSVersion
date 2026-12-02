@@ -1,12 +1,18 @@
 #import <Foundation/Foundation.h>
 #import "WASettings.h"
 #import <UIKit/UIKit.h>
+#import <CoreFoundation/CoreFoundation.h>
 #import <objc/runtime.h>
 #include <dlfcn.h>
 #include <sys/sysctl.h>
 #include <errno.h>
 #include <string.h>
 #include <unistd.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdarg.h>
+#include <sys/stat.h>
+#include <limits.h>
 #import "HookSafety.h"
 #include "Rebind.h"
 
@@ -18,6 +24,7 @@ static NSDictionary *hookSettings;
 static void (*hookFunction)(void *, void *, void **);
 static int (*originalSysctl)(int *, unsigned, void *, size_t *, void *, size_t);
 static NSString *(*originalWASystemVersion)(void);
+static CFPropertyListRef (*originalParse)(CFAllocatorRef, CFDataRef, CFOptionFlags, CFPropertyListFormat *, CFErrorRef *);
 static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME];
 static size_t productLen, buildLen;
 static BOOL runtimeGuard;
@@ -89,8 +96,201 @@ static int byMIB(int *name,unsigned len,void *out,size_t *size,void *in,size_t i
     }
     return originalSysctl(name,len,out,size,in,inSize);
 }
+static NSDictionary *replaceSystemDictionary(NSDictionary *d) {
+    if (!enabled || ![d isKindOfClass:NSDictionary.class] || !realBuild) return d;
+    if (![d[@"ProductName"] isEqual:@"iPhone OS"] || ![d[@"ProductVersion"] isEqual:realVersion] || ![d[@"ProductBuildVersion"] isEqual:realBuild]) return d;
+    NSMutableDictionary *copy=[[d mutableCopy] autorelease];
+    copy[@"ProductVersion"]=version;
+    copy[@"ProductBuildVersion"]=build;
+    if (copy[@"ProductUserVisibleVersion"]) copy[@"ProductUserVisibleVersion"]=version;
+    return copy;
+}
+static CFPropertyListRef parse(CFAllocatorRef allocator, CFDataRef data, CFOptionFlags options, CFPropertyListFormat *format, CFErrorRef *error) {
+    CFPropertyListRef result=originalParse(allocator,data,options,format,error);
+    if (!enabled || !result || CFGetTypeID(result)!=CFDictionaryGetTypeID()) return result;
+    NSDictionary *replacement=replaceSystemDictionary((NSDictionary *)result);
+    if (replacement==(id)result) return result;
+    // Preserve Create-rule ownership and the requested mutability, including leaves.
+    CFPropertyListRef copy=CFPropertyListCreateDeepCopy(allocator,(CFPropertyListRef)replacement,options);
+    if (!copy) return result;
+    CFRelease(result);
+    return copy;
+}
+// Foundation is not required to call the exported CF parser internally.
+// Hook its public data entry point explicitly, with its exact Objective-C ABI.
+static void installFoundationParser(void) {
+    if (!hookEnabled(@"HookFoundationParser")) return;
+    Class cls=object_getClass(NSPropertyListSerialization.class);
+    SEL sel=@selector(propertyListWithData:options:format:error:);
+    Method method=class_getInstanceMethod(cls,sel);
+    if (!method) return;
+    IMP original=method_getImplementation(method);
+    IMP hook=imp_implementationWithBlock(^id(id receiver, NSData *data, NSPropertyListReadOptions options, NSPropertyListFormat *format, NSError **error) {
+        id result=((id(*)(id,SEL,NSData *,NSPropertyListReadOptions,NSPropertyListFormat *,NSError **))original)(receiver,sel,data,options,format,error);
+        if (![result isKindOfClass:NSDictionary.class]) return result;
+        NSDictionary *replacement=replaceSystemDictionary(result);
+        if (replacement==result) return result;
+        CFPropertyListRef copy=CFPropertyListCreateDeepCopy(kCFAllocatorDefault,(CFPropertyListRef)replacement,options);
+        return copy ? [(id)copy autorelease] : result;
+    });
+    class_replaceMethod(cls,sel,hook,method_getTypeEncoding(method));
+}
+static BOOL isSystemVersionPath(id path) {
+    if ([path isKindOfClass:NSURL.class]) {
+        if (![(NSURL *)path isFileURL]) return NO;
+        path=[(NSURL *)path path];
+    }
+    return [path isKindOfClass:NSString.class] && [[path stringByStandardizingPath] isEqual:@"/System/Library/CoreServices/SystemVersion.plist"];
+}
+static id rewriteFileResult(id result, id path) {
+    if (!enabled || !isSystemVersionPath(path)) return result;
+    if ([result isKindOfClass:NSDictionary.class]) {
+        NSDictionary *replacement=replaceSystemDictionary(result);
+        if (replacement==result) return result;
+        return [result isKindOfClass:NSMutableDictionary.class] ? replacement : [[replacement copy] autorelease];
+    }
+    if (![result isKindOfClass:NSData.class]) return result;
+    CFPropertyListFormat format=kCFPropertyListXMLFormat_v1_0;
+    CFPropertyListRef parsed=originalParse ? originalParse(kCFAllocatorDefault,(CFDataRef)result,0,&format,NULL) : CFPropertyListCreateWithData(kCFAllocatorDefault,(CFDataRef)result,0,&format,NULL);
+    if (!parsed) return result;
+    NSDictionary *replacement=CFGetTypeID(parsed)==CFDictionaryGetTypeID() ? replaceSystemDictionary((NSDictionary *)parsed) : nil;
+    CFDataRef data=replacement && replacement!=(id)parsed ? CFPropertyListCreateData(kCFAllocatorDefault,(CFPropertyListRef)replacement,format,0,NULL) : NULL;
+    CFRelease(parsed);
+    if (!data) return result;
+    if ([result isKindOfClass:NSMutableData.class]) {
+        id mutable=[(NSData *)data mutableCopy]; CFRelease(data); return [mutable autorelease];
+    }
+    return [(id)data autorelease];
+}
+static void installFileReaders(void) {
+    NSDictionary *keys=@{@"dataWithContentsOfFile:":@"HookDataFile",@"dataWithContentsOfURL:":@"HookDataURL",
+        @"dictionaryWithContentsOfFile:":@"HookDictionaryFile",@"dictionaryWithContentsOfURL:":@"HookDictionaryURL",
+        @"dataWithContentsOfFile:options:error:":@"HookDataFileOptions",@"dataWithContentsOfURL:options:error:":@"HookDataURLOptions"};
+    for (Class publicClass in @[NSData.class,NSDictionary.class]) {
+        Class cls=object_getClass(publicClass);
+        NSArray *selectors=publicClass==NSData.class ? @[@"dataWithContentsOfFile:",@"dataWithContentsOfURL:"] : @[@"dictionaryWithContentsOfFile:",@"dictionaryWithContentsOfURL:"];
+        for (NSString *name in selectors) {
+            if (!hookEnabled(keys[name])) continue;
+            SEL sel=NSSelectorFromString(name); Method m=class_getInstanceMethod(cls,sel);
+            if (!m) continue;
+            IMP original=method_getImplementation(m);
+            IMP hook=imp_implementationWithBlock(^id(id receiver,id path) {
+                id result=((id(*)(id,SEL,id))original)(receiver,sel,path);
+                return rewriteFileResult(result,path);
+            });
+            class_replaceMethod(cls,sel,hook,method_getTypeEncoding(m));
+        }
+    }
+    Class cls=object_getClass(NSData.class);
+    for (NSString *name in @[@"dataWithContentsOfFile:options:error:",@"dataWithContentsOfURL:options:error:"]) {
+        if (!hookEnabled(keys[name])) continue;
+        SEL sel=NSSelectorFromString(name); Method m=class_getInstanceMethod(cls,sel);
+        if (!m) continue;
+        IMP original=method_getImplementation(m);
+        IMP hook=imp_implementationWithBlock(^id(id receiver,id path,NSDataReadingOptions options,NSError **error) {
+            id result=((id(*)(id,SEL,id,NSDataReadingOptions,NSError **))original)(receiver,sel,path,options,error);
+            return rewriteFileResult(result,path);
+        });
+        class_replaceMethod(cls,sel,hook,method_getTypeEncoding(m));
+    }
+}
+// Additional Foundation entry points, each installed under its own switch.
+static void installAdditionalDictionaryReaders(void) {
+    if (hookEnabled(@"HookDictionaryInitFile")) {
+        Class cls=NSDictionary.class;
+        SEL sel=@selector(initWithContentsOfFile:);
+        Method m=class_getInstanceMethod(cls,sel);
+        if (m && method_getNumberOfArguments(m)==3) {
+            char type[16]={0},arg[16]={0};
+            method_getReturnType(m,type,sizeof(type)); method_getArgumentType(m,2,arg,sizeof(arg));
+            if (type[0]=='@' && arg[0]=='@') {
+                IMP original=method_getImplementation(m);
+                IMP hook=imp_implementationWithBlock(^id(id receiver,id path) {
+                    // An init-family method returns an owned object. Preserve that contract.
+                    id result=((id(*)(id,SEL,id))original)(receiver,sel,path);
+                    id replacement=rewriteFileResult(result,path);
+                    if (replacement!=result) { [replacement retain]; [result release]; }
+                    return replacement;
+                });
+                class_replaceMethod(cls,sel,hook,method_getTypeEncoding(m));
+            }
+        }
+    }
+    if (hookEnabled(@"HookDictionaryURLError")) {
+        Class cls=object_getClass(NSDictionary.class);
+        SEL sel=NSSelectorFromString(@"dictionaryWithContentsOfURL:error:");
+        Method m=class_getInstanceMethod(cls,sel);
+        if (m && method_getNumberOfArguments(m)==4) {
+            char type[16]={0},arg[16]={0},err[16]={0};
+            method_getReturnType(m,type,sizeof(type)); method_getArgumentType(m,2,arg,sizeof(arg)); method_getArgumentType(m,3,err,sizeof(err));
+            if (type[0]=='@' && arg[0]=='@' && err[0]=='^') {
+                IMP original=method_getImplementation(m);
+                IMP hook=imp_implementationWithBlock(^id(id receiver,id path,NSError **error) {
+                    id result=((id(*)(id,SEL,id,NSError **))original)(receiver,sel,path,error);
+                    return rewriteFileResult(result,path);
+                });
+                class_replaceMethod(cls,sel,hook,method_getTypeEncoding(m));
+            }
+        }
+    }
+}
+static NSString *systemVersionSnapshot;
+static int (*originalOpen)(const char *,int,...);
+static int (*originalOpenNoCancel)(const char *,int,...);
+static int (*originalOpenAt)(int,const char *,int,...);
+static FILE *(*originalFopen)(const char *,const char *);
+static const char *redirectReadPath(const char *path, int flags, int directory) {
+    if (!enabled || !systemVersionSnapshot || !path || (flags&O_ACCMODE)!=O_RDONLY || (flags&(O_CREAT|O_TRUNC|O_EVTONLY))) return path;
+    const char *candidate=path;
+    char resolved[PATH_MAX],parent[PATH_MAX];
+    if (path[0]!='/') {
+        BOOL found=directory==AT_FDCWD ? getcwd(parent,sizeof(parent))!=NULL : fcntl(directory,F_GETPATH,parent)!=-1;
+        if (!found) return path;
+        int length=snprintf(resolved,sizeof(resolved),"%s/%s",parent,path);
+        if (length<0 || (size_t)length>=sizeof(resolved)) return path;
+        candidate=resolved;
+    }
+    if (strcmp(candidate,"/System/Library/CoreServices/SystemVersion.plist")) return path;
+    return systemVersionSnapshot.fileSystemRepresentation;
+}
+static int openFile(const char *path,int flags,...) {
+    mode_t mode=0;
+    if (flags&O_CREAT) { va_list args; va_start(args,flags); mode=(mode_t)va_arg(args,int); va_end(args); }
+    return originalOpen(redirectReadPath(path,flags,AT_FDCWD),flags,mode);
+}
+static int openFileNoCancel(const char *path,int flags,...) {
+    mode_t mode=0;
+    if (flags&O_CREAT) { va_list args; va_start(args,flags); mode=(mode_t)va_arg(args,int); va_end(args); }
+    return originalOpenNoCancel(redirectReadPath(path,flags,AT_FDCWD),flags,mode);
+}
+static int openFileAt(int directory,const char *path,int flags,...) {
+    mode_t mode=0;
+    if (flags&O_CREAT) { va_list args; va_start(args,flags); mode=(mode_t)va_arg(args,int); va_end(args); }
+    const char *replacement=redirectReadPath(path,flags,directory);
+    return originalOpenAt(directory,replacement,flags,mode);
+}
+static FILE *openStream(const char *path,const char *mode) {
+    if (mode && mode[0]=='r' && !strchr(mode,'+')) path=redirectReadPath(path,O_RDONLY,AT_FDCWD);
+    return originalFopen(path,mode);
+}
+static void prepareSystemVersionSnapshot(void) {
+    if (!hookEnabled(@"HookOpen") && !hookEnabled(@"HookOpenNoCancel") && !hookEnabled(@"HookOpenAt") && !hookEnabled(@"HookFopen")) return;
+    // Called before any file/parser hooks: preserve the real file format and keys.
+    NSData *data=[NSData dataWithContentsOfFile:@"/System/Library/CoreServices/SystemVersion.plist"];
+    NSPropertyListFormat format=NSPropertyListXMLFormat_v1_0;
+    id original=data ? [NSPropertyListSerialization propertyListWithData:data options:0 format:&format error:nil] : nil;
+    NSDictionary *replacement=replaceSystemDictionary(original);
+    if (!replacement || replacement==original) return;
+    NSData *output=[NSPropertyListSerialization dataWithPropertyList:replacement format:format options:0 error:nil];
+    NSString *directory=[[NSSearchPathForDirectoriesInDomains(NSCachesDirectory,NSUserDomainMask,YES) firstObject] stringByAppendingPathComponent:@"WAOSVersion"];
+    NSString *path=[directory stringByAppendingPathComponent:@"Firmware.plist"];
+    if (output && [NSFileManager.defaultManager createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:nil] && [output writeToFile:path options:NSDataWritingAtomic error:nil]) {
+        chmod(path.fileSystemRepresentation,0600);
+        systemVersionSnapshot=[path copy];
+    }
+}
 static BOOL installFunction(const char *name, void *replacement, void **original) {
-    NSDictionary *keys=@{@"WASystemVersion":@"HookWAInternalVersion",@"sysctl":@"HookSysctl"};
+    NSDictionary *keys=@{@"WASystemVersion":@"HookWAInternalVersion",@"sysctl":@"HookSysctl",@"CFPropertyListCreateWithData":@"HookCFParser",@"open":@"HookOpen",@"open$NOCANCEL":@"HookOpenNoCancel",@"openat":@"HookOpenAt",@"fopen":@"HookFopen"};
     NSString *key=keys[[NSString stringWithUTF8String:name]];
     if (!key || !hookEnabled(key)) return NO;
     void *target=dlsym(RTLD_DEFAULT,name);
@@ -253,6 +453,7 @@ __attribute__((constructor)) static void initialize(void) {
         productLen=CTL_MAXNAME; buildLen=CTL_MAXNAME;
         if (sysctlnametomib("kern.osproductversion",productMIB,&productLen)) productLen=0;
         if (sysctlnametomib("kern.osversion",buildMIB,&buildLen)) buildLen=0;
+        prepareSystemVersionSnapshot();
         if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),runtimeGuard?realVersion:version);
         if (hookEnabled(@"HookProcessVersionString")) installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),runtimeGuard?runtimeDescription:descriptionString);
         if (hookEnabled(@"HookProcessVersion")) {
@@ -279,5 +480,15 @@ __attribute__((constructor)) static void initialize(void) {
         installTelemetryBuild();
         installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);
         installByName();
+        installFoundationParser();
+        installFunction("CFPropertyListCreateWithData",(void *)parse,(void **)&originalParse);
+        if (systemVersionSnapshot) {
+            installFunction("open",(void *)openFile,(void **)&originalOpen);
+            installFunction("open$NOCANCEL",(void *)openFileNoCancel,(void **)&originalOpenNoCancel);
+            installFunction("openat",(void *)openFileAt,(void **)&originalOpenAt);
+            installFunction("fopen",(void *)openStream,(void **)&originalFopen);
+        }
+        installFileReaders();
+        installAdditionalDictionaryReaders();
     }
 }

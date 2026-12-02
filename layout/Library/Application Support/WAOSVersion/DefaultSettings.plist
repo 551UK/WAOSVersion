@@ -24,5 +24,33 @@
 	<false/>
 	<key>HookSysctlByName</key>
 	<true/>
+	<key>HookCFParser</key>
+	<true/>
+	<key>HookFoundationParser</key>
+	<true/>
+	<key>HookOpen</key>
+	<true/>
+	<key>HookOpenNoCancel</key>
+	<true/>
+	<key>HookOpenAt</key>
+	<true/>
+	<key>HookFopen</key>
+	<true/>
+	<key>HookDataFile</key>
+	<true/>
+	<key>HookDataURL</key>
+	<true/>
+	<key>HookDictionaryFile</key>
+	<true/>
+	<key>HookDictionaryURL</key>
+	<true/>
+	<key>HookDataFileOptions</key>
+	<true/>
+	<key>HookDataURLOptions</key>
+	<true/>
+	<key>HookDictionaryInitFile</key>
+	<true/>
+	<key>HookDictionaryURLError</key>
+	<true/>
 </dict>
 </plist>

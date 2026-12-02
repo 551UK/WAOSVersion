@@ -42,12 +42,12 @@ int main(void) {
         ]};
         assert([WALatestSignedFirmware(response,@"iPhone15,3") isEqual:manual]);
         assert(!WALatestSignedFirmware(response,@"iPhone12,1"));
-        NSDictionary *legacy=@{@"LoggingEnabled":@YES,@"HookOpen":@YES,@"Enabled":@YES,
+        NSDictionary *legacy=@{@"LoggingEnabled":@YES,@"HookCFStream":@YES,@"Enabled":@YES,
                                 @"IncludeBusiness":@YES,@"HookDeviceVersion":@NO,@"ManualFirmware":manual,
                                 @"DeviceSpecificVersion":@NO,@"UnknownKey":@YES};
         NSDictionary *clean=WAActiveSettings(legacy);
-        assert([clean isEqualToDictionary:@{@"IncludeBusiness":@YES,@"HookDeviceVersion":@NO,
-                                             @"ManualFirmware":manual,@"DeviceSpecificVersion":@NO}]);
+        assert(([clean isEqualToDictionary:@{@"IncludeBusiness":@YES,@"HookDeviceVersion":@NO,
+                                             @"ManualFirmware":manual,@"DeviceSpecificVersion":@NO}]));
         assert(!WAActiveSettings(nil));
         assert([WAActiveSettings(@{}) count]==0);
         NSMutableDictionary *off=[NSMutableDictionary new];
