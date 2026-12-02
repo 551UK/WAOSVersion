@@ -399,8 +399,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     if (!self.waitingForDiagnostic) return;
     self.waitingForDiagnostic=NO;
     NSString *message=[name hasSuffix:@"/logWritten"] ? @"WhatsApp responded and wrote the log. Tap View Log." :
-        ([name hasSuffix:@"/loggingOff"] ? @"WhatsApp responded, but sees Logging OFF. Close and reopen WhatsApp after enabling Logging." :
-        @"WhatsApp responded, but could not write its log. Check the app container permissions and free storage.");
+        @"WhatsApp responded, but could not write its log. Check the app container permissions and free storage.";
     [self showMessage:message];
 }
 - (void)runDiagnostics {
@@ -409,7 +408,7 @@ static void diagnosticReply(CFNotificationCenterRef center,void *observer,CFStri
     if (!syncSettings(WAReadSettings())) { [self showMessage:@"Settings sync failed. Check the application container and configuration file."]; return; }
     CFNotificationCenterRef center=CFNotificationCenterGetDarwinNotifyCenter();
     CFNotificationCenterRemoveEveryObserver(center,(__bridge void *)self);
-    for (NSString *name in @[@"uk.local.waosversion/logWritten",@"uk.local.waosversion/logFailed",@"uk.local.waosversion/loggingOff"])
+    for (NSString *name in @[@"uk.local.waosversion/logWritten",@"uk.local.waosversion/logFailed"])
         CFNotificationCenterAddObserver(center,(__bridge void *)self,diagnosticReply,(__bridge CFStringRef)name,NULL,CFNotificationSuspensionBehaviorDeliverImmediately);
     self.waitingForDiagnostic=YES;
     notify(@"uk.local.waosversion/diagnose");

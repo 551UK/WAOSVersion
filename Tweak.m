@@ -8,12 +8,6 @@
 #include <errno.h>
 #include <string.h>
 #include <unistd.h>
-#include <fcntl.h>
-#include <stdio.h>
-#include <stdarg.h>
-#include <sys/stat.h>
-#include <limits.h>
-#include <stdint.h>
 #import "HookSafety.h"
 
 // One profile drives every replacement. An unverified profile is never enabled.
@@ -43,7 +37,6 @@ static BOOL hookEnabled(NSString *key) {
     if (!active) [installedHooks addObject:[key stringByAppendingString:@"=OFF (not installed)"]];
     return active;
 }
-static __thread BOOL diagnosticProbe;
 static void diagnosticStatus(CFStringRef status) {
     CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),status,NULL,NULL,YES);
 }
@@ -84,7 +77,7 @@ static void writeLine(NSString *line) {
     });
 }
 static BOOL recordHit(NSString *name) {
-    if (diagnosticProbe || !__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return NO;
+    if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return NO;
     BOOL first=NO;
     @synchronized(seenHits) {
         hitCounts[name]=@([hitCounts[name] unsignedLongLongValue]+1);
@@ -293,7 +286,7 @@ static void runDiagnostics(void) {
     if (!__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) return;
     // Passive snapshot only. Do not invoke any spoofed getter, parser, file read
     // or stack symbolication just to produce diagnostic output.
-    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.29 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
+    writeLine([NSString stringWithFormat:@"STATE tweak=0.3.30 hooksReady=%@ status=%@",hooksReady?@"YES":@"NO",startupStatus]);
     writeLine([NSString stringWithFormat:@"SETTINGS startup path=%@ result=%@",startupSettingsPath ?: @"unavailable",startupSettingsError ?: @"readable"]);
     NSError *currentError=nil;
     NSDictionary *currentSettings=WAReadSettingsAtPath(WAProcessSettingsPath(),&currentError);
@@ -341,7 +334,7 @@ __attribute__((constructor)) static void initialize(void) {
             if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) { runDiagnostics(); dispatch_sync(logQueue,^{}); }
         }];
         }
-        writeLine(@"STARTUP tweak=0.3.29 injection=loaded OS hooks not installed yet");
+        writeLine(@"STARTUP tweak=0.3.30 injection=loaded OS hooks not installed yet");
         if (__atomic_load_n(&loggingEnabled,__ATOMIC_RELAXED)) dispatch_sync(logQueue,^{});
         // Safe all-OFF baseline: no version queries, private
         // class resolution, hooks or diagnostic probes after this point.

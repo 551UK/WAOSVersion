@@ -26,7 +26,7 @@ static NSDictionary *hookSettings;
 static NSMutableArray *installedHooks;
 static NSMutableSet *installed;
 static BOOL enabled=YES;
-static NSString *version=@"27.2.1",*build=@"24B156",*realVersion=@"16.3",*descriptionString=@"Version 27.2.1";
+static NSString *version=@"27.2.1",*build=@"24B156",*descriptionString=@"Version 27.2.1";
 static NSOperatingSystemVersion targetVersion={27,2,1},actual={16,3,0};
 static BOOL recordHit(NSString *name) { return NO; }
 static void recordValueHit(NSString *name,id value,id replacement) {}
