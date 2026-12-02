@@ -28,7 +28,7 @@ print('Nine hook switches and install gates: PASS')
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
 assert ordered[:7]==["HookDeviceVersion","HookProcessVersionString","HookProcessVersion","HookPayloadVersion","HookPayloadBuild","HookWAInternalVersion","HookDailyOSBuild"]
 assert ordered[7]=='HookSysctl'
-assert [x['label'] for x in items if x.get('cell')=='PSGroupCell' and 'label' in x]==["QUICK CONTROLS","PRIMARY HOOKS","ADDITIONAL · SYSTEM QUERIES"]
+assert [x['label'] for x in items if x.get('cell')=='PSGroupCell']==["QUICK CONTROLS","PRIMARY HOOKS","ADDITIONAL · SYSTEM QUERIES"]
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
@@ -43,7 +43,7 @@ assert 'UITableViewStyleInsetGrouped' in prefs and 'Cold Bar' not in prefs
 assert 'heading.text = @"WAOSVersion";' in prefs
 print('Native grouped layout, branding and all controls: PASS')
 
-assert all(x.get('waSubtitle') and x.get('height')>=62 for x in items if x.get('cell')=='PSSwitchCell')
+assert all(x.get('waSubtitle') and x.get('height')==62 for x in items if x.get('cell')=='PSSwitchCell')
 assert {x['action'] for x in root_items if x.get('cell')=='PSButtonCell'}=={'editFirmware','checkLatestFirmware','resetFirmware'}
 assert 'saveManualFirmware:' in prefs and 'WALatestSignedFirmware(json,model)' in prefs
 
@@ -67,3 +67,14 @@ assert 'WAVisibleFirmware' not in prefs
 
 assert next(x for x in root_items if x.get('detail')=='WAHooks')['label']=='Hook Configuration'
 assert plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['title']=='Hook Configuration'
+
+# Keep the two system query rows visually consistent and use one section footer.
+query_rows = {x['key']: x for x in items if x.get('key') in ('HookSysctl', 'HookSysctlByName')}
+assert query_rows['HookSysctl']['label'] == 'Numeric System Query'
+assert query_rows['HookSysctl']['waSubtitle'] == 'sysctl'
+assert query_rows['HookSysctlByName']['label'] == 'Named System Query'
+assert query_rows['HookSysctlByName']['waSubtitle'] == 'sysctlbyname'
+assert query_rows['HookSysctl']['height'] == query_rows['HookSysctlByName']['height'] == 62
+assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 3
+footer = next(x['footerText'] for x in items if x.get('label') == 'ADDITIONAL · SYSTEM QUERIES')
+assert 'installed firmware' in footer and 'selected target' in footer

@@ -164,7 +164,7 @@
 			<key>label</key>
 			<string>ADDITIONAL · SYSTEM QUERIES</string>
 			<key>footerText</key>
-			<string>Covers low-level system queries that can return the iOS version or build without using the usual device APIs.</string>
+			<string>Low-level numeric and named queries for the iOS version and build. With Named System Query enabled, local OS checks use the installed firmware while WhatsApp-specific reporting uses the selected target. Relaunch WhatsApp after changes.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -188,21 +188,15 @@
 			<key>key</key>
 			<string>HookSysctlByName</string>
 			<key>label</key>
-			<string>sysctlbyname Runtime Guard</string>
+			<string>Named System Query</string>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<true/>
 			<key>waSubtitle</key>
-			<string>Local OS = installed; WhatsApp reporting = selected</string>
+			<string>sysctlbyname</string>
 			<key>height</key>
-			<integer>68</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>footerText</key>
-			<string>When ON, sysctlbyname is rebound in app imports. General OS getters and sysctl use the installed firmware to avoid newer API paths. WhatsApp-specific reporting hooks retain your chosen target. Relaunch after changes.</string>
+			<integer>62</integer>
 		</dict>
 	</array>
 </dict>
