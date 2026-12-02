@@ -55,7 +55,7 @@ int main(void) {
         for (NSString *key in WAHookKeys()) {
             assert(!WAHookEnabled(nil,key));
             assert(!WAHookEnabled(off,key));
-            assert(WAHookEnabled(@{},key)==![WAExperimentalReportingKeys() containsObject:key]);
+            assert(WAHookEnabled(@{},key)==![[WAExperimentalReportingKeys() arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()] containsObject:key]);
             assert(WAHookEnabled(@{key:@YES},key));
             assert(!WAHookEnabled(@{key:@"invalid"},key));
         }

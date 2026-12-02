@@ -92,9 +92,12 @@ static inline NSDictionary *WALatestSignedFirmware(id response, NSString *model)
 static inline NSArray *WAExperimentalReportingKeys(void) {
     return @[@"HookNamedProductVersion",@"HookNamedOSBuild",@"HookInternalVersionImport"];
 }
+static inline NSArray *WABuildExpiryHookKeys(void) {
+    return @[@"HookDelegateServerExpiry",@"HookInitializationServerExpiry",@"HookInitializationBuildExpired",@"HookRootBuildExpired"];
+}
 static inline BOOL WAHookEnabled(NSDictionary *settings, NSString *key) {
     id value=settings[key];
-    return [settings isKindOfClass:NSDictionary.class] && (!value ? ![WAExperimentalReportingKeys() containsObject:key] : ([value isKindOfClass:NSNumber.class] && [value boolValue]));
+    return [settings isKindOfClass:NSDictionary.class] && (!value ? ![[WAExperimentalReportingKeys() arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()] containsObject:key] : ([value isKindOfClass:NSNumber.class] && [value boolValue]));
 }
 static inline NSArray *WADeprecationHookKeys(void) {
     return @[@"HookPlatformDeprecated",@"HookDeprecationNags",@"HookDeprecationCutoffDate",@"HookDeprecationCutoffPassed"];
@@ -107,7 +110,7 @@ static inline NSArray *WALegacyHookKeys(void) {
     return [WAOriginalHookKeys() arrayByAddingObjectsFromArray:WAExperimentalReportingKeys()];
 }
 static inline NSArray *WAHookKeys(void) {
-    return [WALegacyHookKeys() arrayByAddingObjectsFromArray:WADeprecationHookKeys()];
+    return [[WALegacyHookKeys() arrayByAddingObjectsFromArray:WADeprecationHookKeys()] arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()];
 }
 
 // Persist only currently supported controls; preserve explicit values and fail-closed validation.

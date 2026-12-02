@@ -9,7 +9,7 @@ for token in ('NSDictionary *profile=', 'NSProcessInfo.processInfo', 'installPay
 assert 'callStackSymbols' not in s and 'callStackReturnAddresses' not in s
 assert '[settings isKindOfClass:NSDictionary.class] &&' in (r/'WASettings.h').read_text()
 p=plistlib.loads((r/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
-assert len([k for k in p if k.startswith('Hook')])==30
-experimental=["HookNamedProductVersion","HookNamedOSBuild","HookInternalVersionImport"]
+assert len([k for k in p if k.startswith('Hook')])==34
+experimental=["HookDelegateServerExpiry","HookInitializationServerExpiry","HookInitializationBuildExpired","HookRootBuildExpired"]+["HookNamedProductVersion","HookNamedOSBuild","HookInternalVersionImport"]
 assert all(v==(k not in experimental) for k,v in p.items() if k.startswith('Hook'))
 print('Fail-closed settings and early all-OFF exit: PASS')
