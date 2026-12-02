@@ -451,6 +451,31 @@ static void installDeprecationHooks(void) {
     }
 }
 
+// Private build-expiry methods are optional and checked before replacement.
+// class_replaceMethod adds a class-local override for inherited implementations.
+static void ignoreServerExpiry(id receiver, SEL selector) {}
+static BOOL buildNotExpired(id receiver, SEL selector) { return NO; }
+static void installBuildExpiryHooks(void) {
+    NSString *keys[]={@"HookDelegateServerExpiry",@"HookInitializationServerExpiry",
+        @"HookInitializationBuildExpired",@"HookRootBuildExpired"};
+    NSString *classes[]={@"WhatsAppAppDelegate",@"WARootViewControllerInitializationManager",
+        @"WARootViewControllerInitializationManager",@"WARootViewController"};
+    const char *selectors[]={"setBuildExpiredByServer","setBuildExpiredByServer","isBuildExpired","isBuildExpired"};
+    for (NSUInteger i=0;i<4;i++) {
+        if (!hookEnabled(keys[i])) continue;
+        Class cls=NSClassFromString(classes[i]);
+        SEL sel=sel_registerName(selectors[i]);
+        Method method=cls ? class_getInstanceMethod(cls,sel) : NULL;
+        if (!method || method_getNumberOfArguments(method)!=2) continue;
+        char result[16]={0};
+        method_getReturnType(method,result,sizeof(result));
+        // ARM64 BOOL is B; older Objective-C declarations may use signed char c.
+        if (i<2 ? strcmp(result,"v")!=0 : (strcmp(result,"B")!=0 && strcmp(result,"c")!=0)) continue;
+        class_replaceMethod(cls,sel,i<2 ? (IMP)ignoreServerExpiry : (IMP)buildNotExpired,
+                            method_getTypeEncoding(method));
+    }
+}
+
 // The app executable imports WASystemVersion from SharedModules. Rebinding this
 // import is distinct from replacing its implementation; no inline patch required.
 static NSString *reportedVersionImport(void) { return version; }
@@ -483,6 +508,7 @@ __attribute__((constructor)) static void initialize(void) {
         if (!settings || !anyHook) return;
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
         installDeprecationHooks();
+        installBuildExpiryHooks();
         BOOL anyLegacyHook=NO;
         for (NSString *key in WALegacyHookKeys()) if (WAHookEnabled(settings,key)) anyLegacyHook=YES;
         // OS deprecation controls do not depend on a valid spoofed firmware profile.

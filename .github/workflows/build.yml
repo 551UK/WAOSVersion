@@ -94,6 +94,8 @@ jobs:
         run: python3 tests/test_deprecation.py
       - name: Check experimental reporting controls
         run: python3 tests/test_experimental_reporting.py
+      - name: Check build-expiry controls
+        run: python3 tests/test_build_expiry.py
       - name: Build
         run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
       - name: Brand package filename

@@ -66,5 +66,13 @@
 	<false/>
 	<key>HookInternalVersionImport</key>
 	<false/>
+	<key>HookDelegateServerExpiry</key>
+	<false/>
+	<key>HookInitializationServerExpiry</key>
+	<false/>
+	<key>HookInitializationBuildExpired</key>
+	<false/>
+	<key>HookRootBuildExpired</key>
+	<false/>
 </dict>
 </plist>

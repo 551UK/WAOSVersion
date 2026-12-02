@@ -1,8 +1,8 @@
-"""Allow OS deprecation checks, but prevent app-build expiry and identity hooks."""
+"""Allow explicit build-expiry overrides while preventing app identity spoofing."""
 from pathlib import Path
 import re
 source=(Path(__file__).resolve().parents[1]/'Tweak.m').read_text()
-for forbidden in ('WAAppExpirationDate', 'WABuildDate', 'WABuildHash', 'WABuildVersion', 'isBuildExpired', 'expireBuild', 'setPrimary:', 'setSecondary:', 'setTertiary:', 'setQuaternary:'):
+for forbidden in ('WAAppExpirationDate', 'WABuildDate', 'WABuildHash', 'WABuildVersion', 'expireBuild', 'setPrimary:', 'setSecondary:', 'setTertiary:', 'setQuaternary:'):
     assert forbidden not in source, f'Non-OS behaviour found: {forbidden}'
 assert 'NSArray *fields=@[@"osVersion",@"osBuildNumber"];' in source
 assert 'NSArray *setters=@[@"setOsVersion:",@"setOsBuildNumber:"];' in source
@@ -16,7 +16,7 @@ adapter=source.split('static void installPayloadHooks(void) {',1)[1].split('stat
 assert not re.search(r'\b\d+\.\d+\.\d+\b',adapter), 'Adapter must not gate on a WhatsApp version'
 assert adapter.index('getterType[0]') < adapter.index('class_replaceMethod')
 assert 'property_getAttributes' in adapter and 'method_getArgumentType' in adapter
-print('OS-only hook scope and optional adapter guards: PASS')
+print('OS reporting and explicit expiry hook scope and optional adapter guards: PASS')
 
 assert 'iphone_jailbroken' not in source
 
