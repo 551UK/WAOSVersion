@@ -6,7 +6,7 @@ s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
 items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
 assert len(switches)==34
-recommended=['HookPayloadVersion', 'HookPayloadBuild']
+recommended=["HookDelegateServerExpiry","HookInitializationServerExpiry","HookInitializationBuildExpired","HookRootBuildExpired","HookPayloadVersion","HookPayloadBuild","HookNamedProductVersion","HookNamedSupportVersion","HookNamedOSBuild","HookPlatformDeprecated","HookDeprecationNags","HookDeprecationCutoffDate","HookDeprecationCutoffPassed"]
 assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
@@ -28,9 +28,17 @@ print('Thirty-four hook switches and install gates: PASS')
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert ordered[2:6]==["HookDelegateServerExpiry","HookInitializationServerExpiry","HookInitializationBuildExpired","HookRootBuildExpired"]
-assert ordered[6:10]==["HookPlatformDeprecated","HookDeprecationNags","HookDeprecationCutoffDate","HookDeprecationCutoffPassed"]
-assert ordered[:2]==["HookPayloadVersion","HookPayloadBuild"]
+assert ordered[:13]==recommended
+assert len(ordered)==len(set(ordered))==34
+grouped={}
+for item in items:
+    if item.get('cell')=='PSGroupCell':
+        group=item['label']; grouped[group]=[]
+    elif item.get('cell')=='PSSwitchCell':
+        grouped[group].append(item['key'])
+assert grouped['PRIMARY HOOKS']==recommended
+assert len(grouped['SECONDARY / EXPERIMENTAL HOOKS'])==21
+assert set(grouped['SECONDARY / EXPERIMENTAL HOOKS'])==switches-set(recommended)
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
@@ -73,8 +81,8 @@ query_rows = {x['key']: x for x in items if x.get('key') in ('HookSysctl', 'Hook
 assert query_rows['HookSysctl']['label'] == 'Numeric System Query'
 assert query_rows['HookSysctl']['waSubtitle'] == 'sysctl'
 assert all(row['height']==62 for row in query_rows.values())
-assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 11
-footer = next(x['footerText'] for x in items if x.get('label') == 'ADDITIONAL · SYSTEM QUERIES')
+assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 3
+footer = next(x['footerText'] for x in items if x.get('label') == 'SECONDARY / EXPERIMENTAL HOOKS')
 assert 'API availability checks retain the installed iOS version' in footer
 
 assert 'HookCFStream' not in switches and 'CFReadStreamCreateWithFile' not in s

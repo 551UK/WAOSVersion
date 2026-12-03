@@ -12,7 +12,71 @@
 			<key>label</key>
 			<string>PRIMARY HOOKS</string>
 			<key>footerText</key>
-			<string>App Payload Version and Build are enabled by default on fresh installs.</string>
+			<string>Recommended starting configuration. These 13 controls are on by default for new installations. Their effectiveness is still experimental.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDelegateServerExpiry</string>
+			<key>label</key>
+			<string>Delegate Server Expiry</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WhatsAppAppDelegate.setBuildExpiredByServer</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookInitializationServerExpiry</string>
+			<key>label</key>
+			<string>Initialization Server Expiry</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WARootViewControllerInitializationManager.setBuildExpiredByServer</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookInitializationBuildExpired</string>
+			<key>label</key>
+			<string>Initialization Expiry Check</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WARootViewControllerInitializationManager.isBuildExpired</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookRootBuildExpired</string>
+			<key>label</key>
+			<string>Root Expiry Check</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WARootViewController.isBuildExpired</string>
+			<key>height</key>
+			<integer>62</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -48,198 +112,6 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>EXPERIMENTAL · BUILD EXPIRY</string>
-			<key>footerText</key>
-			<string>Opt-in build-expiry overrides, independent of firmware spoofing. Test each switch separately and confirm WhatsApp connects and sends messages. Missing or incompatible methods are skipped. Relaunch after changes.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDelegateServerExpiry</string>
-			<key>label</key>
-			<string>Delegate Server Expiry</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WhatsAppAppDelegate.setBuildExpiredByServer</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookInitializationServerExpiry</string>
-			<key>label</key>
-			<string>Initialization Server Expiry</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WARootViewControllerInitializationManager.setBuildExpiredByServer</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookInitializationBuildExpired</string>
-			<key>label</key>
-			<string>Initialization Expiry Check</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WARootViewControllerInitializationManager.isBuildExpired</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookRootBuildExpired</string>
-			<key>label</key>
-			<string>Root Expiry Check</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WARootViewController.isBuildExpired</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>OS DEPRECATION PROTECTION</string>
-			<key>footerText</key>
-			<string>Experimental controls for the iOS deprecation screen, separate from firmware spoofing. Platform Deprecation and Deprecation Warnings share one implementation in WhatsApp 26.32.75: either switch enables it; turn both off to restore it. Missing or unsupported functions are skipped. Relaunch WhatsApp after changes.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookPlatformDeprecated</string>
-			<key>label</key>
-			<string>Platform Deprecation</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WAIsPlatformDeprecated</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDeprecationNags</string>
-			<key>label</key>
-			<string>Deprecation Warnings</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WAShouldShowPlatformDeprecationNags</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDeprecationCutoffDate</string>
-			<key>label</key>
-			<string>Deprecation Deadline</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WADeprecatedPlatformCutOffDate</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDeprecationCutoffPassed</string>
-			<key>label</key>
-			<string>Deadline Enforcement</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WAIsAfterDeprecatedPlatformCutoffDate</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>ADDITIONAL · APP REPORTING</string>
-			<key>footerText</key>
-			<string>Additional WhatsApp-specific version reporting.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookWAInternalVersion</string>
-			<key>label</key>
-			<string>Internal Version</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WASystemVersion</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDailyOSBuild</string>
-			<key>label</key>
-			<string>Daily OS Build</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WamEventDaily.os_build_number</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>EXPERIMENTAL · VERSION REPORTING</string>
-			<key>footerText</key>
-			<string>Additional app-scoped version-reporting routes. All four are off by default; relaunch after changes.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
 			<string>HookNamedProductVersion</string>
@@ -248,7 +120,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>sysctlbyname · kern.osproductversion</string>
 			<key>height</key>
@@ -264,7 +136,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>sysctlbyname · kern.iossupportversion</string>
 			<key>height</key>
@@ -280,7 +152,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>sysctlbyname · kern.osversion</string>
 			<key>height</key>
@@ -290,15 +162,63 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
-			<string>HookInternalVersionImport</string>
+			<string>HookPlatformDeprecated</string>
 			<key>label</key>
-			<string>Internal Version Import</string>
+			<string>Platform Deprecation</string>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
-			<string>WASystemVersion · app import</string>
+			<string>WAIsPlatformDeprecated</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDeprecationNags</string>
+			<key>label</key>
+			<string>Deprecation Warnings</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WAShouldShowPlatformDeprecationNags</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDeprecationCutoffDate</string>
+			<key>label</key>
+			<string>Deprecation Deadline</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WADeprecatedPlatformCutOffDate</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDeprecationCutoffPassed</string>
+			<key>label</key>
+			<string>Deadline Enforcement</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WAIsAfterDeprecatedPlatformCutoffDate</string>
 			<key>height</key>
 			<integer>62</integer>
 		</dict>
@@ -306,9 +226,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>ADDITIONAL · SYSTEM QUERIES</string>
+			<string>SECONDARY / EXPERIMENTAL HOOKS</string>
 			<key>footerText</key>
-			<string>Low-level numeric and named queries for the iOS version and build. API availability checks retain the installed iOS version. Relaunch WhatsApp after changes.</string>
+			<string>Additional version-reporting and file-reading routes. Off by default on new installations. API availability checks retain the installed iOS version.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -323,22 +243,6 @@
 			<false/>
 			<key>waSubtitle</key>
 			<string>UIDevice.systemVersion</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookProcessVersionString</string>
-			<key>label</key>
-			<string>System Version String</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSProcessInfo.operatingSystemVersionString</string>
 			<key>height</key>
 			<integer>62</integer>
 		</dict>
@@ -362,6 +266,54 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
+			<string>HookProcessVersionString</string>
+			<key>label</key>
+			<string>System Version String</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSProcessInfo.operatingSystemVersionString</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookInternalVersionImport</string>
+			<key>label</key>
+			<string>Internal Version Import</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>WASystemVersion · app import</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookWAInternalVersion</string>
+			<key>label</key>
+			<string>Internal Version</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>WASystemVersion</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
 			<string>HookSysctl</string>
 			<key>label</key>
 			<string>Numeric System Query</string>
@@ -376,11 +328,19 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSGroupCell</string>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDailyOSBuild</string>
 			<key>label</key>
-			<string>ADDITIONAL · PROPERTY LISTS</string>
-			<key>footerText</key>
-			<string>iOS stores its version and build in SystemVersion.plist. These hooks cover parsing that file into readable values.</string>
+			<string>Daily OS Build</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>WamEventDaily.os_build_number</string>
+			<key>height</key>
+			<integer>62</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -416,11 +376,131 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSGroupCell</string>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDataFile</string>
 			<key>label</key>
-			<string>ADDITIONAL · FILE ACCESS</string>
-			<key>footerText</key>
-			<string>Covers direct read-only access to SystemVersion.plist through different file-opening APIs. Other files are not redirected.</string>
+			<string>Data from File</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSData.dataWithContentsOfFile:</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDataURL</string>
+			<key>label</key>
+			<string>Data from URL</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSData.dataWithContentsOfURL:</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDataFileOptions</string>
+			<key>label</key>
+			<string>File Data with Options</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSData.dataWithContentsOfFile:options:error:</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDataURLOptions</string>
+			<key>label</key>
+			<string>URL Data with Options</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSData.dataWithContentsOfURL:options:error:</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDictionaryFile</string>
+			<key>label</key>
+			<string>Dictionary from File</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSDictionary.dictionaryWithContentsOfFile:</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDictionaryURL</string>
+			<key>label</key>
+			<string>Dictionary from URL</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSDictionary.dictionaryWithContentsOfURL:</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDictionaryInitFile</string>
+			<key>label</key>
+			<string>Dictionary Initializer</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSDictionary.initWithContentsOfFile:</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDictionaryURLError</string>
+			<key>label</key>
+			<string>Dictionary URL with Error</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSDictionary.dictionaryWithContentsOfURL:error:</string>
+			<key>height</key>
+			<integer>62</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -490,153 +570,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>ADDITIONAL · DATA READERS</string>
-			<key>footerText</key>
-			<string>Covers loading SystemVersion.plist as raw data through NSData, using either a file path or a file URL.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDataFile</string>
-			<key>label</key>
-			<string>Data from File</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSData.dataWithContentsOfFile:</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDataURL</string>
-			<key>label</key>
-			<string>Data from URL</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSData.dataWithContentsOfURL:</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDataFileOptions</string>
-			<key>label</key>
-			<string>File Data with Options</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSData.dataWithContentsOfFile:options:error:</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDataURLOptions</string>
-			<key>label</key>
-			<string>URL Data with Options</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSData.dataWithContentsOfURL:options:error:</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>ADDITIONAL · DICTIONARY READERS</string>
-			<key>footerText</key>
-			<string>Covers loading SystemVersion.plist directly into a dictionary containing the version and build values.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDictionaryFile</string>
-			<key>label</key>
-			<string>Dictionary from File</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSDictionary.dictionaryWithContentsOfFile:</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDictionaryURL</string>
-			<key>label</key>
-			<string>Dictionary from URL</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSDictionary.dictionaryWithContentsOfURL:</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDictionaryInitFile</string>
-			<key>label</key>
-			<string>Dictionary Initializer</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSDictionary.initWithContentsOfFile:</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDictionaryURLError</string>
-			<key>label</key>
-			<string>Dictionary URL with Error</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSDictionary.dictionaryWithContentsOfURL:error:</string>
-			<key>height</key>
-			<integer>62</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
 			<string>QUICK CONTROLS</string>
 			<key>footerText</key>
-			<string>Ordered by likely relevance to the unsupported-iOS screen, not proven effectiveness. Fresh installs enable App Payload Version/Build only. Existing choices are preserved. Relaunch WhatsApp after changes.</string>
+			<string>Existing switch choices are preserved on upgrade. Relaunch WhatsApp after changes.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

@@ -7,7 +7,7 @@ h=(r/'WASettings.h').read_text()
 keys=["HookNamedProductVersion","HookNamedOSBuild","HookNamedSupportVersion","HookInternalVersionImport"]
 rows=plistlib.loads((r/'prefs/Resources/Hooks.plist').read_bytes())['items']
 for k in keys:
-    assert next(x for x in rows if x.get('key')==k)['default'] is False
+    assert next(x for x in rows if x.get('key')==k)['default'] == (k != 'HookInternalVersionImport')
     assert k in h and k in s
 start=s.index('static void installInternalVersionImport(')
 end=s.index('__attribute__((constructor))',start)

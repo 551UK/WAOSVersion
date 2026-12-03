@@ -59,24 +59,28 @@ int main(void) {
             assert(WAHookEnabled(@{key:@YES},key));
             assert(!WAHookEnabled(@{key:@"invalid"},key));
         }
-        assert(WAPrimaryHookKeys().count==2 && WASecondaryHookKeys().count==32);
+        assert(WAPrimaryHookKeys().count==13 && WASecondaryHookKeys().count==21);
         NSMutableDictionary *choices=[NSMutableDictionary dictionary];
         for (NSString *key in WAHookKeys()) choices[key]=@NO;
         choices[@"HookPayloadVersion"]=@YES;
         choices[@"IncludeBusiness"]=@YES;
         assert(WASecondaryEnabledCount(choices)==0);
         for (NSString *key in WASecondaryHookKeys()) choices[key]=@YES;
-        assert(WASecondaryEnabledCount(choices)==32);
+        assert(WASecondaryEnabledCount(choices)==21);
         assert(![WAHookKeys() containsObject:@"HookSysctlByName"]);
         assert(![WAActiveSettings(@{@"HookSysctlByName":@YES}) objectForKey:@"HookSysctlByName"]);
         assert(WAHookEnabled(choices,@"HookPayloadVersion"));
         assert(!WAHookEnabled(choices,@"HookPayloadBuild"));
-        choices[@"HookRootBuildExpired"]=@NO;
-        assert(WASecondaryEnabledCount(choices)==31);
+        choices[@"HookDeviceVersion"]=@NO;
+        assert(WASecondaryEnabledCount(choices)==20);
+        assert(!WAHookEnabled(choices,@"HookRootBuildExpired"));
         for (NSString *key in WASecondaryHookKeys()) choices[key]=@NO;
         assert(WASecondaryEnabledCount(choices)==0);
         assert(WAHookEnabled(choices,@"HookPayloadVersion"));
         assert([choices[@"IncludeBusiness"] boolValue]);
+        assert([WAPrimaryHookKeys() containsObject:@"HookNamedSupportVersion"]);
+        assert([WAPrimaryHookKeys() containsObject:@"HookRootBuildExpired"]);
+        assert(![WASecondaryHookKeys() containsObject:@"HookRootBuildExpired"]);
         puts("Real Objective-C preference semantics and secondary group: PASS");
     }
     return 0;

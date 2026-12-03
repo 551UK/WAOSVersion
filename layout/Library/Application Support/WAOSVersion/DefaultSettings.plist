@@ -51,28 +51,28 @@
 	<key>HookDictionaryURLError</key>
 	<false/>
 	<key>HookPlatformDeprecated</key>
-	<false/>
+	<true/>
 	<key>HookDeprecationNags</key>
-	<false/>
+	<true/>
 	<key>HookDeprecationCutoffDate</key>
-	<false/>
+	<true/>
 	<key>HookDeprecationCutoffPassed</key>
-	<false/>
+	<true/>
 	<key>HookNamedProductVersion</key>
-	<false/>
+	<true/>
 	<key>HookNamedOSBuild</key>
-	<false/>
+	<true/>
 	<key>HookNamedSupportVersion</key>
-	<false/>
+	<true/>
 	<key>HookInternalVersionImport</key>
 	<false/>
 	<key>HookDelegateServerExpiry</key>
-	<false/>
+	<true/>
 	<key>HookInitializationServerExpiry</key>
-	<false/>
+	<true/>
 	<key>HookInitializationBuildExpired</key>
-	<false/>
+	<true/>
 	<key>HookRootBuildExpired</key>
-	<false/>
+	<true/>
 </dict>
 </plist>

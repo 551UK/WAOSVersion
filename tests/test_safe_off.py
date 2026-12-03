@@ -10,6 +10,6 @@ assert 'callStackSymbols' not in s and 'callStackReturnAddresses' not in s
 assert '[settings isKindOfClass:NSDictionary.class] &&' in (r/'WASettings.h').read_text()
 p=plistlib.loads((r/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
 assert len([k for k in p if k.startswith('Hook')])==34
-recommended=['HookPayloadVersion', 'HookPayloadBuild']
+recommended=["HookDelegateServerExpiry","HookInitializationServerExpiry","HookInitializationBuildExpired","HookRootBuildExpired","HookPayloadVersion","HookPayloadBuild","HookNamedProductVersion","HookNamedSupportVersion","HookNamedOSBuild","HookPlatformDeprecated","HookDeprecationNags","HookDeprecationCutoffDate","HookDeprecationCutoffPassed"]
 assert all(v==(k in recommended) for k,v in p.items() if k.startswith('Hook'))
 print('Fail-closed settings and early all-OFF exit: PASS')
