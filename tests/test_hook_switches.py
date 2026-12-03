@@ -6,7 +6,7 @@ s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
 items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
 assert len(switches)==34
-recommended=["HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookPayloadVersion","HookPayloadBuild","HookNamedSupportVersion","HookNamedProductVersion","HookNamedOSBuild","HookDeprecationCutoffPassed","HookDeprecationCutoffDate","HookPlatformDeprecated","HookDeprecationNags"]
+recommended=["HookNamedSupportVersion","HookNamedProductVersion","HookPayloadVersion","HookPayloadBuild","HookNamedOSBuild","HookPlatformDeprecated","HookDeprecationCutoffPassed","HookDeprecationCutoffDate","HookDeprecationNags","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry"]
 assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
@@ -115,4 +115,5 @@ assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})
 
 # Every version-reporting description identifies the configured target firmware.
 assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==26
-assert all('target iOS' not in x['waDescription'] for x in items if x.get('key') in recommended[:4]+recommended[9:13])
+non_reporting = {"HookInitializationBuildExpired", "HookRootBuildExpired", "HookInitializationServerExpiry", "HookDelegateServerExpiry", "HookPlatformDeprecated", "HookDeprecationCutoffPassed", "HookDeprecationCutoffDate", "HookDeprecationNags"}
+assert all(('target iOS' in x['waDescription']) == (x['key'] not in non_reporting) for x in items if x.get('cell')=='PSSwitchCell')
