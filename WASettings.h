@@ -116,7 +116,7 @@ static inline NSArray *WAHookKeys(void) {
 // Fresh-install defaults are explicit in DefaultSettings.plist. Keep the legacy
 // missing-key policy above so upgrades preserve existing effective choices.
 static inline NSArray *WAPrimaryHookKeys(void) {
-    return @[@"HookDelegateServerExpiry",@"HookInitializationServerExpiry",@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookPayloadVersion",@"HookPayloadBuild",@"HookNamedProductVersion",@"HookNamedSupportVersion",@"HookNamedOSBuild",@"HookPlatformDeprecated",@"HookDeprecationNags",@"HookDeprecationCutoffDate",@"HookDeprecationCutoffPassed"];
+    return @[@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookInitializationServerExpiry",@"HookDelegateServerExpiry",@"HookPayloadVersion",@"HookPayloadBuild",@"HookNamedSupportVersion",@"HookNamedProductVersion",@"HookNamedOSBuild",@"HookDeprecationCutoffPassed",@"HookDeprecationCutoffDate",@"HookPlatformDeprecated",@"HookDeprecationNags"];
 }
 static inline NSArray *WASecondaryHookKeys(void) {
     NSMutableArray *keys=[NSMutableArray arrayWithArray:WAHookKeys()];

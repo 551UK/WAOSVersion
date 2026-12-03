@@ -6,7 +6,7 @@ s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
 items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
 assert len(switches)==34
-recommended=["HookDelegateServerExpiry","HookInitializationServerExpiry","HookInitializationBuildExpired","HookRootBuildExpired","HookPayloadVersion","HookPayloadBuild","HookNamedProductVersion","HookNamedSupportVersion","HookNamedOSBuild","HookPlatformDeprecated","HookDeprecationNags","HookDeprecationCutoffDate","HookDeprecationCutoffPassed"]
+recommended=["HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookPayloadVersion","HookPayloadBuild","HookNamedSupportVersion","HookNamedProductVersion","HookNamedOSBuild","HookDeprecationCutoffPassed","HookDeprecationCutoffDate","HookPlatformDeprecated","HookDeprecationNags"]
 assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
