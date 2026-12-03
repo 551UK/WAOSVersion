@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>title</key>
+	<string>Diagnostics</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>HOOK STATUS</string>
+			<key>footerText</key>
+			<string>Enable diagnostics, fully close and reopen WhatsApp, then return here. Reports are saved on your phone automatically. No computer is needed.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>StatusDiagnostics</string>
+			<key>label</key>
+			<string>Enable Diagnostics</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>Check installation and use of the four main hooks.</string>
+			<key>height</key>
+			<integer>56</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>RESULTS</string>
+			<key>footerText</key>
+			<string>Shows the four core hooks, any installation failures and the firmware profile status. A called hook does not prove server acceptance. No messages, account data or payload values are saved.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>View Diagnostic Results</string>
+			<key>action</key>
+			<string>viewStatusResults</string>
+			<key>id</key>
+			<string>viewStatusResults</string>
+			<key>waIcon</key>
+			<string>doc.text.magnifyingglass</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Copy Results</string>
+			<key>action</key>
+			<string>copyStatusResults</string>
+			<key>id</key>
+			<string>copyStatusResults</string>
+			<key>waIcon</key>
+			<string>doc.on.doc</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Clear Results</string>
+			<key>action</key>
+			<string>clearStatusResults</string>
+			<key>id</key>
+			<string>clearStatusResults</string>
+			<key>waIcon</key>
+			<string>trash</string>
+		</dict>
+	</array>
+</dict>
+</plist>

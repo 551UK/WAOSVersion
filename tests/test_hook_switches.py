@@ -50,9 +50,9 @@ assert set(grouped['SECONDARY HOOKS'])==switches-set(recommended)
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
-assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','SecondaryHooks','IncludeBusiness','DeviceSpecificVersion','StatusDiagnostics'}
+assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','SecondaryHooks','IncludeBusiness','DeviceSpecificVersion'}
 assert not any(x.get('cellClass')=='WABrandCell' for x in root_items)
-assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WAHooks'}
+assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WAHooks','WAStatusPage'}
 prefs=(root/'prefs/WAPreferences.m').read_text()
 assert 'table.tableHeaderView = header;' in prefs and 'CAGradientLayer' in prefs
 assert 'UITableViewStyleInsetGrouped' in prefs and 'Cold Bar' not in prefs
@@ -110,6 +110,11 @@ secondary=sections['SECONDARY HOOKS']
 assert len(secondary)==2 and secondary[0]['key']=='SecondaryHooks' and secondary[1]['detail']=='WAHooks'
 assert secondary[0]['label']=='Enable All Secondary Hooks' and secondary[0]['default'] is False
 assert root_items[-1]['key']=='DeviceSpecificVersion'
+assert len(sections['DIAGNOSTICS'])==1 and sections['DIAGNOSTICS'][0]['detail']=='WAStatusPage'
+status_items=plistlib.loads((root/'prefs/Resources/Status.plist').read_bytes())['items']
+assert {x['key'] for x in status_items if x.get('cell')=='PSSwitchCell'}=={'StatusDiagnostics'}
+assert {x['action'] for x in status_items if x.get('cell')=='PSButtonCell'}=={'viewStatusResults','copyStatusResults','clearStatusResults'}
+assert next(x for x in status_items if x.get('key')=='StatusDiagnostics')['default'] is False
 assert 'WASecondaryEnabledCount(WAReadSettings())==WASecondaryHookKeys().count' in prefs
 assert next(x for x in root_items if x.get('key')=='SecondaryHooks')['height']==52
 assert 'PRIMARY HOOKS' not in sections

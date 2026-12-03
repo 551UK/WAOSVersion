@@ -11,6 +11,7 @@
 #include <sys/wait.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 extern char **environ;
 #define WA_DYLIB @"/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
@@ -127,6 +128,71 @@ static BOOL syncSettings(NSDictionary *settings) {
     }
     return foundContainer && success;
 }
+static NSDictionary *WAReadLocalStatus(NSString *home) {
+    NSString *path=WAStatusPathForDocuments(WADocumentsDirectoryForContainer(home));
+    if (!path.length) return nil;
+    int fd=open(path.fileSystemRepresentation,O_RDONLY|O_NOFOLLOW|O_NONBLOCK);
+    if (fd<0) return nil;
+    struct stat st;
+    if (fstat(fd,&st)!=0 || !S_ISREG(st.st_mode) || st.st_size<=0 || st.st_size>8192) { close(fd); return nil; }
+    unsigned char bytes[8192]; size_t total=0, length=(size_t)st.st_size;
+    while (total<length) {
+        ssize_t n=read(fd,bytes+total,length-total);
+        if (n<0 && errno==EINTR) continue;
+        if (n<=0) { close(fd); return nil; }
+        total+=(size_t)n;
+    }
+    close(fd);
+    NSData *data=[NSData dataWithBytes:bytes length:total];
+    id value=[NSPropertyListSerialization propertyListWithData:data options:NSPropertyListImmutable format:NULL error:nil];
+    return [value isKindOfClass:NSDictionary.class] ? value : nil;
+}
+static NSString *WAStatusResultsText(void) {
+    NSDictionary *settings=WAReadSettings();
+    if (!settings) return @"Settings are unreadable. Reopen WAOSVersion to retry.";
+    if (!WASettingBool(settings,@"StatusDiagnostics")) return @"Diagnostics are off. Enable them, fully close and reopen WhatsApp, then return here.";
+    if (!injectionEnabled()) return @"The master switch is off. Enable the tweak and relaunch WhatsApp to collect results.";
+    NSArray *names=@[@"App Payload Version",@"App Payload Build",@"System Version Numbers",@"Named OS Build"];
+    NSArray *states=@[@"Not installed",@"Off",@"Class missing",@"Property mismatch",@"Setter mismatch",@"Getter mismatch",@"Installed",@"Rebinding registered (call not yet confirmed)",@"Unavailable"];
+    NSArray *profiles=@[@"Not checked",@"Valid",@"No matching device firmware",@"Missing or invalid firmware",@"No reporting hooks enabled"];
+    NSMutableString *output=[NSMutableString string];
+    NSArray *identifiers=@[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"];
+    for (NSUInteger app=0;app<identifiers.count;app++) {
+        NSString *home=appContainer(identifiers[app],NULL);
+        if (!home.length) continue;
+        if (output.length) [output appendString:@"\n\n"];
+        [output appendFormat:@"%@\n",app==0?@"WHATSAPP":@"WHATSAPP BUSINESS"];
+        if (app==1 && !WASettingBool(settings,@"IncludeBusiness")) {
+            [output appendString:@"WhatsApp Business support is off."];
+            continue;
+        }
+        NSDictionary *report=WAReadLocalStatus(home);
+        id rawStates=report[@"states"], rawCalls=report[@"calls"], rawProfile=report[@"profile"];
+        NSDate *date=[report[@"captured"] isKindOfClass:NSDate.class] ? report[@"captured"] : nil;
+        if (![report[@"schema"] isEqual:@1] || ![report[@"generation"] isEqual:WAStatusGeneration(settings)] ||
+            ![rawStates isKindOfClass:NSArray.class] || [rawStates count]!=4 ||
+            ![rawCalls isKindOfClass:NSArray.class] || [rawCalls count]!=4 ||
+            ![rawProfile isKindOfClass:NSNumber.class] || !date) {
+            [output appendString:@"No current results. Fully close and reopen this app, then return here."];
+            continue;
+        }
+        NSUInteger profile=[rawProfile unsignedIntegerValue];
+        [output appendFormat:@"Last captured: %@\nFirmware profile: %@\n",
+            [NSDateFormatter localizedStringFromDate:date dateStyle:NSDateFormatterShortStyle timeStyle:NSDateFormatterMediumStyle],
+            profile<profiles.count?profiles[profile]:@"Unknown"];
+        for (NSUInteger i=0;i<names.count;i++) {
+            id state=rawStates[i], called=rawCalls[i];
+            NSUInteger index=[state isKindOfClass:NSNumber.class] ? [state unsignedIntegerValue] : states.count;
+            BOOL seen=[called isKindOfClass:NSNumber.class] && [called boolValue];
+            NSString *status=index<states.count?states[index]:@"Unknown";
+            if (index==7 && seen) status=@"Rebinding called";
+            [output appendFormat:@"\n%@\n%@ · Called: %@\n",names[i],status,seen?@"Yes":@"No"];
+        }
+    }
+    if (!output.length) return @"No WhatsApp app container found. Open WhatsApp once and return to WAOSVersion.";
+    [output appendString:@"\n\nA call confirms local activity only, not server acceptance. Payload calls refer to setters."];
+    return output;
+}
 static NSString *WAHardwareModel(void) {
     char value[64]={0}; size_t len=sizeof(value);
     if (sysctlbyname("hw.machine",value,&len,NULL,0)!=0 || !len || len>sizeof(value) || !memchr(value,0,len)) return nil;
@@ -147,6 +213,8 @@ static NSDictionary *WABundledFirmware(void) {
 @end
 @interface WAHooks : WAPreferences
 @end
+@interface WAStatusPage : WAPreferences
+@end
 @implementation WAPreferences
 - (UITableViewStyle)tableViewStyle {
     return UITableViewStyleInsetGrouped;
@@ -155,7 +223,8 @@ static NSDictionary *WABundledFirmware(void) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     BOOL main=[self class]==WAPreferences.class;
-    self.navigationItem.title = main ? @"WAOSVersion" : @"Hook Configuration";
+    BOOL statusPage=[self class]==WAStatusPage.class;
+    self.navigationItem.title = main ? @"WAOSVersion" : (statusPage ? @"Diagnostics" : @"Hook Configuration");
     UITableView *table = self.table;
     if (!table) return;
     table.backgroundColor = UIColor.systemGroupedBackgroundColor;
@@ -190,7 +259,7 @@ static NSDictionary *WABundledFirmware(void) {
     [hero addSubview:emblem];
 
     UIImageView *phone = [[UIImageView alloc] initWithImage:
-                          (main ? ([UIImage imageNamed:@"icon" inBundle:[NSBundle bundleForClass:WAPreferences.class] compatibleWithTraitCollection:nil] ?: [UIImage systemImageNamed:@"iphone"]) : [UIImage systemImageNamed:@"slider.horizontal.3"])];
+                          (main ? ([UIImage imageNamed:@"icon" inBundle:[NSBundle bundleForClass:WAPreferences.class] compatibleWithTraitCollection:nil] ?: [UIImage systemImageNamed:@"iphone"]) : [UIImage systemImageNamed:statusPage ? @"stethoscope" : @"slider.horizontal.3"])];
     phone.translatesAutoresizingMaskIntoConstraints = NO;
     phone.tintColor = UIColor.whiteColor;
     phone.layer.cornerRadius=12;
@@ -201,7 +270,7 @@ static NSDictionary *WABundledFirmware(void) {
     UILabel *heading = [UILabel new];
     heading.translatesAutoresizingMaskIntoConstraints = NO;
     heading.text = @"WAOSVersion";
-    if (!main) heading.text=@"Hook Configuration";
+    if (!main) heading.text=statusPage ? @"Diagnostics" : @"Hook Configuration";
     heading.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
     heading.textColor = UIColor.whiteColor;
     heading.adjustsFontSizeToFitWidth = YES;
@@ -210,7 +279,7 @@ static NSDictionary *WABundledFirmware(void) {
 
     UILabel *tagline = [UILabel new];
     tagline.translatesAutoresizingMaskIntoConstraints = NO;
-    tagline.text = main ? @"iOS spoofing for WhatsApp" : @"45 configurable controls";
+    tagline.text = main ? @"iOS spoofing for WhatsApp" : (statusPage ? @"On-device hook status" : @"45 configurable controls");
     tagline.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     tagline.textColor = [UIColor colorWithWhite:1 alpha:0.70];
     [hero addSubview:tagline];
@@ -349,6 +418,7 @@ static NSDictionary *WABundledFirmware(void) {
     NSMutableDictionary *settings=[WAReadSettings() mutableCopy];
     if (!settings) { [self reloadSpecifiers]; [self showMessage:@"Settings are unreadable. Your choices could not be saved."]; return; }
     settings[key]=@([value boolValue]);
+    if ([key isEqual:@"StatusDiagnostics"]) settings[@"StatusGeneration"]=NSUUID.UUID.UUIDString;
     BOOL written=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
     NSDictionary *saved=WAReadSettings();
     BOOL verified=written && [saved isEqualToDictionary:settings] && syncSettings(saved);
@@ -358,6 +428,7 @@ static NSDictionary *WABundledFirmware(void) {
         return;
     }
     if ([key isEqual:@"DeviceSpecificVersion"]) [self reloadSpecifiers];
+    if ([key isEqual:@"StatusDiagnostics"] && [value boolValue]) [self showMessage:@"Diagnostics enabled. Fully close and reopen WhatsApp, then return to this page."];
 }
 - (void)saveManualFirmware:(NSDictionary *)pair {
     if (pair && !WAFirmwarePairValid(pair)) { [self showMessage:@"Enter a valid iOS version and matching build number."]; return; }
@@ -450,5 +521,55 @@ static NSDictionary *WABundledFirmware(void) {
 - (NSArray *)specifiers {
     if (!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"Hooks" target:self];
     return _specifiers;
+}
+@end
+
+@implementation WAStatusPage
+- (NSArray *)specifiers {
+    if (!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"Status" target:self];
+    return _specifiers;
+}
+- (void)viewStatusResults {
+    UIViewController *controller=[UIViewController new];
+    controller.title=@"Diagnostic Results";
+    controller.view.backgroundColor=UIColor.systemBackgroundColor;
+    UITextView *view=[UITextView new];
+    view.translatesAutoresizingMaskIntoConstraints=NO;
+    view.editable=NO;
+    view.selectable=YES;
+    view.font=[UIFont preferredFontForTextStyle:UIFontTextStyleBody];
+    view.adjustsFontForContentSizeCategory=YES;
+    view.textColor=UIColor.labelColor;
+    view.backgroundColor=UIColor.systemBackgroundColor;
+    view.textContainerInset=UIEdgeInsetsMake(16,16,16,16);
+    view.text=WAStatusResultsText();
+    [controller.view addSubview:view];
+    UILayoutGuide *guide=controller.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [view.topAnchor constraintEqualToAnchor:guide.topAnchor],
+        [view.bottomAnchor constraintEqualToAnchor:guide.bottomAnchor],
+        [view.leadingAnchor constraintEqualToAnchor:guide.leadingAnchor],
+        [view.trailingAnchor constraintEqualToAnchor:guide.trailingAnchor]
+    ]];
+    [self.navigationController pushViewController:controller animated:YES];
+}
+- (void)copyStatusResults {
+    UIPasteboard.generalPasteboard.string=WAStatusResultsText();
+    [self showMessage:@"Diagnostic results copied."];
+}
+- (void)clearStatusResults {
+    NSMutableDictionary *settings=[WAReadSettings() mutableCopy];
+    if (!settings) { [self showMessage:@"Settings are unreadable. Results could not be cleared."]; return; }
+    settings[@"StatusGeneration"]=NSUUID.UUID.UUIDString;
+    BOOL saved=[settings writeToFile:WA_SETTINGS_PATH atomically:YES] &&
+        [WAReadSettings() isEqualToDictionary:settings] && syncSettings(settings);
+    if (!saved) { [self showMessage:@"Could not sync the new diagnostic session. Reopen Settings to retry."]; return; }
+    BOOL removed=YES;
+    for (NSString *identifier in @[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"]) {
+        NSString *home=appContainer(identifier,NULL);
+        NSString *path=WAStatusPathForDocuments(WADocumentsDirectoryForContainer(home));
+        if (path.length && unlink(path.fileSystemRepresentation)<0 && errno!=ENOENT) removed=NO;
+    }
+    [self showMessage:removed?@"Results cleared. Fully close and reopen WhatsApp to collect new results.":@"Old results are invalidated, but a report file could not be removed. Reopen WhatsApp to collect new results."];
 }
 @end

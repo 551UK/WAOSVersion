@@ -15,6 +15,15 @@ static inline NSString *WASettingsPathForDocuments(NSString *documents) {
     if (![documents isKindOfClass:NSString.class] || !documents.length) return nil;
     return [documents stringByAppendingPathComponent:@"WAOSVersion/settings.plist"];
 }
+// Status snapshots are separate from settings and never contain payload values.
+static inline NSString *WAStatusPathForDocuments(NSString *documents) {
+    if (![documents isKindOfClass:NSString.class] || !documents.length) return nil;
+    return [documents stringByAppendingPathComponent:@"WAOSVersion/hook-status.plist"];
+}
+static inline NSString *WAStatusGeneration(NSDictionary *settings) {
+    id value=settings[@"StatusGeneration"];
+    return [value isKindOfClass:NSString.class] && [value length]>0 && [value length]<=64 ? value : @"legacy";
+}
 static inline NSString *WAProcessDocumentsDirectory(void) {
     return [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject];
 }
@@ -139,7 +148,7 @@ static inline NSUInteger WASecondaryEnabledCount(NSDictionary *settings) {
 static inline NSDictionary *WAActiveSettings(NSDictionary *settings) {
     if (![settings isKindOfClass:NSDictionary.class]) return nil;
     NSMutableDictionary *active=[NSMutableDictionary dictionary];
-    NSArray *keys=[WAHookKeys() arrayByAddingObjectsFromArray:@[@"IncludeBusiness",@"DeviceSpecificVersion",@"ManualFirmware",@"StatusDiagnostics"]];
+    NSArray *keys=[WAHookKeys() arrayByAddingObjectsFromArray:@[@"IncludeBusiness",@"DeviceSpecificVersion",@"ManualFirmware",@"StatusDiagnostics",@"StatusGeneration"]];
     for (NSString *key in keys) {
         id value=settings[key];
         if (value) active[key]=value;

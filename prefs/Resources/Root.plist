@@ -147,24 +147,18 @@
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>DIAGNOSTICS</string>
-			<key>footerText</key>
-			<string>Reopen WhatsApp and check WAOSVersion messages in the device console after 5, 30 or 120 seconds. No account or message data is collected.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>StatusDiagnostics</string>
+			<string>PSLinkCell</string>
 			<key>label</key>
-			<string>Hook Status Diagnostics</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>Check installation and use of the four main hooks.</string>
-			<key>height</key>
-			<integer>56</integer>
+			<string>Diagnostics</string>
+			<key>detail</key>
+			<string>WAStatusPage</string>
+			<key>isController</key>
+			<true/>
+			<key>waIcon</key>
+			<string>stethoscope</string>
 		</dict>
 		<dict>
 			<key>cell</key>

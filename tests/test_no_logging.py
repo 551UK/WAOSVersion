@@ -24,10 +24,20 @@ source=(r/'Tweak.m').read_text()
 assert 'waDiagEnabled=WASettingBool(settings,@"StatusDiagnostics")' in source
 assert source.index('if (!settings || !anyHook) return;') < source.index('WAScheduleStatus();')
 assert 'if (!waDiagEnabled) return;' in source
-assert source.count('os_log_with_type(')==1
-assert 'states[state],called?"yes":"no"' in source
+assert 'os_log_with_type(' not in source
+assert 'WAStatusPathForDocuments(documents)' in source
+assert '[report writeToFile:path atomically:YES]' in source
+assert 'WAStatusGeneration(current) isEqual:generation' in source
+assert 'UIApplicationDidEnterBackgroundNotification' in source
+assert '@"states":states,@"calls":calls' in source
+assert 'WAProfileNoMatch' in source and 'WAProfileInvalid' in source
+assert 'UIPasteboard.generalPasteboard.string=WAStatusResultsText()' in prefs
+assert 'WAStatusGeneration(settings)' in prefs
+assert 'O_RDONLY|O_NOFOLLOW|O_NONBLOCK' in prefs
+assert 'StatusGeneration' in prefs and 'unlink(path.fileSystemRepresentation)' in prefs
+assert 'waDiagWriting' in (r/'StatusDiagnostics.h').read_text()
 assert 'WADiagSeen(WADiagProcess)' in source and 'WADiagSeen(WADiagNamed)' in source
 assert 'WADiagSeen(diagIndex)' in source
 assert 'WADiagRegistered' in source and 'WADiagNoClass' in source
 assert 'atomic_store_explicit' in (r/'StatusDiagnostics.h').read_text()
-print('Default-off, status-only console diagnostics: PASS')
+print('Default-off, on-device status-only diagnostics: PASS')

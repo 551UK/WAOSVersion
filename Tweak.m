@@ -16,7 +16,6 @@
 #import "HookSafety.h"
 #include "Rebind.h"
 #include "StatusDiagnostics.h"
-#include <os/log.h>
 #include <dispatch/dispatch.h>
 
 extern void WAInstallChatListBannerFilter(void);
@@ -41,21 +40,51 @@ static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 static BOOL hookEnabled(NSString *key) {
     return WAHookEnabled(hookSettings,key);
 }
-// Report only state and observed calls, never values or account information.
+// Small local snapshots. Never perform file I/O in a hook callback.
+enum WAProfileStatus { WAProfilePending, WAProfileValid, WAProfileNoMatch, WAProfileInvalid, WAProfileNoHooks };
+static _Atomic unsigned waProfileStatus;
+static void WAWriteStatus(void) {
+    if (!waDiagEnabled) return;
+    @autoreleasepool {
+        waDiagWriting=true;
+        @try {
+            NSString *documents=WAProcessDocumentsDirectory();
+            NSDictionary *current=WAReadSettingsAtPath(WASettingsPathForDocuments(documents),NULL);
+            NSString *generation=WAStatusGeneration(hookSettings);
+            // A clear or toggle changes the generation; an older running app
+            // cannot publish an accepted report after that change.
+            if (!WASettingBool(current,@"StatusDiagnostics") ||
+                ![WAStatusGeneration(current) isEqual:generation]) return;
+            NSMutableArray *states=[NSMutableArray arrayWithCapacity:WADiagCount];
+            NSMutableArray *calls=[NSMutableArray arrayWithCapacity:WADiagCount];
+            for (unsigned j=0;j<WADiagCount;j++) {
+                [states addObject:@(atomic_load_explicit(&waDiagState[j],memory_order_relaxed))];
+                [calls addObject:@(atomic_load_explicit(&waDiagCalled[j],memory_order_relaxed))];
+            }
+            NSDictionary *report=@{@"schema":@1,@"generation":generation,
+                @"captured":[NSDate date],@"profile":@(atomic_load(&waProfileStatus)),
+                @"states":states,@"calls":calls};
+            NSString *path=WAStatusPathForDocuments(documents);
+            if (path.length) [report writeToFile:path atomically:YES];
+        } @finally {
+            waDiagWriting=false;
+        }
+    }
+}
 static void WAScheduleStatus(void) {
     if (!waDiagEnabled) return;
-    const int seconds[]={5,30,120};
+    const int seconds[]={0,1,5,30,120};
     for (unsigned i=0;i<sizeof(seconds)/sizeof(seconds[0]);i++) {
-        int delay=seconds[i];
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)delay*NSEC_PER_SEC),dispatch_get_main_queue(), ^{
-            static const char *names[]={"App Payload Version","App Payload Build","System Version Numbers","Named OS Build"};
-            static const char *states[]={"not installed","off","class missing","property mismatch","setter mismatch","getter mismatch","installed","rebinding registered (not proof of patch)","unavailable"};
-            for (unsigned j=0;j<WADiagCount;j++) {
-                unsigned state=atomic_load_explicit(&waDiagState[j],memory_order_relaxed);
-                bool called=atomic_load_explicit(&waDiagCalled[j],memory_order_relaxed);
-                os_log_with_type(OS_LOG_DEFAULT,OS_LOG_TYPE_DEFAULT,"WAOSVersion status +%{public}ds %{public}s: %{public}s; called=%{public}s",delay,names[j],states[state],called?"yes":"no");
-            }
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)seconds[i]*NSEC_PER_SEC),dispatch_get_main_queue(), ^{
+            WAWriteStatus();
         });
+    }
+    // Capture the latest state before returning to Settings, even if the
+    // longer timers have not run. No observer is registered when disabled.
+    for (NSString *name in @[UIApplicationDidEnterBackgroundNotification,UIApplicationDidBecomeActiveNotification]) {
+        [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            (void)note; WAWriteStatus();
+        }];
     }
 }
 static int respond(const char *value, void *out, size_t *size) {
@@ -593,7 +622,7 @@ __attribute__((constructor)) static void initialize(void) {
         BOOL anyLegacyHook=NO;
         for (NSString *key in WALegacyHookKeys()) if (WAHookEnabled(settings,key)) anyLegacyHook=YES;
         // OS deprecation controls do not depend on a valid spoofed firmware profile.
-        if (!anyLegacyHook) return;
+        if (!anyLegacyHook) { atomic_store(&waProfileStatus,WAProfileNoHooks); return; }
         enabled=YES;
         id profileValue=settings[@"WAOSVersionProfile"];
         NSDictionary *profile=[profileValue isKindOfClass:NSDictionary.class] ? profileValue : nil;
@@ -608,12 +637,14 @@ __attribute__((constructor)) static void initialize(void) {
             }
             profile=WADeviceFirmware(profile,deviceModel);
             if (!profile) {
+                atomic_store(&waProfileStatus,WAProfileNoMatch);
                 enabled=NO;
                 return;
             }
         }
         if (!deviceMatching) profile=WAManualFirmware(settings,profile);
         if (!WAFirmwarePairValid(profile)) {
+            atomic_store(&waProfileStatus,WAProfileInvalid);
             enabled=NO;
             return;
         }
@@ -621,7 +652,8 @@ __attribute__((constructor)) static void initialize(void) {
         NSArray *parts=[version componentsSeparatedByString:@"."];
         targetVersion=(NSOperatingSystemVersion){[parts[0] integerValue],[parts[1] integerValue],
             parts.count==3 ? [parts[2] integerValue] : 0};
-        if (strlen(version.UTF8String)>=sizeof(selectedVersionC) || strlen(build.UTF8String)>=sizeof(selectedBuildC)) { enabled=NO; return; }
+        if (strlen(version.UTF8String)>=sizeof(selectedVersionC) || strlen(build.UTF8String)>=sizeof(selectedBuildC)) { atomic_store(&waProfileStatus,WAProfileInvalid); enabled=NO; return; }
+        atomic_store(&waProfileStatus,WAProfileValid);
         strcpy(selectedVersionC,version.UTF8String); strcpy(selectedBuildC,build.UTF8String);
         descriptionString=[[NSString alloc] initWithFormat:@"Version %@ (Build %@)",version,build];
         actual=NSProcessInfo.processInfo.operatingSystemVersion;

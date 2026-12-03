@@ -26,6 +26,6 @@ The six hook sections are Core Hooks · Login Payload, Additional iOS Reporting,
 - **Pick your firmware.** Use the bundled target, enter a version and build yourself, or tap **Check Latest Firmware** to look up a signed release for your model.
 - **Choose exactly what runs.** Each of the 45 hooks has its own switch and a short explanation. WhatsApp Business has a separate switch if you want it to use the same settings.
 
-**Hook Status Diagnostics** is off by default. Enable it in Settings, fully reopen WhatsApp and use the connected device console (filter `WAOSVersion status`) for snapshots after 5, 30 and 120 seconds. A registered rebinding is not proof of an actual call; payload calls refer to setters, and no values or account data are recorded. Existing switch choices are preserved.
+**Diagnostics** has its own page in WAOSVersion settings and is off by default. Enable it, fully close and reopen WhatsApp, then return to Diagnostics → View Diagnostic Results. Copy or clear results on your iPhone. Reports are captured on launch and when the app enters the background. A registered rebinding is not proof of an actual call; payload calls refer to setters. No messages, account data or payload values are recorded. Existing switch choices are preserved.
 
 After installing, open **Settings → WAOSVersion** once, then fully close and reopen WhatsApp. Relaunch the app after changing hooks or firmware. If you change the master switch, respring first.

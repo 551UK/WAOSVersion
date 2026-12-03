@@ -52,6 +52,11 @@ int main(void) {
                                              @"ManualFirmware":manual,@"DeviceSpecificVersion":@NO}]));
         assert(!WAActiveSettings(nil));
         assert([WAActiveSettings(@{}) count]==0);
+        assert([WAStatusGeneration(@{}) isEqual:@"legacy"]);
+        NSDictionary *session=@{@"StatusDiagnostics":@YES,@"StatusGeneration":@"session-a"};
+        assert([WAActiveSettings(session) isEqual:session]);
+        assert([WAStatusGeneration(session) isEqual:@"session-a"]);
+        assert([WAStatusPathForDocuments(@"/tmp/Documents") isEqual:@"/tmp/Documents/WAOSVersion/hook-status.plist"]);
         NSMutableDictionary *off=[NSMutableDictionary new];
         for (NSString *key in WAHookKeys()) off[key]=@NO;
         for (NSString *key in WAHookKeys()) {
