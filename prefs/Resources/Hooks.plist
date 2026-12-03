@@ -10,9 +10,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>PRIMARY HOOKS</string>
+			<string>CORE HOOKS · LOGIN PAYLOAD</string>
 			<key>footerText</key>
-			<string>The first four cover the reported login payload and its version/build sources. Other reporting, expiry and local checks follow. The effect on the iOS update popup is unconfirmed. Direct checks that share one function can affect each other. On by default for new installs; existing choices are preserved.</string>
+			<string>These four cover the version and build fields identified in the login payload and their underlying sources. Server acceptance is unconfirmed.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -85,6 +85,14 @@
 			<string>Returns the target iOS build when the app asks for the OS build number.</string>
 			<key>height</key>
 			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>PRIMARY HOOKS · ADDITIONAL iOS REPORTING</string>
+			<key>footerText</key>
+			<string>Additional ways WhatsApp may read iOS version information. On by default for new installs.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -180,9 +188,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>PRIMARY HOOKS · iOS UPDATE POPUP</string>
+			<string>PRIMARY HOOKS · FULL-SCREEN UPDATE POPUP</string>
 			<key>footerText</key>
-			<string>These switches cover expiry dates, build checks and update notices. Each can be tested on its own.</string>
+			<string>Expiry checks and actions that may affect the full-screen update restriction. Their effect on the iOS update popup is unconfirmed; some checks may also affect other warnings.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -260,42 +268,6 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
-			<string>HookHideUpdateBanner</string>
-			<key>label</key>
-			<string>Hide iOS Update Banner</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>Chat list reminder</string>
-			<key>waDescription</key>
-			<string>Hides the iOS update reminder at the top of your chats.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookExpiryWarning</string>
-			<key>label</key>
-			<string>Hide Build Expiry Reminders</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>Build expiry warning · with or without a date</string>
-			<key>waDescription</key>
-			<string>Stops WhatsApp from showing reminders that this app build is about to expire.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
 			<string>HookStoredExpiryDate</string>
 			<key>label</key>
 			<string>Saved Server Expiry Date</string>
@@ -366,6 +338,50 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>PRIMARY HOOKS · IN-APP UPDATE WARNINGS</string>
+			<key>footerText</key>
+			<string>Smaller chat-list banners, build expiry reminders and single-button update alerts inside WhatsApp. Hiding a warning does not confirm that the underlying restriction has been resolved.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookHideUpdateBanner</string>
+			<key>label</key>
+			<string>Hide iOS Update Banner</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>Chat list reminder</string>
+			<key>waDescription</key>
+			<string>Hides the iOS update reminder at the top of your chats.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookExpiryWarning</string>
+			<key>label</key>
+			<string>Hide Build Expiry Reminders</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>Build expiry warning · with or without a date</string>
+			<key>waDescription</key>
+			<string>Stops WhatsApp from showing reminders that this app build is about to expire.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
 			<string>HookUpdateAlert</string>
@@ -386,9 +402,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>PRIMARY HOOKS · iOS SUPPORT CHECKS</string>
+			<string>PRIMARY HOOKS · iOS DEPRECATION CHECKS</string>
 			<key>footerText</key>
-			<string>These hooks control how WhatsApp reads local iOS support status, cutoff dates and warning preferences.</string>
+			<string>Internal iOS support status, cutoff dates and warning preferences. Direct and import hooks that share a function can affect each other.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

@@ -9,7 +9,7 @@ assert len(switches)==45
 defaults=plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
 ui_defaults={item['key']:item['default'] for item in items if item.get('cell')=='PSSwitchCell'}
 assert ui_defaults=={key:value for key,value in defaults.items() if key.startswith('Hook')}
-recommended=["HookPayloadVersion","HookPayloadBuild","HookProcessVersion","HookNamedOSBuild","HookNamedSupportVersion","HookNamedProductVersion","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookHideUpdateBanner","HookExpiryWarning","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookUpdateAlert","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]
+recommended=["HookPayloadVersion","HookPayloadBuild","HookProcessVersion","HookNamedOSBuild","HookNamedSupportVersion","HookNamedProductVersion","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookHideUpdateBanner","HookExpiryWarning","HookUpdateAlert","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]
 assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
@@ -39,9 +39,12 @@ for item in items:
         group=item['label']; grouped[group]=[]
     elif item.get('cell')=='PSSwitchCell':
         grouped[group].append(item['key'])
-assert grouped['PRIMARY HOOKS']==recommended[:9]
-assert grouped['PRIMARY HOOKS · iOS UPDATE POPUP']==recommended[9:20]
-assert grouped['PRIMARY HOOKS · iOS SUPPORT CHECKS']==recommended[20:]
+assert grouped['CORE HOOKS · LOGIN PAYLOAD']==recommended[:4]
+assert grouped['PRIMARY HOOKS · ADDITIONAL iOS REPORTING']==recommended[4:9]
+assert grouped['PRIMARY HOOKS · FULL-SCREEN UPDATE POPUP']==recommended[9:17]
+assert grouped['PRIMARY HOOKS · IN-APP UPDATE WARNINGS']==recommended[17:20]
+assert grouped['PRIMARY HOOKS · iOS DEPRECATION CHECKS']==recommended[20:]
+assert list(grouped)==["CORE HOOKS · LOGIN PAYLOAD","PRIMARY HOOKS · ADDITIONAL iOS REPORTING","PRIMARY HOOKS · FULL-SCREEN UPDATE POPUP","PRIMARY HOOKS · IN-APP UPDATE WARNINGS","PRIMARY HOOKS · iOS DEPRECATION CHECKS","SECONDARY HOOKS","QUICK CONTROLS"]
 assert len(grouped['SECONDARY HOOKS'])==17
 assert set(grouped['SECONDARY HOOKS'])==switches-set(recommended)
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
@@ -86,7 +89,7 @@ query_rows = {x['key']: x for x in items if x.get('key') in ('HookSysctl', 'Hook
 assert query_rows['HookSysctl']['label'] == 'Numeric System Query'
 assert query_rows['HookSysctl']['waSubtitle'] == 'sysctl'
 assert all(row['height']==94 for row in query_rows.values())
-assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 5
+assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 7
 footer = next(x['footerText'] for x in items if x.get('label') == 'SECONDARY HOOKS')
 assert 'estimated relevance' in footer
 assert 'Minimum-version checks still use the installed iOS version' in next(x['waDescription'] for x in items if x.get('key')=='HookProcessVersion')
@@ -110,7 +113,7 @@ assert root_items[-1]['key']=='DeviceSpecificVersion'
 assert 'WASecondaryEnabledCount(WAReadSettings())==WASecondaryHookKeys().count' in prefs
 assert next(x for x in root_items if x.get('key')=='SecondaryHooks')['height']==52
 assert 'PRIMARY HOOKS' not in sections
-assert [x.get('label') for x in items if x.get('cell')=='PSGroupCell'].count('PRIMARY HOOKS')==1
+assert [x.get('label') for x in items if x.get('cell')=='PSGroupCell'].count('CORE HOOKS · LOGIN PAYLOAD')==1
 assert not any('crash' in x.get('footerText','').lower() or 'freez' in x.get('footerText','').lower() for x in root_items)
 
 assert query_rows['HookNamedSupportVersion']['label']=='iOS Support Version'
@@ -129,7 +132,7 @@ assert all(('target iOS' in x['waDescription']) == (x['key'] not in non_reportin
 # Shared expiry controls are grouped after direct reporting; their popup effect is unconfirmed.
 assert ordered[9:13] == ["HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry"]
 assert all(x['default'] and 'may affect' in x['waDescription'] for x in items if x.get('key') in ordered[9:13])
-assert 'effect on the iOS update popup is unconfirmed' in next(x['footerText'] for x in items if x.get('label')=='PRIMARY HOOKS')
+assert 'effect on the iOS update popup is unconfirmed' in next(x['footerText'] for x in items if x.get('label')=='PRIMARY HOOKS · FULL-SCREEN UPDATE POPUP')
 assert all('cutoff' in x['waDescription'] for x in items if 'Cutoff' in x.get('key',''))
 
 import sys, subprocess

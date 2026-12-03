@@ -10,11 +10,15 @@ Say your iPhone runs iOS 16.3. With the relevant switches on, WhatsApp sees your
 
 ## What about the update screen?
 
-Under **Primary Hooks → iOS Update Popup**, four switches target the checks WhatsApp uses to mark a build as expired. That expired status can trigger the full-screen warning. You can use these switches on their own, even with version spoofing turned off. Their effect depends on the WhatsApp build.
+Under **Primary Hooks · Full-Screen Update Popup**, four switches target the checks WhatsApp uses to mark a build as expired. That expired status can trigger the full-screen warning. You can use these switches on their own, even with version spoofing turned off. Their effect depends on the WhatsApp build.
 
-A separate **Hide iOS Update Banner** switch checks whether the update banner is eligible to appear and also hides recognised English-language reminders in the chat list. **Hide Build Expiry Reminders** controls the separate warnings about an expiring WhatsApp build.
+Under **Primary Hooks · In-App Update Warnings**, the **Hide iOS Update Banner** switch checks whether the update banner is eligible to appear and also hides recognised English-language reminders in the chat list. **Hide Build Expiry Reminders** controls the separate warnings about an expiring WhatsApp build.
 
-The popup section also has individual switches for the saved server expiry date, the app build’s expiry date, the delegate expiry check, the main-screen expiry action, and single-button iOS update alerts.
+The popup section also has individual switches for the saved server expiry date, the app build’s expiry date, the delegate expiry check, and the main-screen expiry action. Single-button iOS update alerts have their own switch in In-App Update Warnings.
+
+## Hook configuration
+
+The six hook sections are Core Hooks · Login Payload, Additional iOS Reporting, Full-Screen Update Popup, In-App Update Warnings, iOS Deprecation Checks, and Secondary Hooks. The four core switches cover the reported login payload and its sources; server acceptance remains unconfirmed.
 
 ## Set it up your way
 
