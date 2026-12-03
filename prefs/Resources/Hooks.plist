@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>PRIMARY HOOKS</string>
 			<key>footerText</key>
-			<string>Ordered by estimated iOS compatibility relevance. Import hooks target app calls; inline hooks target function bodies. Either may affect the same check. On by default for fresh installs. Existing choices are preserved; new import switches are opt-in on upgrades.</string>
+			<string>iOS version and build reporting, followed by local iOS deprecation checks. Relevance is estimated, not proven. On by default for new installs; existing choices are preserved.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -304,83 +304,11 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookInitializationBuildExpired</string>
-			<key>label</key>
-			<string>Initialization Expiry Check</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>WARootViewControllerInitializationManager.isBuildExpired</string>
-			<key>waDescription</key>
-			<string>Returns not expired when WhatsApp's startup manager checks its app build.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookRootBuildExpired</string>
-			<key>label</key>
-			<string>Root Expiry Check</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>WARootViewController.isBuildExpired</string>
-			<key>waDescription</key>
-			<string>Returns not expired when WhatsApp's main screen checks its app build.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookInitializationServerExpiry</string>
-			<key>label</key>
-			<string>Initialization Server Expiry</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>WARootViewControllerInitializationManager.setBuildExpiredByServer</string>
-			<key>waDescription</key>
-			<string>Ignores the server's app-expiry flag during WhatsApp startup.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDelegateServerExpiry</string>
-			<key>label</key>
-			<string>Delegate Server Expiry</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>WhatsAppAppDelegate.setBuildExpiredByServer</string>
-			<key>waDescription</key>
-			<string>Ignores the server's app-expiry flag in WhatsApp's app delegate.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>SECONDARY / EXPERIMENTAL HOOKS</string>
 			<key>footerText</key>
-			<string>Extra ways to report the target firmware inside WhatsApp. Plist hooks affect matching system-version data, not the actual system file. Off by default on new installs. API availability checks retain the installed iOS version.</string>
+			<string>Additional iOS reporting routes and separate WhatsApp app-build expiry controls. Off by default for new installs. API availability checks retain the installed iOS version.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -703,6 +631,78 @@
 			<string>fopen</string>
 			<key>waDescription</key>
 			<string>Opens a read-only plist copy containing the target iOS version and build via a C stream.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookInitializationBuildExpired</string>
+			<key>label</key>
+			<string>Startup App Build Expiry</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>WARootViewControllerInitializationManager.isBuildExpired</string>
+			<key>waDescription</key>
+			<string>Changes the WhatsApp app-build expiry check at startup, not the iOS version.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookRootBuildExpired</string>
+			<key>label</key>
+			<string>Main Screen App Build Expiry</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>WARootViewController.isBuildExpired</string>
+			<key>waDescription</key>
+			<string>Changes the main screen's app-build expiry check, not the iOS version.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookInitializationServerExpiry</string>
+			<key>label</key>
+			<string>Startup Server Build Expiry</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>WARootViewControllerInitializationManager.setBuildExpiredByServer</string>
+			<key>waDescription</key>
+			<string>Ignores a server app-build expiry flag at startup, not an iOS version query.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDelegateServerExpiry</string>
+			<key>label</key>
+			<string>Delegate Server Build Expiry</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>WhatsAppAppDelegate.setBuildExpiredByServer</string>
+			<key>waDescription</key>
+			<string>Ignores a server app-build expiry flag in the app delegate, not an iOS query.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
