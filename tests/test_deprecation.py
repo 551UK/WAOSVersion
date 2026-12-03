@@ -7,7 +7,9 @@ keys=["HookPlatformDeprecated","HookDeprecationNags","HookDeprecationCutoffDate"
 names=["WAIsPlatformDeprecated","WAShouldShowPlatformDeprecationNags","WADeprecatedPlatformCutOffDate","WAIsAfterDeprecatedPlatformCutoffDate"]
 assert all(k in s for k in keys)
 items=plistlib.loads((r/'prefs/Resources/Hooks.plist').read_bytes())['items']
-assert [i['key'] for i in items if i.get('key') in keys]==keys
+# UI priority order is tested in test_hook_switches.py; symbol ABI order remains fixed here.
+visible=[i['key'] for i in items if i.get('key') in keys]
+assert len(visible)==len(keys) and set(visible)==set(keys)
 assert all(next(i for i in items if i.get('key')==k)['waSubtitle']==n for k,n in zip(keys,names))
 ctor=s.split('__attribute__((constructor))',1)[1]
 assert ctor.index('if (!settings || !anyHook) return;') < ctor.index('installDeprecationHooks();') < ctor.index('if (!anyLegacyHook) return;') < ctor.index('NSDictionary *profile=')
