@@ -25,8 +25,8 @@ static void (*hookFunction)(void *, void *, void **);
 static int (*originalSysctl)(int *, unsigned, void *, size_t *, void *, size_t);
 static NSString *(*originalWASystemVersion)(void);
 static CFPropertyListRef (*originalParse)(CFAllocatorRef, CFDataRef, CFOptionFlags, CFPropertyListFormat *, CFErrorRef *);
-static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME];
-static size_t productLen, buildLen;
+static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME], supportMIB[CTL_MAXNAME];
+static size_t productLen, buildLen, supportLen;
 static char selectedVersionC[32], selectedBuildC[32];
 static BOOL namedProductEnabled, namedBuildEnabled, namedSupportEnabled;
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
@@ -98,10 +98,12 @@ static int byMIB(int *name,unsigned len,void *out,size_t *size,void *in,size_t i
     if (enabled && !in && !inSize && name) {
         const char *value=NULL;
         if (productLen && len==productLen && !memcmp(name,productMIB,len*sizeof(int))) value=selectedVersionC;
+        if (supportLen && len==supportLen && !memcmp(name,supportMIB,len*sizeof(int))) value=selectedVersionC;
         if (buildLen && len==buildLen && !memcmp(name,buildMIB,len*sizeof(int))) value=selectedBuildC;
-        if (value) return respond(value,out,size);
+        if (value && value[0]) return respond(value,out,size);
     }
-    return originalSysctl(name,len,out,size,in,inSize);
+    if (originalSysctl) return originalSysctl(name,len,out,size,in,inSize);
+    errno=ENOSYS; return -1;
 }
 static NSDictionary *replaceSystemDictionary(NSDictionary *d) {
     // General OS file reads must obey the same runtime policy as sysctl/getters.
@@ -545,9 +547,10 @@ __attribute__((constructor)) static void initialize(void) {
         realVersion=[UIDevice.currentDevice.systemVersion copy];
         char buffer[128]={0}; size_t size=sizeof(buffer);
         if (!sysctlbyname("kern.osversion",buffer,&size,NULL,0) && memchr(buffer,0,sizeof(buffer))) realBuild=[[NSString alloc] initWithUTF8String:buffer];
-        productLen=CTL_MAXNAME; buildLen=CTL_MAXNAME;
-        if (sysctlnametomib("kern.osproductversion",productMIB,&productLen)) productLen=0;
-        if (sysctlnametomib("kern.osversion",buildMIB,&buildLen)) buildLen=0;
+        productLen=CTL_MAXNAME; buildLen=CTL_MAXNAME; supportLen=CTL_MAXNAME;
+        if (sysctlnametomib("kern.osproductversion",productMIB,&productLen) || productLen>CTL_MAXNAME) productLen=0;
+        if (sysctlnametomib("kern.osversion",buildMIB,&buildLen) || buildLen>CTL_MAXNAME) buildLen=0;
+        if (sysctlnametomib("kern.iossupportversion",supportMIB,&supportLen) || supportLen>CTL_MAXNAME) supportLen=0;
         prepareSystemVersionSnapshot();
         if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),version);
         if (hookEnabled(@"HookProcessVersionString")) installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),descriptionString);
