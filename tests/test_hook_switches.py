@@ -6,7 +6,7 @@ s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
 items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
 assert len(switches)==38
-recommended=["HookPayloadVersion","HookInternalVersionImport","HookWAInternalVersion","HookNamedProductVersion","HookNamedSupportVersion","HookDeviceVersion","HookPayloadBuild","HookNamedOSBuild","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]
+recommended=["HookPayloadVersion","HookNamedSupportVersion","HookNamedProductVersion","HookPayloadBuild","HookNamedOSBuild","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]
 assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
@@ -28,7 +28,7 @@ print('Thirty-eight hook switches and install gates: PASS')
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert ordered[:16]==recommended
+assert ordered[:20]==recommended
 assert len(ordered)==len(set(ordered))==38
 grouped={}
 for item in items:
@@ -37,7 +37,7 @@ for item in items:
     elif item.get('cell')=='PSSwitchCell':
         grouped[group].append(item['key'])
 assert grouped['PRIMARY HOOKS']==recommended
-assert len(grouped['SECONDARY / EXPERIMENTAL HOOKS'])==22
+assert len(grouped['SECONDARY / EXPERIMENTAL HOOKS'])==18
 assert set(grouped['SECONDARY / EXPERIMENTAL HOOKS'])==switches-set(recommended)
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
@@ -119,6 +119,7 @@ non_reporting = {"HookInitializationBuildExpired", "HookRootBuildExpired", "Hook
 non_reporting.update({"HookPlatformDeprecatedImport", "HookDeprecationNagsImport", "HookDeprecationCutoffDateImport", "HookDeprecationCutoffPassedImport"})
 assert all(('target iOS' in x['waDescription']) == (x['key'] not in non_reporting) for x in items if x.get('cell')=='PSSwitchCell')
 
-# Keep app-build expiry separate from OS compatibility controls.
-assert ordered[-4:] == ["HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry"]
-assert all(not x['default'] and 'app-build expiry' in x['waDescription'] for x in items if x.get('key') in ordered[-4:])
+# Shared expiry controls are grouped after direct reporting; their popup effect is unconfirmed.
+assert ordered[8:12] == ["HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry"]
+assert all(x['default'] and 'may affect' in x['waDescription'] for x in items if x.get('key') in ordered[8:12])
+assert all('popup' in x['waDescription'] or 'iOS update screen' in x['waDescription'] for x in items if x.get('key') in recommended)

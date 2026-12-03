@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>PRIMARY HOOKS</string>
 			<key>footerText</key>
-			<string>iOS version and build reporting, followed by local iOS deprecation checks. Relevance is estimated, not proven. On by default for new installs; existing choices are preserved.</string>
+			<string>Ordered by estimated relevance: iOS reporting, possible shared expiry screen, then local deprecation checks. Popup effects are unconfirmed. On by default for new installs; existing choices are preserved.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -28,61 +28,7 @@
 			<key>waSubtitle</key>
 			<string>WAPBClientPayload_UserAgent.osVersion</string>
 			<key>waDescription</key>
-			<string>Sets the target iOS version in WhatsApp's client user-agent payload.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookInternalVersionImport</string>
-			<key>label</key>
-			<string>Internal Version Import</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>WASystemVersion · app import</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS version through WhatsApp's imported WASystemVersion.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookWAInternalVersion</string>
-			<key>label</key>
-			<string>Internal Version</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>WASystemVersion</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS version from the internal WASystemVersion function.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookNamedProductVersion</string>
-			<key>label</key>
-			<string>Named Product Version</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>sysctlbyname · kern.osproductversion</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS version when WhatsApp queries kern.osproductversion.</string>
+			<string>Sets the target iOS version in the client payload; may affect the iOS popup.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -100,7 +46,7 @@
 			<key>waSubtitle</key>
 			<string>sysctlbyname · kern.iossupportversion</string>
 			<key>waDescription</key>
-			<string>Returns the target iOS version when WhatsApp queries kern.iossupportversion.</string>
+			<string>Returns the target iOS support version via sysctl; may feed the iOS popup check.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -108,17 +54,17 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
-			<string>HookDeviceVersion</string>
+			<string>HookNamedProductVersion</string>
 			<key>label</key>
-			<string>Device Version</string>
+			<string>Named Product Version</string>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<true/>
 			<key>waSubtitle</key>
-			<string>UIDevice.systemVersion</string>
+			<string>sysctlbyname · kern.osproductversion</string>
 			<key>waDescription</key>
-			<string>Returns the target iOS version when WhatsApp reads UIDevice.systemVersion.</string>
+			<string>Returns the target iOS version via sysctl; may feed the iOS popup check.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -136,7 +82,7 @@
 			<key>waSubtitle</key>
 			<string>WAPBClientPayload_UserAgent.osBuildNumber</string>
 			<key>waDescription</key>
-			<string>Sets the target iOS build in WhatsApp's client user-agent payload.</string>
+			<string>Sets the target iOS build in the client payload; may affect the iOS popup.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -154,7 +100,133 @@
 			<key>waSubtitle</key>
 			<string>sysctlbyname · kern.osversion</string>
 			<key>waDescription</key>
-			<string>Returns the target iOS build when WhatsApp queries kern.osversion.</string>
+			<string>Returns the target iOS build via sysctl; may feed the iOS popup check.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookInternalVersionImport</string>
+			<key>label</key>
+			<string>Internal Version Import</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WASystemVersion · app import</string>
+			<key>waDescription</key>
+			<string>Returns the target iOS version via an app import; popup connection unconfirmed.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookWAInternalVersion</string>
+			<key>label</key>
+			<string>Internal Version</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WASystemVersion</string>
+			<key>waDescription</key>
+			<string>Returns the target iOS version via an internal function; popup link unconfirmed.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDeviceVersion</string>
+			<key>label</key>
+			<string>Device Version</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>UIDevice.systemVersion</string>
+			<key>waDescription</key>
+			<string>Returns the target iOS version via UIDevice; popup connection unconfirmed.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookInitializationBuildExpired</string>
+			<key>label</key>
+			<string>Startup App Build Expiry</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WARootViewControllerInitializationManager.isBuildExpired</string>
+			<key>waDescription</key>
+			<string>Returns not expired at startup; may affect the shared iOS update screen.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookRootBuildExpired</string>
+			<key>label</key>
+			<string>Main Screen App Build Expiry</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WARootViewController.isBuildExpired</string>
+			<key>waDescription</key>
+			<string>Returns not expired in the main screen; may affect the shared iOS update screen.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookInitializationServerExpiry</string>
+			<key>label</key>
+			<string>Startup Server Build Expiry</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WARootViewControllerInitializationManager.setBuildExpiredByServer</string>
+			<key>waDescription</key>
+			<string>Ignores the startup server expiry flag; may affect the shared iOS update screen.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDelegateServerExpiry</string>
+			<key>label</key>
+			<string>Delegate Server Build Expiry</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WhatsAppAppDelegate.setBuildExpiredByServer</string>
+			<key>waDescription</key>
+			<string>Ignores the delegate's server expiry flag; may affect the shared iOS update screen.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -172,7 +244,7 @@
 			<key>waSubtitle</key>
 			<string>WAIsPlatformDeprecated · app import</string>
 			<key>waDescription</key>
-			<string>Reports iOS as supported through the app's imported deprecation check.</string>
+			<string>Reports iOS as supported via an app import; may affect popup wording.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -190,7 +262,7 @@
 			<key>waSubtitle</key>
 			<string>WAIsPlatformDeprecated</string>
 			<key>waDescription</key>
-			<string>Returns not deprecated in WhatsApp's local iOS support check.</string>
+			<string>Reports iOS as supported in the local check; may affect popup wording.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -208,7 +280,7 @@
 			<key>waSubtitle</key>
 			<string>WAIsAfterDeprecatedPlatformCutoffDate · app import</string>
 			<key>waDescription</key>
-			<string>Reports the iOS deadline has not passed through the app's imported cutoff check.</string>
+			<string>Reports the iOS cutoff as not passed via an app import; popup link unconfirmed.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -226,7 +298,7 @@
 			<key>waSubtitle</key>
 			<string>WAIsAfterDeprecatedPlatformCutoffDate</string>
 			<key>waDescription</key>
-			<string>Returns not passed when WhatsApp checks its local iOS expiry deadline.</string>
+			<string>Reports the local iOS cutoff as not passed; popup connection unconfirmed.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -244,7 +316,7 @@
 			<key>waSubtitle</key>
 			<string>WADeprecatedPlatformCutOffDate · app import</string>
 			<key>waDescription</key>
-			<string>Returns a distant-future cutoff through the app's imported iOS deadline check.</string>
+			<string>Returns a future iOS cutoff via an app import; popup connection unconfirmed.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -262,7 +334,7 @@
 			<key>waSubtitle</key>
 			<string>WADeprecatedPlatformCutOffDate</string>
 			<key>waDescription</key>
-			<string>Returns a distant-future date in WhatsApp's local iOS expiry deadline check.</string>
+			<string>Returns a future local iOS cutoff date; popup connection unconfirmed.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -280,7 +352,7 @@
 			<key>waSubtitle</key>
 			<string>WAShouldShowPlatformDeprecationNags · app import</string>
 			<key>waDescription</key>
-			<string>Reports no warning through the app's imported iOS warning check.</string>
+			<string>Reports no iOS deprecation warning via an app import; popup link unconfirmed.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -298,7 +370,7 @@
 			<key>waSubtitle</key>
 			<string>WAShouldShowPlatformDeprecationNags</string>
 			<key>waDescription</key>
-			<string>Returns no warning in WhatsApp's local iOS deprecation check.</string>
+			<string>Reports no local iOS deprecation warning; popup connection unconfirmed.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -308,7 +380,7 @@
 			<key>label</key>
 			<string>SECONDARY / EXPERIMENTAL HOOKS</string>
 			<key>footerText</key>
-			<string>Additional iOS reporting routes and separate WhatsApp app-build expiry controls. Off by default for new installs. API availability checks retain the installed iOS version.</string>
+			<string>Additional iOS reporting routes. Off by default for new installs. API availability checks retain the installed iOS version.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -631,78 +703,6 @@
 			<string>fopen</string>
 			<key>waDescription</key>
 			<string>Opens a read-only plist copy containing the target iOS version and build via a C stream.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookInitializationBuildExpired</string>
-			<key>label</key>
-			<string>Startup App Build Expiry</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WARootViewControllerInitializationManager.isBuildExpired</string>
-			<key>waDescription</key>
-			<string>Changes the WhatsApp app-build expiry check at startup, not the iOS version.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookRootBuildExpired</string>
-			<key>label</key>
-			<string>Main Screen App Build Expiry</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WARootViewController.isBuildExpired</string>
-			<key>waDescription</key>
-			<string>Changes the main screen's app-build expiry check, not the iOS version.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookInitializationServerExpiry</string>
-			<key>label</key>
-			<string>Startup Server Build Expiry</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WARootViewControllerInitializationManager.setBuildExpiredByServer</string>
-			<key>waDescription</key>
-			<string>Ignores a server app-build expiry flag at startup, not an iOS version query.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDelegateServerExpiry</string>
-			<key>label</key>
-			<string>Delegate Server Build Expiry</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WhatsAppAppDelegate.setBuildExpiredByServer</string>
-			<key>waDescription</key>
-			<string>Ignores a server app-build expiry flag in the app delegate, not an iOS query.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
