@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>StatusDiagnostics</key>
+	<false/>
 	<key>HookDeviceVersion</key>
 	<true/>
 	<key>HookPayloadBuild</key>
@@ -9,7 +11,7 @@
 	<key>HookPayloadVersion</key>
 	<true/>
 	<key>HookProcessVersion</key>
-	<false/>
+	<true/>
 	<key>HookProcessVersionString</key>
 	<false/>
 	<key>HookSysctl</key>

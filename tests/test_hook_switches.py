@@ -9,7 +9,7 @@ assert len(switches)==45
 defaults=plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
 ui_defaults={item['key']:item['default'] for item in items if item.get('cell')=='PSSwitchCell'}
 assert ui_defaults=={key:value for key,value in defaults.items() if key.startswith('Hook')}
-recommended=["HookPayloadVersion","HookNamedSupportVersion","HookNamedProductVersion","HookPayloadBuild","HookNamedOSBuild","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookHideUpdateBanner","HookExpiryWarning","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookUpdateAlert","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]
+recommended=["HookPayloadVersion","HookPayloadBuild","HookProcessVersion","HookNamedOSBuild","HookNamedSupportVersion","HookNamedProductVersion","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookHideUpdateBanner","HookExpiryWarning","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookUpdateAlert","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]
 assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
@@ -31,7 +31,7 @@ print('Forty-five hook switches and install gates: PASS')
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert ordered[:27]==recommended
+assert ordered[:28]==recommended
 assert len(ordered)==len(set(ordered))==45
 grouped={}
 for item in items:
@@ -39,15 +39,15 @@ for item in items:
         group=item['label']; grouped[group]=[]
     elif item.get('cell')=='PSSwitchCell':
         grouped[group].append(item['key'])
-assert grouped['PRIMARY HOOKS']==recommended[:8]
-assert grouped['PRIMARY HOOKS · iOS UPDATE POPUP']==recommended[8:19]
-assert grouped['PRIMARY HOOKS · iOS SUPPORT CHECKS']==recommended[19:]
-assert len(grouped['SECONDARY HOOKS'])==18
+assert grouped['PRIMARY HOOKS']==recommended[:9]
+assert grouped['PRIMARY HOOKS · iOS UPDATE POPUP']==recommended[9:20]
+assert grouped['PRIMARY HOOKS · iOS SUPPORT CHECKS']==recommended[20:]
+assert len(grouped['SECONDARY HOOKS'])==17
 assert set(grouped['SECONDARY HOOKS'])==switches-set(recommended)
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
-assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','SecondaryHooks','IncludeBusiness','DeviceSpecificVersion'}
+assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','SecondaryHooks','IncludeBusiness','DeviceSpecificVersion','StatusDiagnostics'}
 assert not any(x.get('cellClass')=='WABrandCell' for x in root_items)
 assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WAHooks'}
 prefs=(root/'prefs/WAPreferences.m').read_text()
@@ -90,7 +90,7 @@ assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 5
 footer = next(x['footerText'] for x in items if x.get('label') == 'SECONDARY HOOKS')
 assert 'estimated relevance' in footer
 assert 'Minimum-version checks still use the installed iOS version' in next(x['waDescription'] for x in items if x.get('key')=='HookProcessVersion')
-assert grouped['SECONDARY HOOKS'][0]=='HookProcessVersion' and grouped['SECONDARY HOOKS'][-1]=='HookDailyOSBuild'
+assert grouped['SECONDARY HOOKS'][0]=='HookSysctl' and grouped['SECONDARY HOOKS'][-1]=='HookDailyOSBuild'
 
 assert 'HookCFStream' not in switches and 'CFReadStreamCreateWithFile' not in s
 assert 'HookCFStream' not in h
@@ -99,7 +99,7 @@ assert 'Firmware.plist' in s
 
 main_keys=[x.get('key') for x in root_items]
 assert main_keys.index('IncludeBusiness')==main_keys.index('Enabled')+1
-assert list(sections)==['GENERAL','MANUAL FIRMWARE','SECONDARY HOOKS','DEVICE COMPATIBILITY']
+assert list(sections)==['GENERAL','MANUAL FIRMWARE','SECONDARY HOOKS','DIAGNOSTICS','DEVICE COMPATIBILITY']
 assert [x.get('key') for x in sections['GENERAL']]==['Enabled','IncludeBusiness']
 assert sections['GENERAL'][1]['default'] is True
 assert plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())['IncludeBusiness'] is True
@@ -127,8 +127,8 @@ non_reporting.update({"HookHideUpdateBanner","HookExpiryWarning","HookStoredExpi
 assert all(('target iOS' in x['waDescription']) == (x['key'] not in non_reporting) for x in items if x.get('cell')=='PSSwitchCell')
 
 # Shared expiry controls are grouped after direct reporting; their popup effect is unconfirmed.
-assert ordered[8:12] == ["HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry"]
-assert all(x['default'] and 'may affect' in x['waDescription'] for x in items if x.get('key') in ordered[8:12])
+assert ordered[9:13] == ["HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry"]
+assert all(x['default'] and 'may affect' in x['waDescription'] for x in items if x.get('key') in ordered[9:13])
 assert 'effect on the iOS update popup is unconfirmed' in next(x['footerText'] for x in items if x.get('label')=='PRIMARY HOOKS')
 assert all('cutoff' in x['waDescription'] for x in items if 'Cutoff' in x.get('key',''))
 

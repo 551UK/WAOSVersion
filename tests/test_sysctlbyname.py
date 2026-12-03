@@ -6,6 +6,7 @@ body=s[s.index('static int respond('):s.index('static void installByName(')]
 assert 'MSHookFunction' not in body and 'NSString' not in body and 'recordHit(' not in body
 pre=r'''
 #include <assert.h>
+#include "StatusDiagnostics.h"
 #include <errno.h>
 #include <string.h>
 #include <stddef.h>
@@ -17,12 +18,15 @@ static int (*originalByName)(const char *,void *,size_t *,void *,size_t)=pass;
 '''
 main=r'''
 int main(void) {
+ waDiagEnabled=true;
  char out[32];size_t n=sizeof(out);
  assert(byName("kern.osproductversion",out,&n,0,0)==73);
  assert(byName("kern.osversion",out,&n,0,0)==73);
+ assert(!atomic_load(&waDiagCalled[WADiagNamed]));
  namedProductEnabled=1; namedBuildEnabled=1;
  n=sizeof(out);assert(byName("kern.osproductversion",out,&n,0,0)==0 && !strcmp(out,"27.2.1"));
  n=sizeof(out);assert(byName("kern.osversion",out,&n,0,0)==0 && !strcmp(out,"24B156"));
+ assert(atomic_load(&waDiagCalled[WADiagNamed]));
  n=2;assert(byName("kern.osproductversion",out,&n,0,0)==-1 && errno==ENOMEM && n==2 && !memcmp(out,"27",2));
  n=0;assert(byName("kern.osproductversion",0,&n,0,0)==0 && n==7);
  assert(byName("kern.osproductversion",out,0,0,0)==-1 && errno==EFAULT);
@@ -58,6 +62,6 @@ int main(void) {
 '''
 with tempfile.TemporaryDirectory() as d:
  p=Path(d);(p/'test.c').write_text(pre+body+main)
- subprocess.run(['cc','-Wall','-Wextra','-Wno-unused-parameter',str(p/'test.c'),'-o',str(p/'test')],check=True)
+ subprocess.run(['cc','-I'+str(r),'-Wall','-Wextra','-Wno-unused-parameter',str(p/'test.c'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],check=True)
 print('sysctlbyname: independent switches, buffers, passthrough and missing original: PASS')

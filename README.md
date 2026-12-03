@@ -18,8 +18,10 @@ The popup section also has individual switches for the saved server expiry date,
 
 ## Set it up your way
 
-- **Start with the defaults.** On a fresh install, the 27 primary hooks are on. The 18 secondary hooks cover additional checks and start off.
+- **Start with the defaults.** On a fresh install, the 28 primary hooks are on. The 17 secondary hooks cover additional checks and start off.
 - **Pick your firmware.** Use the bundled target, enter a version and build yourself, or tap **Check Latest Firmware** to look up a signed release for your model.
 - **Choose exactly what runs.** Each of the 45 hooks has its own switch and a short explanation. WhatsApp Business has a separate switch if you want it to use the same settings.
+
+**Hook Status Diagnostics** is off by default. Enable it in Settings, fully reopen WhatsApp and use the connected device console (filter `WAOSVersion status`) for snapshots after 5, 30 and 120 seconds. A registered rebinding is not proof of an actual call; payload calls refer to setters, and no values or account data are recorded. Existing switch choices are preserved.
 
 After installing, open **Settings → WAOSVersion** once, then fully close and reopen WhatsApp. Relaunch the app after changing hooks or firmware. If you change the master switch, respring first.

@@ -1,4 +1,4 @@
-"""Ensure the shipped tweak has no logging or diagnostics implementation."""
+"""Ensure optional status-only diagnostics never restore payload logging."""
 from pathlib import Path
 import plistlib
 r=Path(__file__).resolve().parents[1]
@@ -18,4 +18,16 @@ assert not (r/'prefs/Resources/Diagnostics.plist').exists()
 defaults=plistlib.loads((r/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
 assert 'LoggingEnabled' not in defaults
 assert (r/'layout/Library/Application Support/WAOSVersion/THIRD_PARTY_LICENSES').exists()
-print('No runtime logging or diagnostics: PASS')
+assert defaults['StatusDiagnostics'] is False
+assert '@"StatusDiagnostics"' in (r/'WASettings.h').read_text()
+source=(r/'Tweak.m').read_text()
+assert 'waDiagEnabled=WASettingBool(settings,@"StatusDiagnostics")' in source
+assert source.index('if (!settings || !anyHook) return;') < source.index('WAScheduleStatus();')
+assert 'if (!waDiagEnabled) return;' in source
+assert source.count('os_log_with_type(')==1
+assert 'states[state],called?"yes":"no"' in source
+assert 'WADiagSeen(WADiagProcess)' in source and 'WADiagSeen(WADiagNamed)' in source
+assert 'WADiagSeen(diagIndex)' in source
+assert 'WADiagRegistered' in source and 'WADiagNoClass' in source
+assert 'atomic_store_explicit' in (r/'StatusDiagnostics.h').read_text()
+print('Default-off, status-only console diagnostics: PASS')

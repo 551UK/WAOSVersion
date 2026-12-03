@@ -61,20 +61,20 @@ int main(void) {
             assert(WAHookEnabled(@{key:@YES},key));
             assert(!WAHookEnabled(@{key:@"invalid"},key));
         }
-        assert(WAPrimaryHookKeys().count==27 && WASecondaryHookKeys().count==18);
+        assert(WAPrimaryHookKeys().count==28 && WASecondaryHookKeys().count==17);
         NSMutableDictionary *choices=[NSMutableDictionary dictionary];
         for (NSString *key in WAHookKeys()) choices[key]=@NO;
         choices[@"HookPayloadVersion"]=@YES;
         choices[@"IncludeBusiness"]=@YES;
         assert(WASecondaryEnabledCount(choices)==0);
         for (NSString *key in WASecondaryHookKeys()) choices[key]=@YES;
-        assert(WASecondaryEnabledCount(choices)==18);
+        assert(WASecondaryEnabledCount(choices)==17);
         assert(![WAHookKeys() containsObject:@"HookSysctlByName"]);
         assert(![WAActiveSettings(@{@"HookSysctlByName":@YES}) objectForKey:@"HookSysctlByName"]);
         assert(WAHookEnabled(choices,@"HookPayloadVersion"));
         assert(!WAHookEnabled(choices,@"HookPayloadBuild"));
-        choices[@"HookProcessVersion"]=@NO;
-        assert(WASecondaryEnabledCount(choices)==17);
+        choices[@"HookSysctl"]=@NO;
+        assert(WASecondaryEnabledCount(choices)==16);
         for (NSString *key in WADeprecationImportKeys()) {
             assert(!WAHookEnabled(@{},key));
             assert([WAPrimaryHookKeys() containsObject:key]);

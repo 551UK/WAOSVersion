@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>PRIMARY HOOKS</string>
 			<key>footerText</key>
-			<string>Ordered by estimated relevance: iOS reporting, possible shared expiry screen, then local deprecation checks. The effect on the iOS update popup is unconfirmed. Direct checks that share one function can affect each other. On by default for new installs; existing choices are preserved.</string>
+			<string>The first four cover the reported login payload and its version/build sources. Other reporting, expiry and local checks follow. The effect on the iOS update popup is unconfirmed. Direct checks that share one function can affect each other. On by default for new installs; existing choices are preserved.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -29,6 +29,60 @@
 			<string>WAPBClientPayload_UserAgent.osVersion</string>
 			<key>waDescription</key>
 			<string>Sets the iOS version in the client payload to the target iOS version.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookPayloadBuild</string>
+			<key>label</key>
+			<string>App Payload Build</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WAPBClientPayload_UserAgent.osBuildNumber</string>
+			<key>waDescription</key>
+			<string>Sets the OS build number in the client payload to the target iOS build.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookProcessVersion</string>
+			<key>label</key>
+			<string>System Version Numbers</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>NSProcessInfo.operatingSystemVersion</string>
+			<key>waDescription</key>
+			<string>Reports the target iOS version as numbers. Minimum-version checks still use the installed iOS version.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookNamedOSBuild</string>
+			<key>label</key>
+			<string>Named OS Build</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>sysctlbyname · kern.osversion</string>
+			<key>waDescription</key>
+			<string>Returns the target iOS build when the app asks for the OS build number.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -65,42 +119,6 @@
 			<string>sysctlbyname · kern.osproductversion</string>
 			<key>waDescription</key>
 			<string>Returns the target iOS version when the app asks for the product version.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookPayloadBuild</string>
-			<key>label</key>
-			<string>App Payload Build</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>WAPBClientPayload_UserAgent.osBuildNumber</string>
-			<key>waDescription</key>
-			<string>Sets the OS build number in the client payload to the target iOS build.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookNamedOSBuild</string>
-			<key>label</key>
-			<string>Named OS Build</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>sysctlbyname · kern.osversion</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS build when the app asks for the OS build number.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -523,24 +541,6 @@
 			<string>SECONDARY HOOKS</string>
 			<key>footerText</key>
 			<string>Ordered by estimated relevance to the iOS update warning. Off by default on new installs.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookProcessVersion</string>
-			<key>label</key>
-			<string>System Version Numbers</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSProcessInfo.operatingSystemVersion</string>
-			<key>waDescription</key>
-			<string>Reports the target iOS version as numbers. Minimum-version checks still use the installed iOS version.</string>
-			<key>height</key>
-			<integer>94</integer>
 		</dict>
 		<dict>
 			<key>cell</key>

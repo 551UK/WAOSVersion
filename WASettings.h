@@ -122,7 +122,7 @@ static inline NSArray *WAHookKeys(void) {
 // Fresh-install defaults are explicit in DefaultSettings.plist. Keep the legacy
 // missing-key policy above so upgrades preserve existing effective choices.
 static inline NSArray *WAPrimaryHookKeys(void) {
-    return @[@"HookPayloadVersion",@"HookNamedSupportVersion",@"HookNamedProductVersion",@"HookPayloadBuild",@"HookNamedOSBuild",@"HookInternalVersionImport",@"HookWAInternalVersion",@"HookDeviceVersion",@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookInitializationServerExpiry",@"HookDelegateServerExpiry",@"HookHideUpdateBanner",@"HookExpiryWarning",@"HookStoredExpiryDate",@"HookAppExpiryDate",@"HookDelegateExpiredRead",@"HookRootExpireAction",@"HookUpdateAlert",@"HookPlatformDeprecatedImport",@"HookPlatformDeprecated",@"HookDeprecationCutoffPassedImport",@"HookDeprecationCutoffPassed",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffDate",@"HookDeprecationNagsImport",@"HookDeprecationNags"];
+    return @[@"HookPayloadVersion",@"HookPayloadBuild",@"HookProcessVersion",@"HookNamedOSBuild",@"HookNamedSupportVersion",@"HookNamedProductVersion",@"HookInternalVersionImport",@"HookWAInternalVersion",@"HookDeviceVersion",@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookInitializationServerExpiry",@"HookDelegateServerExpiry",@"HookHideUpdateBanner",@"HookExpiryWarning",@"HookStoredExpiryDate",@"HookAppExpiryDate",@"HookDelegateExpiredRead",@"HookRootExpireAction",@"HookUpdateAlert",@"HookPlatformDeprecatedImport",@"HookPlatformDeprecated",@"HookDeprecationCutoffPassedImport",@"HookDeprecationCutoffPassed",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffDate",@"HookDeprecationNagsImport",@"HookDeprecationNags"];
 }
 static inline NSArray *WASecondaryHookKeys(void) {
     NSMutableArray *keys=[NSMutableArray arrayWithArray:WAHookKeys()];
@@ -139,7 +139,7 @@ static inline NSUInteger WASecondaryEnabledCount(NSDictionary *settings) {
 static inline NSDictionary *WAActiveSettings(NSDictionary *settings) {
     if (![settings isKindOfClass:NSDictionary.class]) return nil;
     NSMutableDictionary *active=[NSMutableDictionary dictionary];
-    NSArray *keys=[WAHookKeys() arrayByAddingObjectsFromArray:@[@"IncludeBusiness",@"DeviceSpecificVersion",@"ManualFirmware"]];
+    NSArray *keys=[WAHookKeys() arrayByAddingObjectsFromArray:@[@"IncludeBusiness",@"DeviceSpecificVersion",@"ManualFirmware",@"StatusDiagnostics"]];
     for (NSString *key in keys) {
         id value=settings[key];
         if (value) active[key]=value;

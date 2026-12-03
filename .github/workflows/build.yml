@@ -84,7 +84,7 @@ jobs:
           clang -fobjc-arc -framework Foundation -I. tests/settings_policy.m -o /tmp/wa-settings-policy
           /tmp/wa-settings-policy
           python3 tests/test_install_matrix.py
-      - name: Check removal of logging and diagnostics
+      - name: Check default-off status-only diagnostics
         run: python3 tests/test_no_logging.py
       - name: Check restored sysctlbyname and import rebinding
         run: |

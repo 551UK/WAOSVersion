@@ -15,6 +15,9 @@
 #include <limits.h>
 #import "HookSafety.h"
 #include "Rebind.h"
+#include "StatusDiagnostics.h"
+#include <os/log.h>
+#include <dispatch/dispatch.h>
 
 extern void WAInstallChatListBannerFilter(void);
 extern void WAInstallExpiryWarningFilter(void);
@@ -38,6 +41,23 @@ static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 static BOOL hookEnabled(NSString *key) {
     return WAHookEnabled(hookSettings,key);
 }
+// Report only state and observed calls, never values or account information.
+static void WAScheduleStatus(void) {
+    if (!waDiagEnabled) return;
+    const int seconds[]={5,30,120};
+    for (unsigned i=0;i<sizeof(seconds)/sizeof(seconds[0]);i++) {
+        int delay=seconds[i];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,(int64_t)delay*NSEC_PER_SEC),dispatch_get_main_queue(), ^{
+            static const char *names[]={"App Payload Version","App Payload Build","System Version Numbers","Named OS Build"};
+            static const char *states[]={"not installed","off","class missing","property mismatch","setter mismatch","getter mismatch","installed","rebinding registered (not proof of patch)","unavailable"};
+            for (unsigned j=0;j<WADiagCount;j++) {
+                unsigned state=atomic_load_explicit(&waDiagState[j],memory_order_relaxed);
+                bool called=atomic_load_explicit(&waDiagCalled[j],memory_order_relaxed);
+                os_log_with_type(OS_LOG_DEFAULT,OS_LOG_TYPE_DEFAULT,"WAOSVersion status +%{public}ds %{public}s: %{public}s; called=%{public}s",delay,names[j],states[state],called?"yes":"no");
+            }
+        });
+    }
+}
 static int respond(const char *value, void *out, size_t *size) {
     if (!size) { errno=EFAULT; return -1; }
     size_t required=strlen(value)+1;
@@ -60,7 +80,11 @@ static int byName(const char *name,void *out,size_t *size,void *in,size_t inSize
         }
         if (!strcmp(name,"kern.osversion")) {
             const char *value=namedBuildEnabled ? selectedBuildC : NULL;
-            if (value && value[0]) return respond(value,out,size);
+            if (value && value[0]) {
+                int result=respond(value,out,size);
+                if (result==0 && out) WADiagSeen(WADiagNamed);
+                return result;
+            }
         }
     }
     if (originalByName) return originalByName(name,out,size,in,inSize);
@@ -74,10 +98,12 @@ static void installByName(void) {
     originalByName=dlsym(RTLD_NEXT,"sysctlbyname");
     if (!originalByName || originalByName==byName) {
         originalByName=NULL;
+        if (namedBuildEnabled) WADiagSet(WADiagNamed,WADiagUnavailable);
         return;
     }
     struct wa_rebinding binding={"sysctlbyname",(void *)byName};
-    wa_rebind_symbols(&binding,1);
+    int result=wa_rebind_symbols(&binding,1);
+    if (namedBuildEnabled) WADiagSet(WADiagNamed,result==0 ? WADiagRegistered : WADiagUnavailable);
 }
 static int byMIB(int *name,unsigned len,void *out,size_t *size,void *in,size_t inSize) {
     if (enabled && !in && !inSize && name) {
@@ -328,15 +354,21 @@ static void installPayloadHooks(void) {
         return;
     }
     Class cls=NSClassFromString(@"WAPBClientPayload_UserAgent");
-    if (!cls) return;
+    if (!cls) {
+        if (hookEnabled(@"HookPayloadVersion")) WADiagSet(WADiagVersion,WADiagNoClass);
+        if (hookEnabled(@"HookPayloadBuild")) WADiagSet(WADiagBuild,WADiagNoClass);
+        return;
+    }
     NSArray *fields=@[@"osVersion",@"osBuildNumber"];
     NSArray *setters=@[@"setOsVersion:",@"setOsBuildNumber:"];
     NSArray *values=@[version,build];
     for (NSUInteger i=0;i<fields.count;i++) {
         if (!hookEnabled(i==0?@"HookPayloadVersion":@"HookPayloadBuild")) continue;
+        unsigned diagIndex=i==0 ? WADiagVersion : WADiagBuild;
         objc_property_t property=class_getProperty(cls,[fields[i] UTF8String]);
         const char *attributes=property ? property_getAttributes(property) : NULL;
         if (!attributes || !strstr(attributes,"T@\"NSString\"")) {
+            WADiagSet(diagIndex,WADiagProperty);
             continue;
         }
         SEL setter=NSSelectorFromString(setters[i]);
@@ -348,6 +380,7 @@ static void installPayloadHooks(void) {
             method_getArgumentType(method,2,argumentType,sizeof(argumentType));
         }
         if (!method || method_getNumberOfArguments(method)!=3 || resultType[0]!='v' || argumentType[0]!='@') {
+            WADiagSet(diagIndex,WADiagSetter);
             continue;
         }
         SEL getter=NSSelectorFromString(fields[i]);
@@ -357,16 +390,18 @@ static void installPayloadHooks(void) {
         if (getterMethod) method_getReturnType(getterMethod,getterType,sizeof(getterType));
         // Validate the complete field before modifying either accessor.
         if (!getterMethod || method_getNumberOfArguments(getterMethod)!=2 || getterType[0]!='@') {
+            WADiagSet(diagIndex,WADiagGetter);
             continue;
         }
         IMP original=method_getImplementation(method);
         NSString *replacement=values[i];
         IMP hook=imp_implementationWithBlock(^(id receiver,id value) {
-            if (enabled) value=replacement;
+            if (enabled) { value=replacement; WADiagSeen(diagIndex); }
             ((void(*)(id,SEL,id))original)(receiver,setter,value);
         });
         class_replaceMethod(cls,setter,hook,method_getTypeEncoding(method));
-        installStringGetter(cls,getter,replacement);
+        BOOL getterInstalled=installStringGetter(cls,getter,replacement);
+        WADiagSet(diagIndex,getterInstalled ? WADiagInstalled : WADiagGetter);
     }
 }
 // Optional app-internal OS version reporting. Never load additional frameworks
@@ -527,6 +562,12 @@ __attribute__((constructor)) static void initialize(void) {
         if (business && !WASettingBool(settings,@"IncludeBusiness")) return;
         // Missing settings or all switches OFF must install no hooks.
         if (!settings || !anyHook) return;
+        waDiagEnabled=WASettingBool(settings,@"StatusDiagnostics");
+        if (!hookEnabled(@"HookPayloadVersion")) WADiagSet(WADiagVersion,WADiagOff);
+        if (!hookEnabled(@"HookPayloadBuild")) WADiagSet(WADiagBuild,WADiagOff);
+        if (!hookEnabled(@"HookProcessVersion")) WADiagSet(WADiagProcess,WADiagOff);
+        if (!hookEnabled(@"HookNamedOSBuild")) WADiagSet(WADiagNamed,WADiagOff);
+        WAScheduleStatus();
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
         installDeprecationImports();
         installDeprecationHooks();
@@ -601,8 +642,10 @@ __attribute__((constructor)) static void initialize(void) {
         IMP original=method_getImplementation(m);
         class_replaceMethod(NSProcessInfo.class,@selector(operatingSystemVersion),imp_implementationWithBlock(^NSOperatingSystemVersion(id receiver) {
             if (!enabled) return ((NSOperatingSystemVersion(*)(id,SEL))original)(receiver,@selector(operatingSystemVersion));
+            WADiagSeen(WADiagProcess);
             return targetVersion;
         }),method_getTypeEncoding(m));
+        WADiagSet(WADiagProcess,WADiagInstalled);
         // Availability must describe the installed OS, even if Foundation delegates
         // its check to the version getter above. Preserve the pre-hook OS snapshot.
         m=class_getInstanceMethod(NSProcessInfo.class,@selector(isOperatingSystemAtLeastVersion:));

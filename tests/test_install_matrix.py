@@ -21,6 +21,7 @@ pre=r'''
 #import <CoreFoundation/CoreFoundation.h>
 #import <objc/runtime.h>
 #import "WASettings.h"
+#include "StatusDiagnostics.h"
 #include <assert.h>
 #include <string.h>
 static NSDictionary *hookSettings;
