@@ -18,42 +18,6 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
-			<string>HookNamedSupportVersion</string>
-			<key>label</key>
-			<string>iOS Support Version</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>sysctlbyname · kern.iossupportversion</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS version when WhatsApp queries kern.iossupportversion.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookNamedProductVersion</string>
-			<key>label</key>
-			<string>Named Product Version</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>sysctlbyname · kern.osproductversion</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS version when WhatsApp queries kern.osproductversion.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
 			<string>HookPayloadVersion</string>
 			<key>label</key>
 			<string>App Payload Version</string>
@@ -65,42 +29,6 @@
 			<string>WAPBClientPayload_UserAgent.osVersion</string>
 			<key>waDescription</key>
 			<string>Sets the target iOS version in WhatsApp's client user-agent payload.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookPayloadBuild</string>
-			<key>label</key>
-			<string>App Payload Build</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>WAPBClientPayload_UserAgent.osBuildNumber</string>
-			<key>waDescription</key>
-			<string>Sets the target iOS build in WhatsApp's client user-agent payload.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookNamedOSBuild</string>
-			<key>label</key>
-			<string>Named OS Build</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>sysctlbyname · kern.osversion</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS build when WhatsApp queries kern.osversion.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -144,6 +72,42 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
+			<string>HookNamedProductVersion</string>
+			<key>label</key>
+			<string>Named Product Version</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>sysctlbyname · kern.osproductversion</string>
+			<key>waDescription</key>
+			<string>Returns the target iOS version when WhatsApp queries kern.osproductversion.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookNamedSupportVersion</string>
+			<key>label</key>
+			<string>iOS Support Version</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>sysctlbyname · kern.iossupportversion</string>
+			<key>waDescription</key>
+			<string>Returns the target iOS version when WhatsApp queries kern.iossupportversion.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
 			<string>HookDeviceVersion</string>
 			<key>label</key>
 			<string>Device Version</string>
@@ -155,6 +119,42 @@
 			<string>UIDevice.systemVersion</string>
 			<key>waDescription</key>
 			<string>Returns the target iOS version when WhatsApp reads UIDevice.systemVersion.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookPayloadBuild</string>
+			<key>label</key>
+			<string>App Payload Build</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WAPBClientPayload_UserAgent.osBuildNumber</string>
+			<key>waDescription</key>
+			<string>Sets the target iOS build in WhatsApp's client user-agent payload.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookNamedOSBuild</string>
+			<key>label</key>
+			<string>Named OS Build</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>sysctlbyname · kern.osversion</string>
+			<key>waDescription</key>
+			<string>Returns the target iOS build when WhatsApp queries kern.osversion.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
