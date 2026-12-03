@@ -186,9 +186,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>RUNTIME GUARD &amp; APP REPORTING</string>
+			<string>PRIMARY HOOKS</string>
 			<key>footerText</key>
-			<string>Runtime Guard keeps local system APIs and SystemVersion.plist on the installed iOS to avoid unsupported features. WhatsApp-specific reporting uses your selected firmware. Turning the guard off allows local version spoofing and may cause crashes.</string>
+			<string>Runtime Guard and App Payload Version/Build are enabled by default on fresh installs.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -240,6 +240,14 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>ADDITIONAL · APP REPORTING</string>
+			<key>footerText</key>
+			<string>Additional WhatsApp-specific version reporting.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
 			<string>HookWAInternalVersion</string>
@@ -276,7 +284,7 @@
 			<key>label</key>
 			<string>EXPERIMENTAL · VERSION REPORTING</string>
 			<key>footerText</key>
-			<string>Additional app-scoped version-reporting routes. The named queries use the selected firmware only with Runtime Guard off. Keep Runtime Guard on if WhatsApp crashes or freezes. Internal Version Import works independently of the guard. All three are off by default; relaunch after changes.</string>
+			<string>Additional app-scoped version-reporting routes. The named queries use the selected firmware only with Runtime Guard off. Internal Version Import works independently of the guard. All three are off by default; relaunch after changes.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

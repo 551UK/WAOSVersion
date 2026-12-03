@@ -259,7 +259,7 @@ static NSDictionary *WABundledFirmware(void) {
     NSString *subtitle=[specifier propertyForKey:@"waSubtitle"];
     if ([[specifier propertyForKey:@"key"] isEqual:@"SecondaryHooks"]) {
         NSUInteger count=WASecondaryEnabledCount(WAReadSettings()), total=WASecondaryHookKeys().count;
-        subtitle=[NSString stringWithFormat:@"%@ — %lu of %lu enabled",
+        subtitle=[NSString stringWithFormat:@"%@ · %lu/%lu",
             count==0?@"Off":(count==total?@"All on":@"Custom"),
             (unsigned long)count,(unsigned long)total];
     }

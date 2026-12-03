@@ -28,33 +28,19 @@
 		</dict>
 		<dict>
 			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>SECONDARY / EXPERIMENTAL HOOKS</string>
-			<key>footerText</key>
-			<string>Enables all additional hooks for testing. May cause crashes or freezing. Relaunch WhatsApp after changes. Runtime Guard and App Payload Version/Build stay as individually configured. When only some additional hooks are enabled, the switch is on and shows Custom; turn it off to disable them all.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
 			<string>SecondaryHooks</string>
 			<key>label</key>
-			<string>All Secondary / Experimental</string>
+			<string>Secondary / Experimental</string>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<false/>
 			<key>height</key>
-			<integer>76</integer>
+			<integer>52</integer>
 			<key>waSubtitle</key>
-			<string>Off — 0 of 31 enabled</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>APP SUPPORT</string>
+			<string>Off</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -67,6 +53,50 @@
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<false/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>PRIMARY HOOKS</string>
+			<key>footerText</key>
+			<string>Relaunch WhatsApp after changing hooks.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookSysctlByName</string>
+			<key>label</key>
+			<string>Runtime Guard</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookPayloadVersion</string>
+			<key>label</key>
+			<string>App Payload Version</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookPayloadBuild</string>
+			<key>label</key>
+			<string>App Payload Build</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
 		</dict>
 		<dict>
 			<key>cell</key>

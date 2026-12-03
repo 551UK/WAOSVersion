@@ -33,7 +33,7 @@ assert ordered[8:11]==["HookSysctlByName","HookPayloadVersion","HookPayloadBuild
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
-assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','SecondaryHooks','IncludeBusiness','DeviceSpecificVersion'}
+assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','SecondaryHooks','IncludeBusiness','DeviceSpecificVersion','HookSysctlByName','HookPayloadVersion','HookPayloadBuild'}
 assert not any(x.get('cellClass')=='WABrandCell' for x in root_items)
 assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WAHooks'}
 prefs=(root/'prefs/WAPreferences.m').read_text()
@@ -74,7 +74,7 @@ assert query_rows['HookSysctl']['waSubtitle'] == 'sysctl'
 assert query_rows['HookSysctlByName']['label'] == 'Runtime Guard'
 assert query_rows['HookSysctlByName']['waSubtitle'] == 'sysctlbyname · installed iOS for local APIs'
 assert query_rows['HookSysctl']['height'] == query_rows['HookSysctlByName']['height'] == 62
-assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 10
+assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 11
 footer = next(x['footerText'] for x in items if x.get('label') == 'ADDITIONAL · SYSTEM QUERIES')
 assert 'installed firmware' in footer and 'selected target' in footer
 
@@ -82,3 +82,9 @@ assert 'HookCFStream' not in switches and 'CFReadStreamCreateWithFile' not in s
 assert 'HookCFStream' not in h
 assert 'prepareSystemVersionSnapshot();' in s
 assert 'Firmware.plist' in s
+
+main_keys=[x.get('key') for x in root_items]
+assert main_keys.index('SecondaryHooks')==main_keys.index('Enabled')+1
+assert next(x for x in root_items if x.get('key')=='SecondaryHooks')['height']==52
+assert [x.get('key') for x in sections['PRIMARY HOOKS']]==['HookSysctlByName','HookPayloadVersion','HookPayloadBuild']
+assert not any('crash' in x.get('footerText','').lower() or 'freez' in x.get('footerText','').lower() for x in root_items)
