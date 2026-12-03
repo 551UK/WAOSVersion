@@ -62,6 +62,8 @@
 	<false/>
 	<key>HookNamedOSBuild</key>
 	<false/>
+	<key>HookNamedSupportVersion</key>
+	<false/>
 	<key>HookInternalVersionImport</key>
 	<false/>
 	<key>HookDelegateServerExpiry</key>

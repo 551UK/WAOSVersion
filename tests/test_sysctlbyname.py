@@ -10,7 +10,7 @@ pre=r'''
 #include <string.h>
 #include <stddef.h>
 #define MIN(a,b) ((a)<(b)?(a):(b))
-static int calls,namedProductEnabled,namedBuildEnabled;
+static int calls,namedProductEnabled,namedBuildEnabled,namedSupportEnabled;
 static char selectedVersionC[32]="27.2.1",selectedBuildC[32]="24B156";
 static int pass(const char *n,void *o,size_t *s,void *i,size_t l) { calls++; errno=EPERM; return 73; }
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t)=pass;
@@ -39,6 +39,20 @@ int main(void) {
  n=sizeof(out);assert(byName("kern.osproductversion",out,&n,0,0)==73);
  namedProductEnabled=1;n=sizeof(out);assert(byName("kern.osproductversion",out,&n,0,0)==0 && !strcmp(out,"27.2.1"));
  n=sizeof(out);assert(byName("kern.osversion",out,&n,0,0)==0 && !strcmp(out,"24B156"));
+ namedProductEnabled=0; namedBuildEnabled=0;
+ n=sizeof(out);assert(byName("kern.iossupportversion",out,&n,0,0)==73);
+ namedSupportEnabled=1;
+ n=sizeof(out);assert(byName("kern.iossupportversion",out,&n,0,0)==0 && !strcmp(out,"27.2.1"));
+ n=sizeof(out);assert(byName("kern.osproductversion",out,&n,0,0)==73);
+ n=sizeof(out);assert(byName("kern.osversion",out,&n,0,0)==73);
+ strcpy(selectedVersionC,"18.7.12");
+ n=sizeof(out);assert(byName("kern.iossupportversion",out,&n,0,0)==0 && !strcmp(out,"18.7.12"));
+ n=0;assert(byName("kern.iossupportversion",0,&n,0,0)==0 && n==8);
+ n=2;assert(byName("kern.iossupportversion",out,&n,0,0)==-1 && errno==ENOMEM && n==2 && !memcmp(out,"18",2));
+ assert(byName("kern.iossupportversion",out,0,0,0)==-1 && errno==EFAULT);
+ assert(byName("kern.iossupportversion",out,&n,out,1)==73);
+ namedSupportEnabled=0;
+ n=sizeof(out);assert(byName("kern.iossupportversion",out,&n,0,0)==73);
  originalByName=0;assert(byName("other",out,&n,0,0)==-1 && errno==ENOSYS);
 }
 '''

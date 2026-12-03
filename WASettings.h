@@ -90,7 +90,7 @@ static inline NSDictionary *WALatestSignedFirmware(id response, NSString *model)
 // A valid settings dictionary may use default-ON keys. Missing/unreadable settings
 // must NEVER turn disabled hooks back on. Changes require an app relaunch.
 static inline NSArray *WAExperimentalReportingKeys(void) {
-    return @[@"HookNamedProductVersion",@"HookNamedOSBuild",@"HookInternalVersionImport"];
+    return @[@"HookNamedProductVersion",@"HookNamedOSBuild",@"HookNamedSupportVersion",@"HookInternalVersionImport"];
 }
 static inline NSArray *WABuildExpiryHookKeys(void) {
     return @[@"HookDelegateServerExpiry",@"HookInitializationServerExpiry",@"HookInitializationBuildExpired",@"HookRootBuildExpired"];

@@ -28,3 +28,16 @@ for model in ('iPhone8,1','iPhone8,2','iPhone8,4','iPhone9,1','iPhone9,2','iPhon
 for path in ('Makefile','prefs/Makefile','helper/Makefile'):
     assert 'iphone:clang:16.5:15.1' in (r/path).read_text()
 assert 'firmware (>= 15.1)' in (r/'control').read_text()
+
+# Version-reporting paths must share the selected firmware pair, not literals.
+import re
+assert not re.search(r'@"\d+\.\d+(?:\.\d+)?"',s), 'Hardcoded iOS version in hook implementation'
+assert 'version=[profile[@"ProductVersion"] copy]; build=[profile[@"ProductBuildVersion"] copy];' in s
+assert 'strcpy(selectedVersionC,version.UTF8String); strcpy(selectedBuildC,build.UTF8String);' in s
+assert 'NSArray *values=@[version,build];' in s
+assert 'copy[@"ProductVersion"]=version;' in s
+assert 'copy[@"ProductBuildVersion"]=build;' in s
+assert 'return targetVersion;' in s
+assert 'return respond(selectedVersionC,out,size);' in s
+assert 'return actual.patchVersion>=q.patchVersion;' in s
+print('Shared firmware configuration and truthful API availability: PASS')

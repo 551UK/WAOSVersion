@@ -236,7 +236,7 @@
 			<key>label</key>
 			<string>EXPERIMENTAL · VERSION REPORTING</string>
 			<key>footerText</key>
-			<string>Additional app-scoped version-reporting routes. All three are off by default; relaunch after changes.</string>
+			<string>Additional app-scoped version-reporting routes. All four are off by default; relaunch after changes.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -251,6 +251,22 @@
 			<false/>
 			<key>waSubtitle</key>
 			<string>sysctlbyname · kern.osproductversion</string>
+			<key>height</key>
+			<integer>62</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookNamedSupportVersion</string>
+			<key>label</key>
+			<string>iOS Support Version</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>sysctlbyname · kern.iossupportversion</string>
 			<key>height</key>
 			<integer>62</integer>
 		</dict>

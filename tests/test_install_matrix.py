@@ -25,7 +25,7 @@ pre=r'''
 #include <string.h>
 static NSDictionary *hookSettings;
 static NSMutableSet *installed;
-static BOOL enabled=YES, namedProductEnabled, namedBuildEnabled;
+static BOOL enabled=YES, namedProductEnabled, namedBuildEnabled, namedSupportEnabled;
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 static int byName(const char *a,void *b,size_t *c,void *d,size_t e) { return 0; }
 static NSString *version=@"27.2.1",*build=@"24B156",*descriptionString=@"Version 27.2.1";
@@ -114,7 +114,7 @@ int main(void) { @autoreleasepool {
     runInstallers(); assert(installed.count==0);
     hookSettings=nil; runInstallers(); assert(installed.count==0);
     hookSettings=flags;
-    for (NSString *key in @[@"HookNamedProductVersion",@"HookNamedOSBuild"]) {
+    for (NSString *key in @[@"HookNamedProductVersion",@"HookNamedOSBuild",@"HookNamedSupportVersion"]) {
         flags[key]=@YES; runInstallers(); assert([installed isEqualToSet:[NSSet setWithObject:@"sysctlbyname"]]);
         flags[key]=@NO;
     }

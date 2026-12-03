@@ -4,7 +4,7 @@ import plistlib
 r=Path(__file__).resolve().parents[1]
 s=(r/'Tweak.m').read_text()
 h=(r/'WASettings.h').read_text()
-keys=["HookNamedProductVersion","HookNamedOSBuild","HookInternalVersionImport"]
+keys=["HookNamedProductVersion","HookNamedOSBuild","HookNamedSupportVersion","HookInternalVersionImport"]
 rows=plistlib.loads((r/'prefs/Resources/Hooks.plist').read_bytes())['items']
 for k in keys:
     assert next(x for x in rows if x.get('key')==k)['default'] is False

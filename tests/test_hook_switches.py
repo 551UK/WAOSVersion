@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
 items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
-assert len(switches)==33
+assert len(switches)==34
 recommended=['HookPayloadVersion', 'HookPayloadBuild']
 assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
@@ -24,7 +24,7 @@ assert 'HookNamedSysctl' not in switches and 'HookNamedSysctl' not in h
 # Reject retired identifiers, not substrings of unrelated identifiers.
 assert not re.search(r"\b(?:originalNamedSysctl|namedSysctl|respondNamed|namedVersion|namedBuild)\b", s)
 assert 'wa_rebind_symbols(&binding,1)' in s
-print('Thirty-three hook switches and install gates: PASS')
+print('Thirty-four hook switches and install gates: PASS')
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
@@ -69,7 +69,7 @@ assert next(x for x in root_items if x.get('detail')=='WAHooks')['label']=='Hook
 assert plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['title']=='Hook Configuration'
 
 # Keep the two system query rows visually consistent and use one section footer.
-query_rows = {x['key']: x for x in items if x.get('key') in ('HookSysctl', 'HookNamedProductVersion', 'HookNamedOSBuild')}
+query_rows = {x['key']: x for x in items if x.get('key') in ('HookSysctl', 'HookNamedProductVersion', 'HookNamedOSBuild', 'HookNamedSupportVersion')}
 assert query_rows['HookSysctl']['label'] == 'Numeric System Query'
 assert query_rows['HookSysctl']['waSubtitle'] == 'sysctl'
 assert all(row['height']==62 for row in query_rows.values())
@@ -97,3 +97,6 @@ assert next(x for x in root_items if x.get('key')=='SecondaryHooks')['height']==
 assert 'PRIMARY HOOKS' not in sections
 assert [x.get('label') for x in items if x.get('cell')=='PSGroupCell'].count('PRIMARY HOOKS')==1
 assert not any('crash' in x.get('footerText','').lower() or 'freez' in x.get('footerText','').lower() for x in root_items)
+
+assert query_rows['HookNamedSupportVersion']['label']=='iOS Support Version'
+assert query_rows['HookNamedSupportVersion']['waSubtitle']=='sysctlbyname · kern.iossupportversion'

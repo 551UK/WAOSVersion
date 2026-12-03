@@ -28,7 +28,7 @@ static CFPropertyListRef (*originalParse)(CFAllocatorRef, CFDataRef, CFOptionFla
 static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME];
 static size_t productLen, buildLen;
 static char selectedVersionC[32], selectedBuildC[32];
-static BOOL namedProductEnabled, namedBuildEnabled;
+static BOOL namedProductEnabled, namedBuildEnabled, namedSupportEnabled;
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 
 static BOOL hookEnabled(NSString *key) {
@@ -70,6 +70,9 @@ static int byName(const char *name,void *out,size_t *size,void *in,size_t inSize
             const char *value=namedProductEnabled ? selectedVersionC : NULL;
             if (value && value[0]) return respond(value,out,size);
         }
+        if (!strcmp(name,"kern.iossupportversion") && namedSupportEnabled && selectedVersionC[0]) {
+            return respond(selectedVersionC,out,size);
+        }
         if (!strcmp(name,"kern.osversion")) {
             const char *value=namedBuildEnabled ? selectedBuildC : NULL;
             if (value && value[0]) return respond(value,out,size);
@@ -81,7 +84,8 @@ static int byName(const char *name,void *out,size_t *size,void *in,size_t inSize
 static void installByName(void) {
     namedProductEnabled=hookEnabled(@"HookNamedProductVersion");
     namedBuildEnabled=hookEnabled(@"HookNamedOSBuild");
-    if (!namedProductEnabled && !namedBuildEnabled) return;
+    namedSupportEnabled=hookEnabled(@"HookNamedSupportVersion");
+    if (!namedProductEnabled && !namedBuildEnabled && !namedSupportEnabled) return;
     originalByName=dlsym(RTLD_NEXT,"sysctlbyname");
     if (!originalByName || originalByName==byName) {
         originalByName=NULL;
