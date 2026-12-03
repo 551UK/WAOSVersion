@@ -162,7 +162,7 @@ static NSDictionary *WABundledFirmware(void) {
     table.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
 
     UIView *header = [[UIView alloc] initWithFrame:CGRectMake(
-        0, 0, CGRectGetWidth(table.bounds), 140)];
+        0, 0, CGRectGetWidth(table.bounds), 145)];
     header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     UIView *hero = [UIView new];
     hero.frame = CGRectMake(16, 16, MAX(0, CGRectGetWidth(header.bounds) - 32), 110);
@@ -210,7 +210,7 @@ static NSDictionary *WABundledFirmware(void) {
 
     UILabel *tagline = [UILabel new];
     tagline.translatesAutoresizingMaskIntoConstraints = NO;
-    tagline.text = main ? @"iOS spoofing for WhatsApp" : @"40 configurable controls";
+    tagline.text = main ? @"iOS spoofing for WhatsApp" : @"45 configurable controls";
     tagline.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     tagline.textColor = [UIColor colorWithWhite:1 alpha:0.70];
     [hero addSubview:tagline];

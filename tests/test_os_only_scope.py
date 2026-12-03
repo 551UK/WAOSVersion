@@ -2,7 +2,7 @@
 from pathlib import Path
 import re
 source=(Path(__file__).resolve().parents[1]/'Tweak.m').read_text()
-for forbidden in ('WAAppExpirationDate', 'WABuildDate', 'WABuildHash', 'WABuildVersion', 'expireBuild', 'setPrimary:', 'setSecondary:', 'setTertiary:', 'setQuaternary:'):
+for forbidden in ('WABuildDate', 'WABuildHash', 'WABuildVersion', 'setPrimary:', 'setSecondary:', 'setTertiary:', 'setQuaternary:'):
     assert forbidden not in source, f'Non-OS behaviour found: {forbidden}'
 assert 'NSArray *fields=@[@"osVersion",@"osBuildNumber"];' in source
 assert 'NSArray *setters=@[@"setOsVersion:",@"setOsBuildNumber:"];' in source

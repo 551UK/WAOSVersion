@@ -98,9 +98,12 @@ static inline NSArray *WABuildExpiryHookKeys(void) {
 static inline NSArray *WADeprecationImportKeys(void) {
     return @[@"HookPlatformDeprecatedImport",@"HookDeprecationNagsImport",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffPassedImport"];
 }
+static inline NSArray *WAAdditionalExpiryKeys(void) {
+    return @[@"HookStoredExpiryDate",@"HookAppExpiryDate",@"HookDelegateExpiredRead",@"HookRootExpireAction",@"HookUpdateAlert"];
+}
 static inline BOOL WAHookEnabled(NSDictionary *settings, NSString *key) {
     id value=settings[key];
-    return [settings isKindOfClass:NSDictionary.class] && (!value ? ![key isEqual:@"HookHideUpdateBanner"] && ![key isEqual:@"HookExpiryWarning"] && ![[[WAExperimentalReportingKeys() arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()] arrayByAddingObjectsFromArray:WADeprecationImportKeys()] containsObject:key] : ([value isKindOfClass:NSNumber.class] && [value boolValue]));
+    return [settings isKindOfClass:NSDictionary.class] && (!value ? ![key isEqual:@"HookHideUpdateBanner"] && ![key isEqual:@"HookExpiryWarning"] && ![WAAdditionalExpiryKeys() containsObject:key] && ![[[WAExperimentalReportingKeys() arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()] arrayByAddingObjectsFromArray:WADeprecationImportKeys()] containsObject:key] : ([value isKindOfClass:NSNumber.class] && [value boolValue]));
 }
 static inline NSArray *WADeprecationHookKeys(void) {
     return @[@"HookPlatformDeprecated",@"HookDeprecationNags",@"HookDeprecationCutoffDate",@"HookDeprecationCutoffPassed"];
@@ -113,13 +116,13 @@ static inline NSArray *WALegacyHookKeys(void) {
     return [WAOriginalHookKeys() arrayByAddingObjectsFromArray:WAExperimentalReportingKeys()];
 }
 static inline NSArray *WAHookKeys(void) {
-    return [[[[WALegacyHookKeys() arrayByAddingObjectsFromArray:WADeprecationHookKeys()] arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()] arrayByAddingObjectsFromArray:WADeprecationImportKeys()] arrayByAddingObjectsFromArray:@[@"HookHideUpdateBanner",@"HookExpiryWarning"]];
+    return [[[[WALegacyHookKeys() arrayByAddingObjectsFromArray:WADeprecationHookKeys()] arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()] arrayByAddingObjectsFromArray:WADeprecationImportKeys()] arrayByAddingObjectsFromArray:[WAAdditionalExpiryKeys() arrayByAddingObjectsFromArray:@[@"HookHideUpdateBanner",@"HookExpiryWarning"]]];
 }
 
 // Fresh-install defaults are explicit in DefaultSettings.plist. Keep the legacy
 // missing-key policy above so upgrades preserve existing effective choices.
 static inline NSArray *WAPrimaryHookKeys(void) {
-    return @[@"HookPayloadVersion",@"HookNamedSupportVersion",@"HookNamedProductVersion",@"HookPayloadBuild",@"HookNamedOSBuild",@"HookInternalVersionImport",@"HookWAInternalVersion",@"HookDeviceVersion",@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookInitializationServerExpiry",@"HookDelegateServerExpiry",@"HookHideUpdateBanner",@"HookExpiryWarning",@"HookPlatformDeprecatedImport",@"HookPlatformDeprecated",@"HookDeprecationCutoffPassedImport",@"HookDeprecationCutoffPassed",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffDate",@"HookDeprecationNagsImport",@"HookDeprecationNags"];
+    return @[@"HookPayloadVersion",@"HookNamedSupportVersion",@"HookNamedProductVersion",@"HookPayloadBuild",@"HookNamedOSBuild",@"HookInternalVersionImport",@"HookWAInternalVersion",@"HookDeviceVersion",@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookInitializationServerExpiry",@"HookDelegateServerExpiry",@"HookHideUpdateBanner",@"HookExpiryWarning",@"HookStoredExpiryDate",@"HookAppExpiryDate",@"HookDelegateExpiredRead",@"HookRootExpireAction",@"HookUpdateAlert",@"HookPlatformDeprecatedImport",@"HookPlatformDeprecated",@"HookDeprecationCutoffPassedImport",@"HookDeprecationCutoffPassed",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffDate",@"HookDeprecationNagsImport",@"HookDeprecationNags"];
 }
 static inline NSArray *WASecondaryHookKeys(void) {
     NSMutableArray *keys=[NSMutableArray arrayWithArray:WAHookKeys()];

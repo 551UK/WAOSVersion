@@ -9,11 +9,18 @@ fixture = r'''
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #include <assert.h>
-@interface UIView : NSObject
+@interface UIResponder : NSObject
+@property(assign) UIResponder *nextResponder;
+@end
+@implementation UIResponder @end
+@interface UIView : UIResponder
+@property(assign) UIView *window;
+- (void)didMoveToWindow;
 @property BOOL hidden;
 @property(copy) NSArray *subviews;
 @end
 @implementation UIView
+- (void)didMoveToWindow {}
 @end
 #define VIEW(name) @interface name : UIView @end @implementation name @end
 VIEW(UITableViewCell) VIEW(UICollectionViewCell) VIEW(UINavigationBar) VIEW(UITabBar)
@@ -40,13 +47,29 @@ static int reminders;
 @end
 @interface UITextView : UILabel @end
 @implementation UITextView @end
-@interface UIViewController : NSObject
+@interface UIViewController : UIResponder
+@property(copy) NSString *title;
+- (void)presentViewController:(UIViewController *)target animated:(BOOL)animated completion:(void (^)(void))completion;
 @property(strong) UIView *viewIfLoaded;
 - (void)viewDidLayoutSubviews;
 @end
+static int presentations;
 @implementation UIViewController
+- (void)presentViewController:(UIViewController *)target animated:(BOOL)animated completion:(void (^)(void))completion { presentations++; if (completion) completion(); }
 - (void)viewDidLayoutSubviews {}
 @end
+enum { UIAlertControllerStyleAlert=1 };
+@interface UIAlertAction : NSObject
+@property(copy) NSString *title;
+@end
+@implementation UIAlertAction @end
+@interface UIAlertController : UIViewController
+@property NSInteger preferredStyle;
+@property(copy) NSArray *actions;
+@property(copy) NSArray *textFields;
+@property(copy) NSString *message;
+@end
+@implementation UIAlertController @end
 @interface WAChatListController : UIViewController @end
 @implementation WAChatListController @end
 '''
@@ -76,6 +99,19 @@ int main(void) { @autoreleasepool {
     [chats viewDidLayoutSubviews]; assert(!notice.hidden);
     notice.hidden=YES;
     [chats viewDidLayoutSubviews]; assert(notice.hidden);
+    notice.hidden=NO;
+    notice.hidden=NO; notice.nextResponder=chats; notice.window=notice;
+    label.text=@"Update to the latest version of iOS";
+    [notice didMoveToWindow]; assert(notice.hidden);
+    WAInstallUpdateAlertFilter();
+    UIAlertController *alert=[UIAlertController new]; alert.preferredStyle=UIAlertControllerStyleAlert;
+    UIAlertAction *ok=[UIAlertAction new]; ok.title=@"OK"; alert.actions=@[ok];
+    alert.message=label.text;
+    __block BOOL completed=NO;
+    [chats presentViewController:alert animated:NO completion:^{ completed=YES; }];
+    assert(completed && presentations==0);
+    ok.title=@"Continue"; [chats presentViewController:alert animated:NO completion:nil];
+    assert(presentations==1);
     notice.hidden=NO;
     UITableViewCell *cell=[UITableViewCell new]; cell.subviews=@[notice];
     chats.viewIfLoaded=cell; label.text=@"iOS Update Required";

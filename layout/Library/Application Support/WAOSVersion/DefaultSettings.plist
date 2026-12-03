@@ -86,5 +86,15 @@
 	<true/>
 	<key>HookExpiryWarning</key>
 	<true/>
+	<key>HookStoredExpiryDate</key>
+	<true/>
+	<key>HookAppExpiryDate</key>
+	<true/>
+	<key>HookDelegateExpiredRead</key>
+	<true/>
+	<key>HookRootExpireAction</key>
+	<true/>
+	<key>HookUpdateAlert</key>
+	<true/>
 </dict>
 </plist>

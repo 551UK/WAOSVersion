@@ -14,10 +14,12 @@ Under **Primary Hooks → iOS Update Popup**, four switches target the checks Wh
 
 A separate **Hide iOS Update Banner** switch checks whether the update banner is eligible to appear and also hides recognised English-language reminders in the chat list. **Hide Build Expiry Reminders** controls the separate warnings about an expiring WhatsApp build.
 
+The popup section also has individual switches for the saved server expiry date, the app build’s expiry date, the delegate expiry check, the main-screen expiry action, and single-button iOS update alerts.
+
 ## Set it up your way
 
-- **Start with the defaults.** On a fresh install, the 22 primary hooks are on. The 18 secondary hooks cover additional checks and start off.
+- **Start with the defaults.** On a fresh install, the 27 primary hooks are on. The 18 secondary hooks cover additional checks and start off.
 - **Pick your firmware.** Use the bundled target, enter a version and build yourself, or tap **Check Latest Firmware** to look up a signed release for your model.
-- **Choose exactly what runs.** Each of the 40 hooks has its own switch and a short explanation. WhatsApp Business has a separate switch if you want it to use the same settings.
+- **Choose exactly what runs.** Each of the 45 hooks has its own switch and a short explanation. WhatsApp Business has a separate switch if you want it to use the same settings.
 
 After installing, open **Settings → WAOSVersion** once, then fully close and reopen WhatsApp. Relaunch the app after changing hooks or firmware. If you change the master switch, respring first.

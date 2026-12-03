@@ -164,7 +164,7 @@
 			<key>label</key>
 			<string>PRIMARY HOOKS · iOS UPDATE POPUP</string>
 			<key>footerText</key>
-			<string>The first four switches target the full-screen expiry message. The last two control the chat-list banner and build expiry reminders.</string>
+			<string>These switches cover expiry dates, build checks and update notices. Each can be tested on its own.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -271,6 +271,96 @@
 			<string>Build expiry warning · with or without a date</string>
 			<key>waDescription</key>
 			<string>Stops WhatsApp from showing reminders that this app build is about to expire.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookStoredExpiryDate</string>
+			<key>label</key>
+			<string>Saved Server Expiry Date</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>NSUserDefaults · stored expiry date</string>
+			<key>waDescription</key>
+			<string>Ignores the saved WhatsApp expiry date when the app reads it. The stored value stays intact.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookAppExpiryDate</string>
+			<key>label</key>
+			<string>WhatsApp Build Expiry Date</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WAAppExpirationDate</string>
+			<key>waDescription</key>
+			<string>Reports a far-future date when WhatsApp asks when its own build expires.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDelegateExpiredRead</string>
+			<key>label</key>
+			<string>Delegate Expiry Check</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WhatsAppAppDelegate.isBuildExpired</string>
+			<key>waDescription</key>
+			<string>Reports the build as unexpired when the app delegate checks it.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookRootExpireAction</string>
+			<key>label</key>
+			<string>Main Screen Expiry Action</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WARootViewController.expireBuild</string>
+			<key>waDescription</key>
+			<string>Skips the action that marks the build expired on the main screen.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookUpdateAlert</string>
+			<key>label</key>
+			<string>Hide iOS Update Alert</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>UIAlertController · iOS update reminder</string>
+			<key>waDescription</key>
+			<string>Hides recognised iOS update alerts with a single dismiss button.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>

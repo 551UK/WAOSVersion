@@ -18,6 +18,7 @@
 
 extern void WAInstallChatListBannerFilter(void);
 extern void WAInstallExpiryWarningFilter(void);
+extern void WAInstallUpdateAlertFilter(void);
 
 // One profile drives every replacement. An unverified profile is never enabled.
 static NSString *version, *build, *descriptionString, *realVersion, *realBuild;
@@ -444,11 +445,11 @@ static void ignoreServerExpiry(id receiver, SEL selector) {}
 static BOOL buildNotExpired(id receiver, SEL selector) { return NO; }
 static void installBuildExpiryHooks(void) {
     NSString *keys[]={@"HookDelegateServerExpiry",@"HookInitializationServerExpiry",
-        @"HookInitializationBuildExpired",@"HookRootBuildExpired"};
+        @"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookDelegateExpiredRead",@"HookRootExpireAction"};
     NSString *classes[]={@"WhatsAppAppDelegate",@"WARootViewControllerInitializationManager",
-        @"WARootViewControllerInitializationManager",@"WARootViewController"};
-    const char *selectors[]={"setBuildExpiredByServer","setBuildExpiredByServer","isBuildExpired","isBuildExpired"};
-    for (NSUInteger i=0;i<4;i++) {
+        @"WARootViewControllerInitializationManager",@"WARootViewController",@"WhatsAppAppDelegate",@"WARootViewController"};
+    const char *selectors[]={"setBuildExpiredByServer","setBuildExpiredByServer","isBuildExpired","isBuildExpired","isBuildExpired","expireBuild"};
+    for (NSUInteger i=0;i<sizeof(selectors)/sizeof(selectors[0]);i++) {
         if (!hookEnabled(keys[i])) continue;
         Class cls=NSClassFromString(classes[i]);
         SEL sel=sel_registerName(selectors[i]);
@@ -457,8 +458,9 @@ static void installBuildExpiryHooks(void) {
         char result[16]={0};
         method_getReturnType(method,result,sizeof(result));
         // ARM64 BOOL is B; older Objective-C declarations may use signed char c.
-        if (i<2 ? strcmp(result,"v")!=0 : (strcmp(result,"B")!=0 && strcmp(result,"c")!=0)) continue;
-        class_replaceMethod(cls,sel,i<2 ? (IMP)ignoreServerExpiry : (IMP)buildNotExpired,
+        BOOL returnsVoid=i<2 || i==5;
+        if (returnsVoid ? strcmp(result,"v")!=0 : (strcmp(result,"B")!=0 && strcmp(result,"c")!=0)) continue;
+        class_replaceMethod(cls,sel,returnsVoid ? (IMP)ignoreServerExpiry : (IMP)buildNotExpired,
                             method_getTypeEncoding(method));
     }
 }
@@ -529,6 +531,22 @@ __attribute__((constructor)) static void initialize(void) {
         installDeprecationImports();
         installDeprecationHooks();
         installBuildExpiryHooks();
+        if (hookEnabled(@"HookStoredExpiryDate")) {
+            SEL read=@selector(objectForKey:);
+            Method method=class_getInstanceMethod(NSUserDefaults.class,read);
+            IMP original=method_getImplementation(method);
+            IMP filtered=imp_implementationWithBlock(^id(NSUserDefaults *defaults, NSString *key) {
+                if ([key isEqualToString:@"appExpirationDeviceDateFromServer"]) return nil;
+                return ((id(*)(id,SEL,id))original)(defaults,read,key);
+            });
+            class_replaceMethod(NSUserDefaults.class,read,filtered,method_getTypeEncoding(method));
+        }
+        if (hookEnabled(@"HookAppExpiryDate") && hookFunction) {
+            void *dateTarget=deprecationTarget("WAAppExpirationDate");
+            static void *originalAppDate;
+            if (dateTarget) hookFunction(dateTarget,(void *)deprecationFutureDate,&originalAppDate);
+        }
+        if (hookEnabled(@"HookUpdateAlert")) WAInstallUpdateAlertFilter();
         if (hookEnabled(@"HookHideUpdateBanner")) WAInstallChatListBannerFilter();
         if (hookEnabled(@"HookExpiryWarning")) WAInstallExpiryWarningFilter();
         BOOL anyLegacyHook=NO;

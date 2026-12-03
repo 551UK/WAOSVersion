@@ -24,6 +24,7 @@ int main(int argc,char **argv) { @autoreleasepool {
     NSArray *names=@[@"WhatsAppAppDelegate",@"WARootViewControllerInitializationManager",@"WARootViewController"];
     SEL setter=sel_registerName("setBuildExpiredByServer"),getter=sel_registerName("isBuildExpired");
     Class parent=objc_allocateClassPair(NSObject.class,"ExpiryParent",0);
+    class_addMethod(parent,sel_registerName("expireBuild"),(IMP)originalSetter,"v@:");
     class_addMethod(parent,setter,(IMP)originalSetter,"v@:");
     class_addMethod(parent,getter,(IMP)originalGetter,"B@:");
     objc_registerClassPair(parent);
@@ -43,6 +44,8 @@ int main(int argc,char **argv) { @autoreleasepool {
         assert(!WAHookEnabled(@{},keys[i]));
         d[keys[i]]=@((mask>>i)&1);
     }
+    d[@"HookDelegateExpiredRead"]=@((mask>>4)&1);
+    d[@"HookRootExpireAction"]=@((mask>>5)&1);
     settings=mode==3?nil:d;
     installBuildExpiryHooks();
     NSString *targets[]={names[0],names[1],names[1],names[2]};
@@ -57,6 +60,15 @@ int main(int argc,char **argv) { @autoreleasepool {
             assert(setters==!active);
         } else assert(((BOOL(*)(id,SEL))imp)(nil,sel)==!active);
     }
+    Class delegate=NSClassFromString(names[0]);
+    if (delegate && mode!=2) {
+        IMP get=class_getMethodImplementation(delegate,getter);
+        assert(((BOOL(*)(id,SEL))get)(nil,getter)==!(mode!=3 && (mask&16)));
+    }
+    SEL expire=sel_registerName("expireBuild");
+    IMP action=class_getMethodImplementation(NSClassFromString(names[2]),expire);
+    setters=0; ((void(*)(id,SEL))action)(nil,expire);
+    assert(setters==!(mode!=3 && (mask&32)));
     assert(class_getMethodImplementation(parent,setter)==(IMP)originalSetter);
     assert(class_getMethodImplementation(parent,getter)==(IMP)originalGetter);
 } return 0; }
@@ -66,6 +78,6 @@ with tempfile.TemporaryDirectory() as d:
     p.write_text(pre+code+main)
     subprocess.run(['clang','-framework','Foundation','-I'+str(r),str(p),'-o',str(exe)],check=True)
     for mode in range(4):
-        for mask in range(16):
+        for mask in range(64):
             subprocess.run([str(exe),str(mask),str(mode)],check=True)
-print('Build expiry: 16 combinations, missing classes, incompatible signatures, nil settings and inherited-method isolation PASS')
+print('Build expiry: 64 combinations, missing classes, incompatible signatures, nil settings and inherited-method isolation PASS')

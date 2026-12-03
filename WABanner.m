@@ -11,25 +11,41 @@ static BOOL skipContent(UIView *view) {
            [view isKindOfClass:UITabBar.class];
 }
 
+static BOOL isUpdateText(NSString *text) {
+    if (!text.length) return NO;
+    for (NSString *phrase in @[@"iOS update required", @"update your software to protect your account",
+                               @"stop supporting this version of iOS", @"update your phone’s software",
+                               @"update your phone to a newer version of iOS", @"update your phone's software", @"stop supporting your version of iOS",
+                               @"update to the latest version of iOS", @"unsupported version of iOS"]) {
+        if ([text localizedCaseInsensitiveContainsString:phrase]) return YES;
+    }
+    return NO;
+}
+
 static BOOL containsUpdateMessage(UIView *view, NSUInteger depth) {
     if (depth > 8 || skipContent(view)) return NO;
     NSString *text=nil;
     if ([view isKindOfClass:UILabel.class]) text=((UILabel *)view).text;
     else if ([view isKindOfClass:UITextView.class]) text=((UITextView *)view).text;
-    for (NSString *phrase in @[@"iOS update required", @"update your software to protect your account",
-                               @"stop supporting this version of iOS", @"update your phone’s software",
-                               @"update your phone to a newer version of iOS", @"update your phone's software"]) {
-        if ([text localizedCaseInsensitiveContainsString:phrase]) return YES;
-    }
+    if (isUpdateText(text)) return YES;
     for (UIView *child in view.subviews)
         if (containsUpdateMessage(child,depth+1)) return YES;
     return NO;
 }
 
+static BOOL isNoticeView(UIView *view) {
+    NSString *name=NSStringFromClass(view.class);
+    return [name containsString:@"Banner"] || [name containsString:@"Notice"] || [name containsString:@"Promotion"];
+}
+
+static BOOL isChatList(UIViewController *controller) {
+    NSString *name=NSStringFromClass(controller.class);
+    return [name containsString:@"ChatList"] && ![name containsString:@"Conversation"];
+}
+
 static void updateBanners(UIView *view, NSUInteger depth) {
     if (!view || depth > 12 || skipContent(view)) return;
-    NSString *name=NSStringFromClass(view.class);
-    if ([name containsString:@"Banner"] || [name containsString:@"Notice"] || [name containsString:@"Promotion"]) {
+    if (isNoticeView(view)) {
         BOOL owned=objc_getAssociatedObject(view,&hiddenByWAOSVersion)!=nil;
         if (containsUpdateMessage(view,0)) {
             if (!view.hidden) {
@@ -72,15 +88,47 @@ void WAInstallExpiryWarningFilter(void) {
 // Run after the chat list lays out its notices, including notices added after launch.
 void WAInstallChatListBannerFilter(void) {
     installNoticeMethod(NSClassFromString(@"WADeprecationBanner"),NSSelectorFromString(@"isEligible"),(IMP)bannerIneligible,2,YES);
+    SEL attached=@selector(didMoveToWindow);
+    Method move=class_getInstanceMethod(UIView.class,attached);
+    IMP previous=method_getImplementation(move);
+    method_setImplementation(move,imp_implementationWithBlock(^(UIView *view) {
+        ((void (*)(id,SEL))previous)(view,attached);
+        if (!view.window || !isNoticeView(view)) return;
+        for (UIResponder *parent=view.nextResponder;parent;parent=parent.nextResponder) {
+            if ([parent isKindOfClass:UIView.class] && skipContent((UIView *)parent)) return;
+            if ([parent isKindOfClass:UIViewController.class]) {
+                if (isChatList((UIViewController *)parent)) updateBanners(view,0);
+                return;
+            }
+        }
+    }));
     SEL selector=@selector(viewDidLayoutSubviews);
     Method method=class_getInstanceMethod(UIViewController.class,selector);
     if (!method) return;
     IMP original=method_getImplementation(method);
     IMP replacement=imp_implementationWithBlock(^(UIViewController *controller) {
         ((void (*)(id,SEL))original)(controller,selector);
-        NSString *name=NSStringFromClass(controller.class);
-        if ([name containsString:@"ChatList"] && ![name containsString:@"Conversation"])
+        if (isChatList(controller))
             updateBanners(controller.viewIfLoaded,0);
     });
     method_setImplementation(method,replacement);
+}
+
+void WAInstallUpdateAlertFilter(void) {
+    SEL present=@selector(presentViewController:animated:completion:);
+    Method method=class_getInstanceMethod(UIViewController.class,present);
+    IMP original=method_getImplementation(method);
+    method_setImplementation(method,imp_implementationWithBlock(^(UIViewController *sender, UIViewController *target, BOOL animated, void (^completion)(void)) {
+        if ([target isKindOfClass:UIAlertController.class]) {
+            UIAlertController *alert=(UIAlertController *)target;
+            UIAlertAction *button=alert.actions.firstObject;
+            if (alert.preferredStyle==UIAlertControllerStyleAlert && alert.actions.count==1 &&
+                !alert.textFields.count && ([button.title isEqualToString:@"OK"] || [button.title isEqualToString:@"Dismiss"]) &&
+                (isUpdateText(alert.title) || isUpdateText(alert.message))) {
+                if (completion) completion();
+                return;
+            }
+        }
+        ((void (*)(id,SEL,id,BOOL,void (^)(void)))original)(sender,present,target,animated,completion);
+    }));
 }
