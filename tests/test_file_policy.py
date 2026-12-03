@@ -58,13 +58,12 @@ with tempfile.TemporaryDirectory() as tmp:
   obj=r'''
 #import <Foundation/Foundation.h>
 #include <assert.h>
-static BOOL enabled=YES,runtimeGuard=YES;
+static BOOL enabled=YES;
 static NSString *realVersion=@"16.3",*realBuild=@"20D47",*version=@"27.2.1",*build=@"24B156";
 '''+dictionary+r'''
 int main(void) { @autoreleasepool {
  NSDictionary *d=@{@"ProductName":@"iPhone OS",@"ProductVersion":realVersion,@"ProductBuildVersion":realBuild};
- assert(replaceSystemDictionary(d)==d);
- runtimeGuard=NO; NSDictionary *v=replaceSystemDictionary(d);
+ NSDictionary *v=replaceSystemDictionary(d);
  assert([v[@"ProductVersion"] isEqual:version] && [v[@"ProductBuildVersion"] isEqual:build]);
  assert([d[@"ProductVersion"] isEqual:realVersion]);
  enabled=NO;assert(replaceSystemDictionary(d)==d);enabled=YES;
@@ -75,6 +74,6 @@ int main(void) { @autoreleasepool {
   f=p/'policy.m'; f.write_text(obj)
   subprocess.run(['clang','-framework','Foundation',str(f),'-o',str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
-  print('SystemVersion dictionary runtime guard: PASS')
+  print('SystemVersion dictionary scoped replacement: PASS')
  else:
   print('Foundation dictionary execution deferred to macOS CI')

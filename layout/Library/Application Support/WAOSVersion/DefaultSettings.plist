@@ -22,8 +22,6 @@
 	<false/>
 	<key>IncludeBusiness</key>
 	<true/>
-	<key>HookSysctlByName</key>
-	<true/>
 	<key>HookCFParser</key>
 	<false/>
 	<key>HookFoundationParser</key>

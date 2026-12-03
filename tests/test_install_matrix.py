@@ -25,8 +25,7 @@ pre=r'''
 #include <string.h>
 static NSDictionary *hookSettings;
 static NSMutableSet *installed;
-static BOOL enabled=YES, runtimeGuard=NO, namedProductEnabled, namedBuildEnabled;
-static NSString *realVersion=@"16.3", *runtimeDescription=@"Version 16.3";
+static BOOL enabled=YES, namedProductEnabled, namedBuildEnabled;
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 static int byName(const char *a,void *b,size_t *c,void *d,size_t e) { return 0; }
 static NSString *version=@"27.2.1",*build=@"24B156",*descriptionString=@"Version 27.2.1";
@@ -43,7 +42,7 @@ static IMP recordReplacement(Class cls,SEL sel,IMP imp,const char *type) {
     [installed addObject:[NSString stringWithFormat:@"%s.%@",class_getName(cls),NSStringFromSelector(sel)]];
     if (cls==NSProcessInfo.class && sel==@selector(operatingSystemVersion)) {
         NSOperatingSystemVersion got=((NSOperatingSystemVersion(*)(id,SEL))imp)(NSProcessInfo.processInfo,sel);
-        NSOperatingSystemVersion want=runtimeGuard?actual:targetVersion;
+        NSOperatingSystemVersion want=targetVersion;
         assert(got.majorVersion==want.majorVersion && got.minorVersion==want.minorVersion && got.patchVersion==want.patchVersion);
     }
     return NULL;
@@ -78,7 +77,6 @@ expected={
 'HookProcessVersionString':['NSProcessInfo.operatingSystemVersionString'],
 'HookProcessVersion':['NSProcessInfo.operatingSystemVersion','NSProcessInfo.isOperatingSystemAtLeastVersion:'],
 'HookSysctl':['sysctl'],
-'HookSysctlByName':['sysctlbyname'],
 'HookPayloadVersion':['WAPBClientPayload_UserAgent.osVersion','WAPBClientPayload_UserAgent.setOsVersion:'],
 'HookPayloadBuild':['WAPBClientPayload_UserAgent.osBuildNumber','WAPBClientPayload_UserAgent.setOsBuildNumber:'],
 'HookWAInternalVersion':['WASystemVersion'],
@@ -103,7 +101,6 @@ int main(void) { @autoreleasepool {
     hookSettings=flags; runInstallers();
     NSMutableSet *all=[NSMutableSet new]; for (NSArray *values in expected.allValues) [all addObjectsFromArray:values];
     assert([installed isEqualToSet:all]);
-    runtimeGuard=YES; runInstallers(); assert([installed isEqualToSet:all]); runtimeGuard=NO;
     for (NSString *key in WAOriginalHookKeys()) {
         for (NSString *k in WAOriginalHookKeys()) flags[k]=@NO;
         flags[key]=@YES; runInstallers();
@@ -116,7 +113,12 @@ int main(void) { @autoreleasepool {
     for (NSString *key in WAOriginalHookKeys()) flags[key]=@NO;
     runInstallers(); assert(installed.count==0);
     hookSettings=nil; runInstallers(); assert(installed.count==0);
-    puts("Actual installers: 23 only-ON + 23 only-OFF + all-ON/all-OFF/missing-settings: PASS");
+    hookSettings=flags;
+    for (NSString *key in @[@"HookNamedProductVersion",@"HookNamedOSBuild"]) {
+        flags[key]=@YES; runInstallers(); assert([installed isEqualToSet:[NSSet setWithObject:@"sysctlbyname"]]);
+        flags[key]=@NO;
+    }
+    puts("Actual installers: 22 only-ON + 22 only-OFF, named query gates and all-ON/all-OFF/missing-settings: PASS");
 } return 0; }
 '''.replace('EXPECTED',expected_literal)
 with tempfile.TemporaryDirectory() as d:

@@ -27,9 +27,6 @@ static NSString *(*originalWASystemVersion)(void);
 static CFPropertyListRef (*originalParse)(CFAllocatorRef, CFDataRef, CFOptionFlags, CFPropertyListFormat *, CFErrorRef *);
 static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME];
 static size_t productLen, buildLen;
-static BOOL runtimeGuard;
-static NSString *runtimeDescription;
-static char runtimeVersionC[32], runtimeBuildC[32];
 static char selectedVersionC[32], selectedBuildC[32];
 static BOOL namedProductEnabled, namedBuildEnabled;
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
@@ -70,11 +67,11 @@ static int respond(const char *value, void *out, size_t *size) {
 static int byName(const char *name,void *out,size_t *size,void *in,size_t inSize) {
     if (name && !in && !inSize) {
         if (!strcmp(name,"kern.osproductversion")) {
-            const char *value=runtimeGuard ? runtimeVersionC : (namedProductEnabled ? selectedVersionC : NULL);
+            const char *value=namedProductEnabled ? selectedVersionC : NULL;
             if (value && value[0]) return respond(value,out,size);
         }
         if (!strcmp(name,"kern.osversion")) {
-            const char *value=runtimeGuard ? runtimeBuildC : (namedBuildEnabled ? selectedBuildC : NULL);
+            const char *value=namedBuildEnabled ? selectedBuildC : NULL;
             if (value && value[0]) return respond(value,out,size);
         }
     }
@@ -84,7 +81,7 @@ static int byName(const char *name,void *out,size_t *size,void *in,size_t inSize
 static void installByName(void) {
     namedProductEnabled=hookEnabled(@"HookNamedProductVersion");
     namedBuildEnabled=hookEnabled(@"HookNamedOSBuild");
-    if (!hookEnabled(@"HookSysctlByName") && !namedProductEnabled && !namedBuildEnabled) return;
+    if (!namedProductEnabled && !namedBuildEnabled) return;
     originalByName=dlsym(RTLD_NEXT,"sysctlbyname");
     if (!originalByName || originalByName==byName) {
         originalByName=NULL;
@@ -96,15 +93,15 @@ static void installByName(void) {
 static int byMIB(int *name,unsigned len,void *out,size_t *size,void *in,size_t inSize) {
     if (enabled && !in && !inSize && name) {
         const char *value=NULL;
-        if (productLen && len==productLen && !memcmp(name,productMIB,len*sizeof(int))) value=runtimeGuard ? runtimeVersionC : selectedVersionC;
-        if (buildLen && len==buildLen && !memcmp(name,buildMIB,len*sizeof(int))) value=runtimeGuard ? runtimeBuildC : selectedBuildC;
+        if (productLen && len==productLen && !memcmp(name,productMIB,len*sizeof(int))) value=selectedVersionC;
+        if (buildLen && len==buildLen && !memcmp(name,buildMIB,len*sizeof(int))) value=selectedBuildC;
         if (value) return respond(value,out,size);
     }
     return originalSysctl(name,len,out,size,in,inSize);
 }
 static NSDictionary *replaceSystemDictionary(NSDictionary *d) {
     // General OS file reads must obey the same runtime policy as sysctl/getters.
-    if (!enabled || runtimeGuard || ![d isKindOfClass:NSDictionary.class] || !realBuild) return d;
+    if (!enabled || ![d isKindOfClass:NSDictionary.class] || !realBuild) return d;
     if (![d[@"ProductName"] isEqual:@"iPhone OS"] || ![d[@"ProductVersion"] isEqual:realVersion] || ![d[@"ProductBuildVersion"] isEqual:realBuild]) return d;
     NSMutableDictionary *copy=[[d mutableCopy] autorelease];
     copy[@"ProductVersion"]=version;
@@ -114,7 +111,7 @@ static NSDictionary *replaceSystemDictionary(NSDictionary *d) {
 }
 static CFPropertyListRef parse(CFAllocatorRef allocator, CFDataRef data, CFOptionFlags options, CFPropertyListFormat *format, CFErrorRef *error) {
     CFPropertyListRef result=originalParse(allocator,data,options,format,error);
-    if (!enabled || runtimeGuard || !result || CFGetTypeID(result)!=CFDictionaryGetTypeID()) return result;
+    if (!enabled || !result || CFGetTypeID(result)!=CFDictionaryGetTypeID()) return result;
     NSDictionary *replacement=replaceSystemDictionary((NSDictionary *)result);
     if (replacement==(id)result) return result;
     // Preserve Create-rule ownership and the requested mutability, including leaves.
@@ -134,7 +131,7 @@ static void installFoundationParser(void) {
     IMP original=method_getImplementation(method);
     IMP hook=imp_implementationWithBlock(^id(id receiver, NSData *data, NSPropertyListReadOptions options, NSPropertyListFormat *format, NSError **error) {
         id result=((id(*)(id,SEL,NSData *,NSPropertyListReadOptions,NSPropertyListFormat *,NSError **))original)(receiver,sel,data,options,format,error);
-        if (!enabled || runtimeGuard || ![result isKindOfClass:NSDictionary.class]) return result;
+        if (!enabled || ![result isKindOfClass:NSDictionary.class]) return result;
         NSDictionary *replacement=replaceSystemDictionary(result);
         if (replacement==result) return result;
         CFPropertyListRef copy=CFPropertyListCreateDeepCopy(kCFAllocatorDefault,(CFPropertyListRef)replacement,options);
@@ -150,7 +147,7 @@ static BOOL isSystemVersionPath(id path) {
     return [path isKindOfClass:NSString.class] && [[path stringByStandardizingPath] isEqual:@"/System/Library/CoreServices/SystemVersion.plist"];
 }
 static id rewriteFileResult(id result, id path) {
-    if (!enabled || runtimeGuard || !result || !isSystemVersionPath(path)) return result;
+    if (!enabled || !result || !isSystemVersionPath(path)) return result;
     if ([result isKindOfClass:NSDictionary.class]) {
         NSDictionary *replacement=replaceSystemDictionary(result);
         if (replacement==result) return result;
@@ -544,26 +541,18 @@ __attribute__((constructor)) static void initialize(void) {
         realVersion=[UIDevice.currentDevice.systemVersion copy];
         char buffer[128]={0}; size_t size=sizeof(buffer);
         if (!sysctlbyname("kern.osversion",buffer,&size,NULL,0) && memchr(buffer,0,sizeof(buffer))) realBuild=[[NSString alloc] initWithUTF8String:buffer];
-        runtimeGuard=WAHookEnabled(settings,@"HookSysctlByName");
-        if (runtimeGuard) {
-            if (!realVersion.length || !realBuild.length || strlen(realVersion.UTF8String)>=sizeof(runtimeVersionC) || strlen(realBuild.UTF8String)>=sizeof(runtimeBuildC)) {
-                enabled=NO; return;
-            }
-            strcpy(runtimeVersionC,realVersion.UTF8String); strcpy(runtimeBuildC,realBuild.UTF8String);
-            runtimeDescription=[[NSString alloc] initWithFormat:@"Version %@ (Build %@)",realVersion,realBuild];
-        }
         productLen=CTL_MAXNAME; buildLen=CTL_MAXNAME;
         if (sysctlnametomib("kern.osproductversion",productMIB,&productLen)) productLen=0;
         if (sysctlnametomib("kern.osversion",buildMIB,&buildLen)) buildLen=0;
         prepareSystemVersionSnapshot();
-        if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),runtimeGuard?realVersion:version);
-        if (hookEnabled(@"HookProcessVersionString")) installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),runtimeGuard?runtimeDescription:descriptionString);
+        if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),version);
+        if (hookEnabled(@"HookProcessVersionString")) installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),descriptionString);
         if (hookEnabled(@"HookProcessVersion")) {
         Method m=class_getInstanceMethod(NSProcessInfo.class,@selector(operatingSystemVersion));
         IMP original=method_getImplementation(m);
         class_replaceMethod(NSProcessInfo.class,@selector(operatingSystemVersion),imp_implementationWithBlock(^NSOperatingSystemVersion(id receiver) {
             if (!enabled) return ((NSOperatingSystemVersion(*)(id,SEL))original)(receiver,@selector(operatingSystemVersion));
-            return runtimeGuard?actual:targetVersion;
+            return targetVersion;
         }),method_getTypeEncoding(m));
         // Availability must describe the installed OS, even if Foundation delegates
         // its check to the version getter above. Preserve the pre-hook OS snapshot.

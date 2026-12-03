@@ -59,7 +59,7 @@ int main(void) {
             assert(WAHookEnabled(@{key:@YES},key));
             assert(!WAHookEnabled(@{key:@"invalid"},key));
         }
-        assert(WAPrimaryHookKeys().count==3 && WASecondaryHookKeys().count==31);
+        assert(WAPrimaryHookKeys().count==2 && WASecondaryHookKeys().count==31);
         NSMutableDictionary *choices=[NSMutableDictionary dictionary];
         for (NSString *key in WAHookKeys()) choices[key]=@NO;
         choices[@"HookPayloadVersion"]=@YES;
@@ -67,7 +67,8 @@ int main(void) {
         assert(WASecondaryEnabledCount(choices)==0);
         for (NSString *key in WASecondaryHookKeys()) choices[key]=@YES;
         assert(WASecondaryEnabledCount(choices)==31);
-        assert(!WAHookEnabled(choices,@"HookSysctlByName"));
+        assert(![WAHookKeys() containsObject:@"HookSysctlByName"]);
+        assert(![WAActiveSettings(@{@"HookSysctlByName":@YES}) objectForKey:@"HookSysctlByName"]);
         assert(WAHookEnabled(choices,@"HookPayloadVersion"));
         assert(!WAHookEnabled(choices,@"HookPayloadBuild"));
         choices[@"HookRootBuildExpired"]=@NO;

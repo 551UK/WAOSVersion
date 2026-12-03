@@ -12,23 +12,7 @@
 			<key>label</key>
 			<string>PRIMARY HOOKS</string>
 			<key>footerText</key>
-			<string>Runtime Guard and App Payload Version/Build are enabled by default on fresh installs.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookSysctlByName</string>
-			<key>label</key>
-			<string>Runtime Guard</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>sysctlbyname · installed iOS for local APIs</string>
-			<key>height</key>
-			<integer>62</integer>
+			<string>App Payload Version and Build are enabled by default on fresh installs.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -252,7 +236,7 @@
 			<key>label</key>
 			<string>EXPERIMENTAL · VERSION REPORTING</string>
 			<key>footerText</key>
-			<string>Additional app-scoped version-reporting routes. The named queries use the selected firmware only with Runtime Guard off. Internal Version Import works independently of the guard. All three are off by default; relaunch after changes.</string>
+			<string>Additional app-scoped version-reporting routes. All three are off by default; relaunch after changes.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -308,7 +292,7 @@
 			<key>label</key>
 			<string>ADDITIONAL · SYSTEM QUERIES</string>
 			<key>footerText</key>
-			<string>Low-level numeric and named queries for the iOS version and build. With Runtime Guard enabled, standard device and process APIs, system queries and system-version file readers use the installed firmware. WhatsApp-specific reporting uses the selected target. Relaunch WhatsApp after changes.</string>
+			<string>Low-level numeric and named queries for the iOS version and build. API availability checks retain the installed iOS version. Relaunch WhatsApp after changes.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -636,7 +620,7 @@
 			<key>label</key>
 			<string>QUICK CONTROLS</string>
 			<key>footerText</key>
-			<string>Ordered by likely relevance to the unsupported-iOS screen, not proven effectiveness. Fresh installs enable Runtime Guard and App Payload Version/Build only. Existing choices are preserved. Relaunch WhatsApp after changes.</string>
+			<string>Ordered by likely relevance to the unsupported-iOS screen, not proven effectiveness. Fresh installs enable App Payload Version/Build only. Existing choices are preserved. Relaunch WhatsApp after changes.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
