@@ -1,0 +1,27 @@
+name: One-time old release cleanup
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/cleanup-old-releases.yml"]
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    if: ${{ github.event.head_commit.message == '[repair release] One-time cleanup of older releases' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preserve v0.3.72 and remove only the eight reviewed older releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest="$(gh api "repos/$GH_REPO/releases/latest")"
+          jq -e '.id == 468039328 and .tag_name == "v0.3.72" and .draft == false and any(.assets[]; .name == "551uk.waosversion_0.3.72_iphoneos-arm64.deb" and .size > 0)' <<< "$latest" >/dev/null
+          for id in 467321807 468016794 468010519 467985067 467951416 467942566 467916828 467374241; do
+            [[ "$id" != 468039328 ]]
+            gh api --method DELETE "repos/$GH_REPO/releases/$id"
+          done
+          gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name'
+          gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[].tag_name'
