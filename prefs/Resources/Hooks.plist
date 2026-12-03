@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>PRIMARY HOOKS</string>
 			<key>footerText</key>
-			<string>Ordered by estimated relevance: iOS reporting, possible shared expiry screen, then local deprecation checks. Popup effects are unconfirmed. On by default for new installs; existing choices are preserved.</string>
+			<string>Ordered by estimated relevance: iOS reporting, possible shared expiry screen, then local deprecation checks. The effect on the iOS update popup is unconfirmed. Direct checks that share one function can affect each other. On by default for new installs; existing choices are preserved.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -28,7 +28,7 @@
 			<key>waSubtitle</key>
 			<string>WAPBClientPayload_UserAgent.osVersion</string>
 			<key>waDescription</key>
-			<string>Sets the target iOS version in the client payload; may affect the iOS popup.</string>
+			<string>Sets the iOS version in the client payload to the target iOS version.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -46,7 +46,7 @@
 			<key>waSubtitle</key>
 			<string>sysctlbyname · kern.iossupportversion</string>
 			<key>waDescription</key>
-			<string>Returns the target iOS support version via sysctl; may feed the iOS popup check.</string>
+			<string>Returns the target iOS version when the app asks for the iOS support version.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -64,7 +64,7 @@
 			<key>waSubtitle</key>
 			<string>sysctlbyname · kern.osproductversion</string>
 			<key>waDescription</key>
-			<string>Returns the target iOS version via sysctl; may feed the iOS popup check.</string>
+			<string>Returns the target iOS version when the app asks for the product version.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -82,7 +82,7 @@
 			<key>waSubtitle</key>
 			<string>WAPBClientPayload_UserAgent.osBuildNumber</string>
 			<key>waDescription</key>
-			<string>Sets the target iOS build in the client payload; may affect the iOS popup.</string>
+			<string>Sets the OS build number in the client payload to the target iOS build.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -100,7 +100,7 @@
 			<key>waSubtitle</key>
 			<string>sysctlbyname · kern.osversion</string>
 			<key>waDescription</key>
-			<string>Returns the target iOS build via sysctl; may feed the iOS popup check.</string>
+			<string>Returns the target iOS build when the app asks for the OS build number.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -118,7 +118,7 @@
 			<key>waSubtitle</key>
 			<string>WASystemVersion · app import</string>
 			<key>waDescription</key>
-			<string>Returns the target iOS version via an app import; popup connection unconfirmed.</string>
+			<string>Returns the target iOS version to callers that import WhatsApp’s version function.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -136,7 +136,7 @@
 			<key>waSubtitle</key>
 			<string>WASystemVersion</string>
 			<key>waDescription</key>
-			<string>Returns the target iOS version via an internal function; popup link unconfirmed.</string>
+			<string>Makes WhatsApp’s internal version function return the target iOS version.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -154,7 +154,7 @@
 			<key>waSubtitle</key>
 			<string>UIDevice.systemVersion</string>
 			<key>waDescription</key>
-			<string>Returns the target iOS version via UIDevice; popup connection unconfirmed.</string>
+			<string>Returns the target iOS version when WhatsApp reads the device’s system version.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -172,7 +172,7 @@
 			<key>waSubtitle</key>
 			<string>WARootViewControllerInitializationManager.isBuildExpired</string>
 			<key>waDescription</key>
-			<string>Returns not expired at startup; may affect the shared iOS update screen.</string>
+			<string>Reports the app build as unexpired during startup. This may affect the shared iOS update screen.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -190,7 +190,7 @@
 			<key>waSubtitle</key>
 			<string>WARootViewController.isBuildExpired</string>
 			<key>waDescription</key>
-			<string>Returns not expired in the main screen; may affect the shared iOS update screen.</string>
+			<string>Reports the app build as unexpired in the root controller. This may affect the shared iOS update screen.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -208,7 +208,7 @@
 			<key>waSubtitle</key>
 			<string>WARootViewControllerInitializationManager.setBuildExpiredByServer</string>
 			<key>waDescription</key>
-			<string>Ignores the startup server expiry flag; may affect the shared iOS update screen.</string>
+			<string>Skips the startup manager’s server-expiry setter. This may affect the shared iOS update screen.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -226,7 +226,7 @@
 			<key>waSubtitle</key>
 			<string>WhatsAppAppDelegate.setBuildExpiredByServer</string>
 			<key>waDescription</key>
-			<string>Ignores the delegate's server expiry flag; may affect the shared iOS update screen.</string>
+			<string>Skips the app delegate’s server-expiry setter. This may affect the shared iOS update screen.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -244,7 +244,7 @@
 			<key>waSubtitle</key>
 			<string>WAIsPlatformDeprecated · app import</string>
 			<key>waDescription</key>
-			<string>Reports iOS as supported via an app import; may affect popup wording.</string>
+			<string>Answers “supported” when an imported call checks whether this iOS is deprecated.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -262,7 +262,7 @@
 			<key>waSubtitle</key>
 			<string>WAIsPlatformDeprecated</string>
 			<key>waDescription</key>
-			<string>Reports iOS as supported in the local check; may affect popup wording.</string>
+			<string>Makes the local platform check report that this iOS is still supported.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -280,7 +280,7 @@
 			<key>waSubtitle</key>
 			<string>WAIsAfterDeprecatedPlatformCutoffDate · app import</string>
 			<key>waDescription</key>
-			<string>Reports the iOS cutoff as not passed via an app import; popup link unconfirmed.</string>
+			<string>Answers “no” when an imported call asks whether the iOS support cutoff has passed.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -298,7 +298,7 @@
 			<key>waSubtitle</key>
 			<string>WAIsAfterDeprecatedPlatformCutoffDate</string>
 			<key>waDescription</key>
-			<string>Reports the local iOS cutoff as not passed; popup connection unconfirmed.</string>
+			<string>Makes the local deadline check report that the iOS support cutoff has not passed.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -316,7 +316,7 @@
 			<key>waSubtitle</key>
 			<string>WADeprecatedPlatformCutOffDate · app import</string>
 			<key>waDescription</key>
-			<string>Returns a future iOS cutoff via an app import; popup connection unconfirmed.</string>
+			<string>Returns a far-future date when an imported call requests the iOS support cutoff.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -334,7 +334,7 @@
 			<key>waSubtitle</key>
 			<string>WADeprecatedPlatformCutOffDate</string>
 			<key>waDescription</key>
-			<string>Returns a future local iOS cutoff date; popup connection unconfirmed.</string>
+			<string>Makes the local cutoff-date function return a date far in the future.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -352,7 +352,7 @@
 			<key>waSubtitle</key>
 			<string>WAShouldShowPlatformDeprecationNags · app import</string>
 			<key>waDescription</key>
-			<string>Reports no iOS deprecation warning via an app import; popup link unconfirmed.</string>
+			<string>Answers “no” when an imported call asks whether to show an iOS support warning.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -370,7 +370,7 @@
 			<key>waSubtitle</key>
 			<string>WAShouldShowPlatformDeprecationNags</string>
 			<key>waDescription</key>
-			<string>Reports no local iOS deprecation warning; popup connection unconfirmed.</string>
+			<string>Makes the local warning check report that an iOS support reminder is unnecessary.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>

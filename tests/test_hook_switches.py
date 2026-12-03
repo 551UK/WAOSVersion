@@ -122,4 +122,5 @@ assert all(('target iOS' in x['waDescription']) == (x['key'] not in non_reportin
 # Shared expiry controls are grouped after direct reporting; their popup effect is unconfirmed.
 assert ordered[8:12] == ["HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry"]
 assert all(x['default'] and 'may affect' in x['waDescription'] for x in items if x.get('key') in ordered[8:12])
-assert all('popup' in x['waDescription'] or 'iOS update screen' in x['waDescription'] for x in items if x.get('key') in recommended)
+assert 'effect on the iOS update popup is unconfirmed' in next(x['footerText'] for x in items if x.get('label')=='PRIMARY HOOKS')
+assert all('cutoff' in x['waDescription'] for x in items if 'Cutoff' in x.get('key',''))

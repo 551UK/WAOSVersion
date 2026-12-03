@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>GENERAL</string>
 			<key>footerText</key>
-			<string>Respring after changing Enable WAOSVersion.</string>
+			<string>The master switch controls both apps. Respring after changing it. Business Support applies the same hook choices to WhatsApp Business after relaunch.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -128,7 +128,7 @@
 			<key>label</key>
 			<string>DEVICE COMPATIBILITY</string>
 			<key>footerText</key>
-			<string>For iPhone XS, XS Max, XR and older supported models with a lower iOS limit. When enabled, the bundled device-specific version takes priority over the manual target.</string>
+			<string>For iPhone XS, XS Max, XR and older supported models with a lower iOS limit. When enabled, a matching device uses its bundled firmware. On an unlisted model, version and build reporting hooks stay inactive.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

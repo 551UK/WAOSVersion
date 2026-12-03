@@ -26,11 +26,14 @@ static int setInjection(BOOL on) {
     return WEXITSTATUS(status);
 }
 
-static NSString *appContainer(NSString *identifier) {
+static NSString *appContainer(NSString *identifier, BOOL *installed) {
     Class cls=NSClassFromString(@"LSApplicationProxy");
     SEL lookup=NSSelectorFromString(@"applicationProxyForIdentifier:");
     if (![cls respondsToSelector:lookup]) return nil;
     id proxy=((id(*)(id,SEL,id))objc_msgSend)(cls,lookup,identifier);
+    SEL installedSelector=NSSelectorFromString(@"isInstalled");
+    if (installed && [proxy respondsToSelector:installedSelector])
+        *installed=((BOOL(*)(id,SEL))objc_msgSend)(proxy,installedSelector);
     SEL container=NSSelectorFromString(@"dataContainerURL");
     if (![proxy respondsToSelector:container]) return nil;
     NSURL *url=((id(*)(id,SEL))objc_msgSend)(proxy,container);
@@ -83,7 +86,7 @@ static BOOL cleanRetiredData(void) {
         if (!CFPreferencesSynchronize(domain,kCFPreferencesCurrentUser,kCFPreferencesAnyHost)) success=NO;
     }
     for (NSString *identifier in @[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"]) {
-        NSString *home=appContainer(identifier);
+        NSString *home=appContainer(identifier,NULL);
         if (home.length && !removeRetiredFiles(home)) success=NO;
     }
     return success;
@@ -101,12 +104,15 @@ static BOOL syncSettings(NSDictionary *settings) {
     }
     NSMutableDictionary *payload=[active mutableCopy];
     payload[@"WAOSVersionProfile"]=profile;
+    BOOL foundContainer=NO;
     for (NSString *identifier in @[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"]) {
-        NSString *home=appContainer(identifier);
+        BOOL installed=NO;
+        NSString *home=appContainer(identifier,&installed);
         if (!home.length) {
-            if ([identifier isEqual:@"net.whatsapp.WhatsApp"]) success=NO;
+            if (installed) success=NO;
             continue;
         }
+        foundContainer=YES;
         NSString *path=WASettingsPathForDocuments(WADocumentsDirectoryForContainer(home));
         NSFileManager *fm=NSFileManager.defaultManager;
         if (![WAReadSettingsAtPath(path,NULL) isEqualToDictionary:payload]) {
@@ -119,7 +125,7 @@ static BOOL syncSettings(NSDictionary *settings) {
             }
         }
     }
-    return success;
+    return foundContainer && success;
 }
 static NSString *WAHardwareModel(void) {
     char value[64]={0}; size_t len=sizeof(value);
@@ -315,7 +321,8 @@ static NSDictionary *WABundledFirmware(void) {
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
     NSString *key=[specifier propertyForKey:@"key"];
     if ([key isEqual:@"SecondaryHooks"]) {
-        NSMutableDictionary *settings=[WAReadSettings() mutableCopy] ?: [NSMutableDictionary dictionary];
+        NSMutableDictionary *settings=[WAReadSettings() mutableCopy];
+        if (!settings) { [self reloadSpecifiers]; [self showMessage:@"Settings are unreadable. Your choices could not be saved."]; return; }
         for (NSString *hook in WASecondaryHookKeys()) settings[hook]=@([value boolValue]);
         BOOL written=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
         NSDictionary *saved=WAReadSettings();
@@ -339,7 +346,8 @@ static NSDictionary *WABundledFirmware(void) {
         }
         return;
     }
-    NSMutableDictionary *settings=[WAReadSettings() mutableCopy] ?: [NSMutableDictionary dictionary];
+    NSMutableDictionary *settings=[WAReadSettings() mutableCopy];
+    if (!settings) { [self reloadSpecifiers]; [self showMessage:@"Settings are unreadable. Your choices could not be saved."]; return; }
     settings[key]=@([value boolValue]);
     BOOL written=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
     NSDictionary *saved=WAReadSettings();
@@ -419,7 +427,8 @@ static NSDictionary *WABundledFirmware(void) {
     }] resume];
 }
 - (void)setAllHooks:(BOOL)on {
-    NSMutableDictionary *settings=[WAReadSettings() mutableCopy] ?: [NSMutableDictionary dictionary];
+    NSMutableDictionary *settings=[WAReadSettings() mutableCopy];
+    if (!settings) { [self reloadSpecifiers]; [self showMessage:@"Settings are unreadable. Your choices could not be saved."]; return; }
     for (NSString *key in WAHookKeys()) settings[key]=@(on);
     BOOL success=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
     NSDictionary *saved=WAReadSettings();
