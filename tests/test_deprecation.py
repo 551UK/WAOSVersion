@@ -12,7 +12,7 @@ visible=[i['key'] for i in items if i.get('key') in keys]
 assert len(visible)==len(keys) and set(visible)==set(keys)
 assert all(next(i for i in items if i.get('key')==k)['waSubtitle']==n for k,n in zip(keys,names))
 ctor=s.split('__attribute__((constructor))',1)[1]
-assert ctor.index('if (!settings || !anyHook) return;') < ctor.index('installDeprecationHooks();') < ctor.index('if (!anyLegacyHook) return;') < ctor.index('NSDictionary *profile=')
+assert ctor.index('if (!settings || !anyHook) return;') < ctor.index('installDeprecationHooks();') < ctor.index('if (!anyLegacyHook) { atomic_store(&waProfileStatus,WAProfileNoHooks); return; }') < ctor.index('NSDictionary *profile=')
 start=s.index('static BOOL deprecationFalse(')
 end=s.index('// Private build-expiry methods',start)
 code=s[start:end]

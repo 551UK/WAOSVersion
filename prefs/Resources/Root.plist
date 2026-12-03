@@ -146,24 +146,6 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>DIAGNOSTICS</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSLinkCell</string>
-			<key>label</key>
-			<string>Diagnostics</string>
-			<key>detail</key>
-			<string>WAStatusPage</string>
-			<key>isController</key>
-			<true/>
-			<key>waIcon</key>
-			<string>stethoscope</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
 			<string>DEVICE COMPATIBILITY</string>
 			<key>footerText</key>
 			<string>With this on, WhatsApp sees iOS 15 on an iPhone 7, iOS 16 on an iPhone 8 or X, and iOS 18 on an iPhone XR. Your phone stays on its current iOS. Turn this off to choose the version yourself.</string>
@@ -183,6 +165,24 @@
 			<string>Match the version WhatsApp sees to your iPhone model.</string>
 			<key>height</key>
 			<integer>56</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>DIAGNOSTICS</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>label</key>
+			<string>Diagnostics</string>
+			<key>detail</key>
+			<string>WAStatusPage</string>
+			<key>isController</key>
+			<true/>
+			<key>waIcon</key>
+			<string>stethoscope</string>
 		</dict>
 	</array>
 </dict>

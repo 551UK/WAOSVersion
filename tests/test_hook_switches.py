@@ -102,14 +102,15 @@ assert 'Firmware.plist' in s
 
 main_keys=[x.get('key') for x in root_items]
 assert main_keys.index('IncludeBusiness')==main_keys.index('Enabled')+1
-assert list(sections)==['GENERAL','MANUAL FIRMWARE','SECONDARY HOOKS','DIAGNOSTICS','DEVICE COMPATIBILITY']
+assert list(sections)==['GENERAL','MANUAL FIRMWARE','SECONDARY HOOKS','DEVICE COMPATIBILITY','DIAGNOSTICS']
 assert [x.get('key') for x in sections['GENERAL']]==['Enabled','IncludeBusiness']
 assert sections['GENERAL'][1]['default'] is True
 assert plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())['IncludeBusiness'] is True
 secondary=sections['SECONDARY HOOKS']
 assert len(secondary)==2 and secondary[0]['key']=='SecondaryHooks' and secondary[1]['detail']=='WAHooks'
 assert secondary[0]['label']=='Enable All Secondary Hooks' and secondary[0]['default'] is False
-assert root_items[-1]['key']=='DeviceSpecificVersion'
+assert root_items[-1]['detail']=='WAStatusPage'
+assert root_items[-2]['label']=='DIAGNOSTICS'
 assert len(sections['DIAGNOSTICS'])==1 and sections['DIAGNOSTICS'][0]['detail']=='WAStatusPage'
 status_items=plistlib.loads((root/'prefs/Resources/Status.plist').read_bytes())['items']
 assert {x['key'] for x in status_items if x.get('cell')=='PSSwitchCell'}=={'StatusDiagnostics'}

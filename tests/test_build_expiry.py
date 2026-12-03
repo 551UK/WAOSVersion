@@ -5,7 +5,7 @@ r = Path(__file__).resolve().parents[1]
 s = (r/'Tweak.m').read_text()
 code = s[s.index('static void ignoreServerExpiry('):s.index('// The app executable imports WASystemVersion')]
 ctor = s.split('__attribute__((constructor))',1)[1]
-assert ctor.index('if (!settings || !anyHook) return;') < ctor.index('installBuildExpiryHooks();') < ctor.index('if (!anyLegacyHook) return;')
+assert ctor.index('if (!settings || !anyHook) return;') < ctor.index('installBuildExpiryHooks();') < ctor.index('if (!anyLegacyHook) { atomic_store(&waProfileStatus,WAProfileNoHooks); return; }')
 pre = r'''
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
