@@ -237,6 +237,7 @@ static NSDictionary *WABundledFirmware(void) {
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     self.view.tintColor=UIColor.systemBlueColor;
+    [self reloadSpecifiers];
     // Migrate existing choices and remove retired files after upgrading.
     BOOL cleaned=cleanRetiredData();
     if (!syncSettings(WAReadSettings())) {
@@ -256,6 +257,12 @@ static NSDictionary *WABundledFirmware(void) {
     NSString *identifier=[specifier propertyForKey:@"id"];
     NSString *label=[specifier propertyForKey:@"label"] ?: specifier.name;
     NSString *subtitle=[specifier propertyForKey:@"waSubtitle"];
+    if ([[specifier propertyForKey:@"key"] isEqual:@"SecondaryHooks"]) {
+        NSUInteger count=WASecondaryEnabledCount(WAReadSettings()), total=WASecondaryHookKeys().count;
+        subtitle=[NSString stringWithFormat:@"%@ — %lu of %lu enabled",
+            count==0?@"Off":(count==total?@"All on":@"Custom"),
+            (unsigned long)count,(unsigned long)total];
+    }
     UILabel *title=[cell isKindOfClass:PSTableCell.class] ? ((PSTableCell *)cell).titleLabel : cell.textLabel;
     cell.tintColor=UIColor.systemBlueColor;
     title.adjustsFontSizeToFitWidth=YES;
@@ -293,6 +300,7 @@ static NSDictionary *WABundledFirmware(void) {
 }
 - (id)readPreferenceValue:(PSSpecifier *)specifier {
     NSString *key=[specifier propertyForKey:@"key"];
+    if ([key isEqual:@"SecondaryHooks"]) return @(WASecondaryEnabledCount(WAReadSettings())>0);
     if ([key isEqual:@"Enabled"]) return @(injectionEnabled());
     if ([WAHookKeys() containsObject:key]) return @(WAHookEnabled(WAReadSettings(),key));
     if ([key isEqual:@"DeviceSpecificVersion"]) return @(WADeviceMatchingEnabled(WAReadSettings()));
@@ -300,6 +308,16 @@ static NSDictionary *WABundledFirmware(void) {
 }
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
     NSString *key=[specifier propertyForKey:@"key"];
+    if ([key isEqual:@"SecondaryHooks"]) {
+        NSMutableDictionary *settings=[WAReadSettings() mutableCopy] ?: [NSMutableDictionary dictionary];
+        for (NSString *hook in WASecondaryHookKeys()) settings[hook]=@([value boolValue]);
+        BOOL written=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
+        NSDictionary *saved=WAReadSettings();
+        BOOL success=written && [saved isEqualToDictionary:settings] && syncSettings(saved);
+        [self reloadSpecifiers];
+        [self showMessage:success?@"Saved. Fully close and reopen WhatsApp before testing.":@"Could not save or sync secondary hooks. Check the switches before testing."];
+        return;
+    }
     if ([key isEqual:@"Enabled"]) {
         if ([value boolValue] && !syncSettings(WAReadSettings())) {
             [self reloadSpecifiers];

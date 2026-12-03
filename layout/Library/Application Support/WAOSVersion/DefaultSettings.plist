@@ -3,21 +3,21 @@
 <plist version="1.0">
 <dict>
 	<key>HookDeviceVersion</key>
-	<true/>
+	<false/>
 	<key>HookPayloadBuild</key>
 	<true/>
 	<key>HookPayloadVersion</key>
 	<true/>
 	<key>HookProcessVersion</key>
-	<true/>
+	<false/>
 	<key>HookProcessVersionString</key>
-	<true/>
+	<false/>
 	<key>HookSysctl</key>
-	<true/>
+	<false/>
 	<key>HookWAInternalVersion</key>
-	<true/>
+	<false/>
 	<key>HookDailyOSBuild</key>
-	<true/>
+	<false/>
 	<key>DeviceSpecificVersion</key>
 	<false/>
 	<key>IncludeBusiness</key>
@@ -25,41 +25,41 @@
 	<key>HookSysctlByName</key>
 	<true/>
 	<key>HookCFParser</key>
-	<true/>
+	<false/>
 	<key>HookFoundationParser</key>
-	<true/>
+	<false/>
 	<key>HookOpen</key>
-	<true/>
+	<false/>
 	<key>HookOpenNoCancel</key>
-	<true/>
+	<false/>
 	<key>HookOpenAt</key>
-	<true/>
+	<false/>
 	<key>HookFopen</key>
-	<true/>
+	<false/>
 	<key>HookDataFile</key>
-	<true/>
+	<false/>
 	<key>HookDataURL</key>
-	<true/>
+	<false/>
 	<key>HookDictionaryFile</key>
-	<true/>
+	<false/>
 	<key>HookDictionaryURL</key>
-	<true/>
+	<false/>
 	<key>HookDataFileOptions</key>
-	<true/>
+	<false/>
 	<key>HookDataURLOptions</key>
-	<true/>
+	<false/>
 	<key>HookDictionaryInitFile</key>
-	<true/>
+	<false/>
 	<key>HookDictionaryURLError</key>
-	<true/>
+	<false/>
 	<key>HookPlatformDeprecated</key>
-	<true/>
+	<false/>
 	<key>HookDeprecationNags</key>
-	<true/>
+	<false/>
 	<key>HookDeprecationCutoffDate</key>
-	<true/>
+	<false/>
 	<key>HookDeprecationCutoffPassed</key>
-	<true/>
+	<false/>
 	<key>HookNamedProductVersion</key>
 	<false/>
 	<key>HookNamedOSBuild</key>

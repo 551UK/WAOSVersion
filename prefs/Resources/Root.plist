@@ -2,19 +2,158 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-<key>title</key><string>WAOSVersion</string>
-<key>items</key><array>
-<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>GENERAL</string><key>footerText</key><string>Respring after changing Enable WAOSVersion.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>Enabled</string><key>label</key><string>Enable WAOSVersion</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>IncludeBusiness</string><key>label</key><string>WhatsApp Business Support</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><false/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>MANUAL FIRMWARE</string><key>footerText</key><string>Used when automatic matching is off. Editing or applying firmware switches to manual mode. Relaunch WhatsApp after changes.</string></dict>
-<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Target iOS Version &amp; Build</string><key>action</key><string>editFirmware</string><key>id</key><string>editFirmware</string><key>waIcon</key><string>pencil</string><key>height</key><integer>64</integer><key>waSubtitle</key><string>Current configuration</string></dict>
-<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Check Latest Firmware</string><key>action</key><string>checkLatestFirmware</string><key>id</key><string>checkLatestFirmware</string><key>waIcon</key><string>arrow.clockwise</string></dict>
-<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>Restore Default Target</string><key>action</key><string>resetFirmware</string><key>id</key><string>resetFirmware</string><key>waIcon</key><string>arrow.counterclockwise</string></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>DEVICE COMPATIBILITY</string><key>footerText</key><string>For iPhone XS, XS Max, XR and older supported models with a lower iOS limit. When enabled, the bundled device-specific version takes priority over the manual target.</string></dict>
-<dict><key>cell</key><string>PSSwitchCell</string><key>key</key><string>DeviceSpecificVersion</string><key>label</key><string>Automatic Device Matching</string><key>defaults</key><string>uk.local.waosversion</string><key>default</key><false/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>ADVANCED</string></dict>
-<dict><key>cell</key><string>PSLinkCell</string><key>label</key><string>Hook Configuration</string><key>detail</key><string>WAHooks</string><key>isController</key><true/><key>waIcon</key><string>slider.horizontal.3</string></dict>
-</array>
+	<key>title</key>
+	<string>WAOSVersion</string>
+	<key>items</key>
+	<array>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>GENERAL</string>
+			<key>footerText</key>
+			<string>Respring after changing Enable WAOSVersion.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>Enabled</string>
+			<key>label</key>
+			<string>Enable WAOSVersion</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>SECONDARY / EXPERIMENTAL HOOKS</string>
+			<key>footerText</key>
+			<string>Enables all additional hooks for testing. May cause crashes or freezing. Relaunch WhatsApp after changes. Runtime Guard and App Payload Version/Build stay as individually configured. When only some additional hooks are enabled, the switch is on and shows Custom; turn it off to disable them all.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>SecondaryHooks</string>
+			<key>label</key>
+			<string>All Secondary / Experimental</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>height</key>
+			<integer>76</integer>
+			<key>waSubtitle</key>
+			<string>Off — 0 of 31 enabled</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>APP SUPPORT</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>IncludeBusiness</string>
+			<key>label</key>
+			<string>WhatsApp Business Support</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>MANUAL FIRMWARE</string>
+			<key>footerText</key>
+			<string>Used when automatic matching is off. Editing or applying firmware switches to manual mode. Relaunch WhatsApp after changes.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Target iOS Version &amp; Build</string>
+			<key>action</key>
+			<string>editFirmware</string>
+			<key>id</key>
+			<string>editFirmware</string>
+			<key>waIcon</key>
+			<string>pencil</string>
+			<key>height</key>
+			<integer>64</integer>
+			<key>waSubtitle</key>
+			<string>Current configuration</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Check Latest Firmware</string>
+			<key>action</key>
+			<string>checkLatestFirmware</string>
+			<key>id</key>
+			<string>checkLatestFirmware</string>
+			<key>waIcon</key>
+			<string>arrow.clockwise</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>label</key>
+			<string>Restore Default Target</string>
+			<key>action</key>
+			<string>resetFirmware</string>
+			<key>id</key>
+			<string>resetFirmware</string>
+			<key>waIcon</key>
+			<string>arrow.counterclockwise</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>DEVICE COMPATIBILITY</string>
+			<key>footerText</key>
+			<string>For iPhone XS, XS Max, XR and older supported models with a lower iOS limit. When enabled, the bundled device-specific version takes priority over the manual target.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>DeviceSpecificVersion</string>
+			<key>label</key>
+			<string>Automatic Device Matching</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>ADVANCED</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>label</key>
+			<string>Hook Configuration</string>
+			<key>detail</key>
+			<string>WAHooks</string>
+			<key>isController</key>
+			<true/>
+			<key>waIcon</key>
+			<string>slider.horizontal.3</string>
+		</dict>
+	</array>
 </dict>
 </plist>

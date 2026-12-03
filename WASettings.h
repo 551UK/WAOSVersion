@@ -113,6 +113,22 @@ static inline NSArray *WAHookKeys(void) {
     return [[WALegacyHookKeys() arrayByAddingObjectsFromArray:WADeprecationHookKeys()] arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()];
 }
 
+// Fresh-install defaults are explicit in DefaultSettings.plist. Keep the legacy
+// missing-key policy above so upgrades preserve existing effective choices.
+static inline NSArray *WAPrimaryHookKeys(void) {
+    return @[@"HookSysctlByName",@"HookPayloadVersion",@"HookPayloadBuild"];
+}
+static inline NSArray *WASecondaryHookKeys(void) {
+    NSMutableArray *keys=[WAHookKeys() mutableCopy];
+    [keys removeObjectsInArray:WAPrimaryHookKeys()];
+    return [keys autorelease];
+}
+static inline NSUInteger WASecondaryEnabledCount(NSDictionary *settings) {
+    NSUInteger count=0;
+    for (NSString *key in WASecondaryHookKeys()) if (WAHookEnabled(settings,key)) count++;
+    return count;
+}
+
 // Persist only currently supported controls; preserve explicit values and fail-closed validation.
 static inline NSDictionary *WAActiveSettings(NSDictionary *settings) {
     if (![settings isKindOfClass:NSDictionary.class]) return nil;

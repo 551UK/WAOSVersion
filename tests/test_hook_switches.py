@@ -6,8 +6,8 @@ s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
 items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
 assert len(switches)==34
-experimental=['HookDelegateServerExpiry', 'HookInitializationServerExpiry', 'HookInitializationBuildExpired', 'HookRootBuildExpired']+["HookNamedProductVersion","HookNamedOSBuild","HookInternalVersionImport"]
-assert all(x['default']==(x['key'] not in experimental) for x in items if x.get('cell')=='PSSwitchCell')
+recommended=['HookSysctlByName', 'HookPayloadVersion', 'HookPayloadBuild']
+assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
 assert 'if (!key || !hookEnabled(key)) return NO;' in s
@@ -27,13 +27,13 @@ print('Thirty-four hook switches and install gates: PASS')
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert ordered[4:11]==["HookDeviceVersion","HookProcessVersionString","HookProcessVersion","HookPayloadVersion","HookPayloadBuild","HookWAInternalVersion","HookDailyOSBuild"]
-assert ordered[11]=='HookSysctl'
-assert [x['label'] for x in items if x.get('cell')=='PSGroupCell']==["QUICK CONTROLS","OS DEPRECATION PROTECTION","PRIMARY HOOKS","ADDITIONAL · SYSTEM QUERIES","EXPERIMENTAL · VERSION REPORTING","ADDITIONAL · PROPERTY LISTS","ADDITIONAL · FILE ACCESS","ADDITIONAL · DATA READERS","ADDITIONAL · DICTIONARY READERS","EXPERIMENTAL · BUILD EXPIRY"]
+assert ordered[:4]==["HookDelegateServerExpiry","HookInitializationServerExpiry","HookInitializationBuildExpired","HookRootBuildExpired"]
+assert ordered[4:8]==["HookPlatformDeprecated","HookDeprecationNags","HookDeprecationCutoffDate","HookDeprecationCutoffPassed"]
+assert ordered[8:11]==["HookSysctlByName","HookPayloadVersion","HookPayloadBuild"]
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
-assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','IncludeBusiness','DeviceSpecificVersion'}
+assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','SecondaryHooks','IncludeBusiness','DeviceSpecificVersion'}
 assert not any(x.get('cellClass')=='WABrandCell' for x in root_items)
 assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WAHooks'}
 prefs=(root/'prefs/WAPreferences.m').read_text()
