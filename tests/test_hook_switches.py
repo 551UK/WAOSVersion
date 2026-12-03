@@ -27,9 +27,9 @@ print('Thirty-four hook switches and install gates: PASS')
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert ordered[:4]==["HookDelegateServerExpiry","HookInitializationServerExpiry","HookInitializationBuildExpired","HookRootBuildExpired"]
-assert ordered[4:8]==["HookPlatformDeprecated","HookDeprecationNags","HookDeprecationCutoffDate","HookDeprecationCutoffPassed"]
-assert ordered[8:11]==["HookSysctlByName","HookPayloadVersion","HookPayloadBuild"]
+assert ordered[3:7]==["HookDelegateServerExpiry","HookInitializationServerExpiry","HookInitializationBuildExpired","HookRootBuildExpired"]
+assert ordered[7:11]==["HookPlatformDeprecated","HookDeprecationNags","HookDeprecationCutoffDate","HookDeprecationCutoffPassed"]
+assert ordered[:3]==["HookSysctlByName","HookPayloadVersion","HookPayloadBuild"]
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
