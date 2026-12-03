@@ -36,7 +36,9 @@ for item in items:
         group=item['label']; grouped[group]=[]
     elif item.get('cell')=='PSSwitchCell':
         grouped[group].append(item['key'])
-assert grouped['PRIMARY HOOKS']==recommended
+assert grouped['PRIMARY HOOKS']==recommended[:8]
+assert grouped['PRIMARY HOOKS · iOS UPDATE POPUP']==recommended[8:12]
+assert grouped['PRIMARY HOOKS · iOS SUPPORT CHECKS']==recommended[12:]
 assert len(grouped['SECONDARY HOOKS'])==18
 assert set(grouped['SECONDARY HOOKS'])==switches-set(recommended)
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
@@ -81,7 +83,7 @@ query_rows = {x['key']: x for x in items if x.get('key') in ('HookSysctl', 'Hook
 assert query_rows['HookSysctl']['label'] == 'Numeric System Query'
 assert query_rows['HookSysctl']['waSubtitle'] == 'sysctl'
 assert all(row['height']==94 for row in query_rows.values())
-assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 3
+assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 5
 footer = next(x['footerText'] for x in items if x.get('label') == 'SECONDARY HOOKS')
 assert 'estimated relevance' in footer
 assert 'Minimum-version checks still use the installed iOS version' in next(x['waDescription'] for x in items if x.get('key')=='HookProcessVersion')

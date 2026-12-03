@@ -160,6 +160,14 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>PRIMARY HOOKS · iOS UPDATE POPUP</string>
+			<key>footerText</key>
+			<string>These four hooks target the build-expiry checks that may trigger the full-screen iOS update message.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
 			<string>HookInitializationBuildExpired</string>
@@ -229,6 +237,14 @@
 			<string>Skips the app delegate’s server-expiry setter. This may affect the shared iOS update screen.</string>
 			<key>height</key>
 			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>PRIMARY HOOKS · iOS SUPPORT CHECKS</string>
+			<key>footerText</key>
+			<string>These hooks control how WhatsApp reads local iOS support status, cutoff dates and warning preferences.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
