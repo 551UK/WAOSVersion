@@ -82,5 +82,7 @@
 	<true/>
 	<key>HookDeprecationCutoffPassedImport</key>
 	<true/>
+	<key>HookHideUpdateBanner</key>
+	<true/>
 </dict>
 </plist>
