@@ -37,8 +37,8 @@ for item in items:
     elif item.get('cell')=='PSSwitchCell':
         grouped[group].append(item['key'])
 assert grouped['PRIMARY HOOKS']==recommended
-assert len(grouped['SECONDARY / EXPERIMENTAL HOOKS'])==18
-assert set(grouped['SECONDARY / EXPERIMENTAL HOOKS'])==switches-set(recommended)
+assert len(grouped['SECONDARY HOOKS'])==18
+assert set(grouped['SECONDARY HOOKS'])==switches-set(recommended)
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
@@ -82,7 +82,7 @@ assert query_rows['HookSysctl']['label'] == 'Numeric System Query'
 assert query_rows['HookSysctl']['waSubtitle'] == 'sysctl'
 assert all(row['height']==94 for row in query_rows.values())
 assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 3
-footer = next(x['footerText'] for x in items if x.get('label') == 'SECONDARY / EXPERIMENTAL HOOKS')
+footer = next(x['footerText'] for x in items if x.get('label') == 'SECONDARY HOOKS')
 assert 'API availability checks retain the installed iOS version' in footer
 
 assert 'HookCFStream' not in switches and 'CFReadStreamCreateWithFile' not in s
@@ -92,11 +92,11 @@ assert 'Firmware.plist' in s
 
 main_keys=[x.get('key') for x in root_items]
 assert main_keys.index('IncludeBusiness')==main_keys.index('Enabled')+1
-assert list(sections)==['GENERAL','MANUAL FIRMWARE','SECONDARY / EXPERIMENTAL HOOKS','DEVICE COMPATIBILITY']
+assert list(sections)==['GENERAL','MANUAL FIRMWARE','SECONDARY HOOKS','DEVICE COMPATIBILITY']
 assert [x.get('key') for x in sections['GENERAL']]==['Enabled','IncludeBusiness']
 assert sections['GENERAL'][1]['default'] is True
 assert plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())['IncludeBusiness'] is True
-secondary=sections['SECONDARY / EXPERIMENTAL HOOKS']
+secondary=sections['SECONDARY HOOKS']
 assert len(secondary)==2 and secondary[0]['key']=='SecondaryHooks' and secondary[1]['detail']=='WAHooks'
 assert secondary[0]['label']=='Enable All Secondary Hooks' and secondary[0]['default'] is False
 assert root_items[-1]['key']=='DeviceSpecificVersion'

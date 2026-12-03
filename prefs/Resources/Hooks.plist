@@ -378,9 +378,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>SECONDARY / EXPERIMENTAL HOOKS</string>
+			<string>SECONDARY HOOKS</string>
 			<key>footerText</key>
-			<string>Additional iOS reporting routes. Off by default for new installs. API availability checks retain the installed iOS version.</string>
+			<string>These iOS version and build checks are less likely to be needed for the iOS update warning. Off by default on new installs. API availability checks retain the installed iOS version.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
