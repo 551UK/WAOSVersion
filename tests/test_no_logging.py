@@ -40,4 +40,7 @@ assert 'WADiagSeen(WADiagProcess)' in source and 'WADiagSeen(WADiagNamed)' in so
 assert 'WADiagSeen(diagIndex)' in source
 assert 'WADiagRegistered' in source and 'WADiagNoClass' in source
 assert 'atomic_store_explicit' in (r/'StatusDiagnostics.h').read_text()
+assert '@"expiryInstall":expiry' in source and '@"primary":primary' in source
+assert 'Installation verified at startup' in prefs and 'Enabled (installation not measured)' in prefs
+assert 'App version:' in prefs
 print('Default-off, on-device status-only diagnostics: PASS')

@@ -14,3 +14,13 @@ static inline void WADiagSet(unsigned index, unsigned state) {
 static inline void WADiagSeen(unsigned index) {
     if (waDiagEnabled && !waDiagWriting) atomic_store_explicit(&waDiagCalled[index],true,memory_order_relaxed);
 }
+
+// Read-only startup installation observations, separate from hook execution.
+enum WAExpiryInstallState { WAExpiryUnchecked, WAExpiryClassMissing, WAExpiryMethodMissing,
+    WAExpirySignatureMismatch, WAExpiryInstalled, WAExpiryNotVerified, WAExpiryUnavailable, WAExpiryRequested };
+enum { WAExpiryInstallCount = 8 };
+static _Atomic unsigned waExpiryInstallState[WAExpiryInstallCount];
+static inline void WAExpiryDiagSet(unsigned index, unsigned state) {
+    if (waDiagEnabled && index<WAExpiryInstallCount)
+        atomic_store_explicit(&waExpiryInstallState[index],state,memory_order_relaxed);
+}

@@ -26,7 +26,7 @@
 			<key>default</key>
 			<false/>
 			<key>waSubtitle</key>
-			<string>Check installation and use of the four main hooks.</string>
+			<string>Check core hook activity and primary hook status.</string>
 			<key>height</key>
 			<integer>56</integer>
 		</dict>
@@ -36,7 +36,7 @@
 			<key>label</key>
 			<string>RESULTS</string>
 			<key>footerText</key>
-			<string>Shows the four core hooks, any installation failures and the firmware profile status. A called hook does not prove server acceptance. No messages, account data or payload values are saved.</string>
+			<string>Shows the app version, four core hooks, full-screen hook installation status, other primary switch states and firmware profile status. A called hook does not prove server acceptance. No messages, account data or payload values are saved.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

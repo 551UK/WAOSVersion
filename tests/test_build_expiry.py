@@ -10,6 +10,7 @@ pre = r'''
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #import "WASettings.h"
+#include "StatusDiagnostics.h"
 #include <assert.h>
 #include <string.h>
 static NSDictionary *settings;
@@ -47,6 +48,7 @@ int main(int argc,char **argv) { @autoreleasepool {
     d[@"HookDelegateExpiredRead"]=@((mask>>4)&1);
     d[@"HookRootExpireAction"]=@((mask>>5)&1);
     settings=mode==3?nil:d;
+    waDiagEnabled=true;
     installBuildExpiryHooks();
     NSString *targets[]={names[0],names[1],names[1],names[2]};
     for (int i=0;i<4;i++) {
@@ -60,6 +62,9 @@ int main(int argc,char **argv) { @autoreleasepool {
             assert(setters==!active);
         } else assert(((BOOL(*)(id,SEL))imp)(nil,sel)==!active);
     }
+    if (mode==1 && (mask&1)) assert(atomic_load(&waExpiryInstallState[0])==WAExpiryClassMissing);
+    if (mode==2 && (mask&1)) assert(atomic_load(&waExpiryInstallState[0])==WAExpirySignatureMismatch);
+    if (mode==0 && (mask&1)) assert(atomic_load(&waExpiryInstallState[0])==WAExpiryInstalled);
     Class delegate=NSClassFromString(names[0]);
     if (delegate && mode!=2) {
         IMP get=class_getMethodImplementation(delegate,getter);

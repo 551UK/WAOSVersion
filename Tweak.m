@@ -61,9 +61,17 @@ static void WAWriteStatus(void) {
                 [states addObject:@(atomic_load_explicit(&waDiagState[j],memory_order_relaxed))];
                 [calls addObject:@(atomic_load_explicit(&waDiagCalled[j],memory_order_relaxed))];
             }
+            NSMutableDictionary *primary=[NSMutableDictionary dictionary];
+            for (NSString *key in WAPrimaryHookKeys()) primary[key]=@(WAHookEnabled(hookSettings,key));
+            NSArray *expiryKeys=@[@"HookDelegateServerExpiry",@"HookInitializationServerExpiry",@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookDelegateExpiredRead",@"HookRootExpireAction",@"HookStoredExpiryDate",@"HookAppExpiryDate"];
+            NSMutableDictionary *expiry=[NSMutableDictionary dictionary];
+            for (NSUInteger i=0;i<expiryKeys.count;i++)
+                expiry[expiryKeys[i]]=@(atomic_load_explicit(&waExpiryInstallState[i],memory_order_relaxed));
+            id appVersion=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+            if (![appVersion isKindOfClass:NSString.class] || [appVersion length]>64) appVersion=@"Unknown";
             NSDictionary *report=@{@"schema":@1,@"generation":generation,
                 @"captured":[NSDate date],@"profile":@(atomic_load(&waProfileStatus)),
-                @"states":states,@"calls":calls};
+                @"states":states,@"calls":calls,@"primary":primary,@"expiryInstall":expiry,@"appVersion":appVersion};
             NSString *path=WAStatusPathForDocuments(documents);
             if (path.length) [report writeToFile:path atomically:YES];
         } @finally {
@@ -518,14 +526,19 @@ static void installBuildExpiryHooks(void) {
         Class cls=NSClassFromString(classes[i]);
         SEL sel=sel_registerName(selectors[i]);
         Method method=cls ? class_getInstanceMethod(cls,sel) : NULL;
-        if (!method || method_getNumberOfArguments(method)!=2) continue;
+        if (!cls) { WAExpiryDiagSet((unsigned)i,WAExpiryClassMissing); continue; }
+        if (!method) { WAExpiryDiagSet((unsigned)i,WAExpiryMethodMissing); continue; }
+        if (method_getNumberOfArguments(method)!=2) { WAExpiryDiagSet((unsigned)i,WAExpirySignatureMismatch); continue; }
         char result[16]={0};
         method_getReturnType(method,result,sizeof(result));
         // ARM64 BOOL is B; older Objective-C declarations may use signed char c.
         BOOL returnsVoid=i<2 || i==5;
-        if (returnsVoid ? strcmp(result,"v")!=0 : (strcmp(result,"B")!=0 && strcmp(result,"c")!=0)) continue;
-        class_replaceMethod(cls,sel,returnsVoid ? (IMP)ignoreServerExpiry : (IMP)buildNotExpired,
-                            method_getTypeEncoding(method));
+        if (returnsVoid ? strcmp(result,"v")!=0 : (strcmp(result,"B")!=0 && strcmp(result,"c")!=0)) {
+            WAExpiryDiagSet((unsigned)i,WAExpirySignatureMismatch); continue;
+        }
+        IMP replacement=returnsVoid ? (IMP)ignoreServerExpiry : (IMP)buildNotExpired;
+        class_replaceMethod(cls,sel,replacement,method_getTypeEncoding(method));
+        if (waDiagEnabled) WAExpiryDiagSet((unsigned)i,class_getMethodImplementation(cls,sel)==replacement ? WAExpiryInstalled : WAExpiryNotVerified);
     }
 }
 
@@ -610,12 +623,16 @@ __attribute__((constructor)) static void initialize(void) {
                 return ((id(*)(id,SEL,id))original)(defaults,read,key);
             });
             class_replaceMethod(NSUserDefaults.class,read,filtered,method_getTypeEncoding(method));
+            if (waDiagEnabled) WAExpiryDiagSet(6,class_getMethodImplementation(NSUserDefaults.class,read)==filtered ? WAExpiryInstalled : WAExpiryNotVerified);
         }
         if (hookEnabled(@"HookAppExpiryDate") && hookFunction) {
             void *dateTarget=deprecationTarget("WAAppExpirationDate");
             static void *originalAppDate;
-            if (dateTarget) hookFunction(dateTarget,(void *)deprecationFutureDate,&originalAppDate);
-        }
+            if (dateTarget) {
+                hookFunction(dateTarget,(void *)deprecationFutureDate,&originalAppDate);
+                WAExpiryDiagSet(7,WAExpiryRequested);
+            } else WAExpiryDiagSet(7,WAExpiryUnavailable);
+        } else if (hookEnabled(@"HookAppExpiryDate")) WAExpiryDiagSet(7,WAExpiryUnavailable);
         if (hookEnabled(@"HookUpdateAlert")) WAInstallUpdateAlertFilter();
         if (hookEnabled(@"HookHideUpdateBanner")) WAInstallChatListBannerFilter();
         if (hookEnabled(@"HookExpiryWarning")) WAInstallExpiryWarningFilter();

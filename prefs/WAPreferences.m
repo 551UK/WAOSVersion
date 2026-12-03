@@ -155,6 +155,9 @@ static NSString *WAStatusResultsText(void) {
     NSArray *names=@[@"App Payload Version",@"App Payload Build",@"System Version Numbers",@"Named OS Build"];
     NSArray *states=@[@"Not installed",@"Off",@"Class missing",@"Property mismatch",@"Setter mismatch",@"Getter mismatch",@"Installed",@"Rebinding registered (call not yet confirmed)",@"Unavailable"];
     NSArray *profiles=@[@"Not checked",@"Valid",@"No matching device firmware",@"Missing or invalid firmware",@"No reporting hooks enabled"];
+    NSArray *primaryKeys=WAPrimaryHookKeys();
+    NSArray *primaryNames=@[@"App Payload Version",@"App Payload Build",@"System Version Numbers",@"Named OS Build",@"iOS Support Version",@"Named Product Version",@"Internal Version Import",@"Internal Version",@"Device Version",@"Startup App Build Expiry",@"Main Screen App Build Expiry",@"Startup Server Build Expiry",@"Delegate Server Build Expiry",@"Saved Server Expiry Date",@"WhatsApp Build Expiry Date",@"Delegate Expiry Check",@"Main Screen Expiry Action",@"Hide iOS Update Banner",@"Hide Build Expiry Reminders",@"Hide iOS Update Alert",@"Platform Deprecation Import",@"Platform Deprecation",@"Deadline Enforcement Import",@"Deadline Enforcement",@"Deprecation Deadline Import",@"Deprecation Deadline",@"Deprecation Warnings Import",@"Deprecation Warnings"];
+    NSArray *expiryStates=@[@"Not checked",@"Class missing",@"Method missing",@"Signature mismatch",@"Installation verified at startup",@"Installation not verified",@"Unavailable",@"Installation requested (not verified)"];
     NSMutableString *output=[NSMutableString string];
     NSArray *identifiers=@[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"];
     for (NSUInteger app=0;app<identifiers.count;app++) {
@@ -177,9 +180,13 @@ static NSString *WAStatusResultsText(void) {
             continue;
         }
         NSUInteger profile=[rawProfile unsignedIntegerValue];
+        id appVersion=report[@"appVersion"];
+        if ([appVersion isKindOfClass:NSString.class] && [appVersion length]<=64)
+            [output appendFormat:@"App version: %@\n",appVersion];
         [output appendFormat:@"Last captured: %@\nFirmware profile: %@\n",
             [NSDateFormatter localizedStringFromDate:date dateStyle:NSDateFormatterShortStyle timeStyle:NSDateFormatterMediumStyle],
             profile<profiles.count?profiles[profile]:@"Unknown"];
+        [output appendString:@"\nCORE HOOKS\n"];
         for (NSUInteger i=0;i<names.count;i++) {
             id state=rawStates[i], called=rawCalls[i];
             NSUInteger index=[state isKindOfClass:NSNumber.class] ? [state unsignedIntegerValue] : states.count;
@@ -188,9 +195,29 @@ static NSString *WAStatusResultsText(void) {
             if (index==7 && seen) status=@"Rebinding called";
             [output appendFormat:@"\n%@\n%@ · Called: %@\n",names[i],status,seen?@"Yes":@"No"];
         }
+        id primary=report[@"primary"], expiry=report[@"expiryInstall"];
+        if ([primary isKindOfClass:NSDictionary.class] && [expiry isKindOfClass:NSDictionary.class] && primaryKeys.count==primaryNames.count) {
+            NSArray *sections=@[@"ADDITIONAL iOS REPORTING",@"FULL-SCREEN UPDATE POPUP",@"IN-APP UPDATE WARNINGS",@"iOS DEPRECATION CHECKS"];
+            for (NSUInteger i=4;i<primaryKeys.count;i++) {
+                if (i==4 || i==9 || i==17 || i==20) {
+                    NSUInteger section=i==4?0:i==9?1:i==17?2:3;
+                    [output appendFormat:@"\n%@\n",sections[section]];
+                }
+                NSString *key=primaryKeys[i];
+                id configured=primary[key], state=expiry[key];
+                NSString *summary=@"Unknown";
+                if ([configured isKindOfClass:NSNumber.class]) {
+                    if (![configured boolValue]) summary=@"Off";
+                    else if ([state isKindOfClass:NSNumber.class] && [state unsignedIntegerValue]<expiryStates.count)
+                        summary=expiryStates[[state unsignedIntegerValue]];
+                    else summary=@"Enabled (installation not measured)";
+                }
+                [output appendFormat:@"\n%@\n%@\n",primaryNames[i],summary];
+            }
+        } else [output appendString:@"\nRelaunch WhatsApp to generate the expanded report.\n"];
     }
     if (!output.length) return @"No WhatsApp app container found. Open WhatsApp once and return to WAOSVersion.";
-    [output appendString:@"\n\nA call confirms local activity only, not server acceptance. Payload calls refer to setters."];
+    [output appendString:@"\n\nA call confirms local activity only, not server acceptance. Payload calls refer to setters. Non-core observations describe startup installation or configuration, not execution."];
     return output;
 }
 static NSString *WAHardwareModel(void) {
