@@ -6,7 +6,7 @@ WhatsApp wants you to update iOS. You want to keep your jailbreak. WAOSVersion l
 
 ## What does WhatsApp see?
 
-Say your iPhone runs iOS 16.3. With the relevant switches on, WhatsApp sees your chosen version when it asks iOS directly, reads the system version file, or calls its own version checks. The tweak can also change the iOS version and build number WhatsApp includes when it contacts its servers.
+Say your iPhone runs iOS 16.3. With the relevant switches on, WhatsApp sees your chosen version when it asks iOS directly, reads the system version file, or calls its own version checks. My tweak can also change the iOS version and build number WhatsApp includes when it contacts its servers.
 
 ## What about the update screen?
 
