@@ -119,9 +119,9 @@ static inline NSArray *WAPrimaryHookKeys(void) {
     return @[@"HookSysctlByName",@"HookPayloadVersion",@"HookPayloadBuild"];
 }
 static inline NSArray *WASecondaryHookKeys(void) {
-    NSMutableArray *keys=[WAHookKeys() mutableCopy];
+    NSMutableArray *keys=[NSMutableArray arrayWithArray:WAHookKeys()];
     [keys removeObjectsInArray:WAPrimaryHookKeys()];
-    return [keys autorelease];
+    return keys;
 }
 static inline NSUInteger WASecondaryEnabledCount(NSDictionary *settings) {
     NSUInteger count=0;
