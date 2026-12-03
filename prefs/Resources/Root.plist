@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>GENERAL</string>
 			<key>footerText</key>
-			<string>The master switch controls both apps. Respring after changing it. Business Support applies the same hook choices to WhatsApp Business after relaunch.</string>
+			<string>Respring after turning WAOSVersion on or off. If you change Business Support, close and reopen WhatsApp Business.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -25,6 +25,10 @@
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<true/>
+			<key>waSubtitle</key>
+			<string>Turn WAOSVersion on or off for both apps.</string>
+			<key>height</key>
+			<integer>56</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -37,6 +41,10 @@
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<true/>
+			<key>waSubtitle</key>
+			<string>Use your hook settings in WhatsApp Business too.</string>
+			<key>height</key>
+			<integer>56</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -44,7 +52,7 @@
 			<key>label</key>
 			<string>MANUAL FIRMWARE</string>
 			<key>footerText</key>
-			<string>Used when automatic matching is off. Editing or applying firmware switches to manual mode. Relaunch WhatsApp after changes.</string>
+			<string>Choose the iOS version and build WhatsApp sees. Saving, applying or restoring a target turns off Automatic Device Matching. Reopen WhatsApp to use it.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -73,6 +81,10 @@
 			<string>checkLatestFirmware</string>
 			<key>waIcon</key>
 			<string>arrow.clockwise</string>
+			<key>waSubtitle</key>
+			<string>Find a signed iOS release for this iPhone.</string>
+			<key>height</key>
+			<integer>56</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -85,6 +97,10 @@
 			<string>resetFirmware</string>
 			<key>waIcon</key>
 			<string>arrow.counterclockwise</string>
+			<key>waSubtitle</key>
+			<string>Use the version and build included with WAOSVersion.</string>
+			<key>height</key>
+			<integer>56</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -92,7 +108,7 @@
 			<key>label</key>
 			<string>SECONDARY HOOKS</string>
 			<key>footerText</key>
-			<string>These hooks cover additional ways WhatsApp can read the iOS version or build. They are less likely to be needed for the iOS update warning. Relaunch WhatsApp after changes.</string>
+			<string>These cover less common ways of reading the iOS version, including system files. Reopen WhatsApp after changing hooks.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -121,6 +137,10 @@
 			<true/>
 			<key>waIcon</key>
 			<string>slider.horizontal.3</string>
+			<key>waSubtitle</key>
+			<string>Choose which of the 38 hooks to use.</string>
+			<key>height</key>
+			<integer>56</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -128,7 +148,7 @@
 			<key>label</key>
 			<string>DEVICE COMPATIBILITY</string>
 			<key>footerText</key>
-			<string>For iPhone XS, XS Max, XR and older supported models with a lower iOS limit. When enabled, a matching device uses its bundled firmware. On an unlisted model, version and build reporting hooks stay inactive.</string>
+			<string>Each listed model has a preset version and build. If your model has no preset, turn this off to use your manual target.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -141,6 +161,10 @@
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<false/>
+			<key>waSubtitle</key>
+			<string>Use the firmware preset for your iPhone model.</string>
+			<key>height</key>
+			<integer>56</integer>
 		</dict>
 	</array>
 </dict>

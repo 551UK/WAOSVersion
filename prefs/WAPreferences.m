@@ -266,7 +266,7 @@ static NSDictionary *WABundledFirmware(void) {
     NSString *description=[specifier propertyForKey:@"waDescription"];
     if ([[specifier propertyForKey:@"key"] isEqual:@"SecondaryHooks"]) {
         NSUInteger count=WASecondaryEnabledCount(WAReadSettings()), total=WASecondaryHookKeys().count;
-        subtitle=[NSString stringWithFormat:@"%@ · %lu/%lu",
+        subtitle=[NSString stringWithFormat:@"%@ · %lu of %lu enabled",
             count==0?@"Off":(count==total?@"All on":@"Custom"),
             (unsigned long)count,(unsigned long)total];
     }
@@ -276,7 +276,7 @@ static NSDictionary *WABundledFirmware(void) {
     title.minimumScaleFactor=0.65;
     if ([identifier isEqual:@"editFirmware"]) {
         NSDictionary *pair=WAManualFirmware(WAReadSettings(),WABundledFirmware());
-        subtitle=pair ? [NSString stringWithFormat:@"iOS %@ · %@",pair[@"ProductVersion"],pair[@"ProductBuildVersion"]] : @"No valid manual target";
+        subtitle=pair ? [NSString stringWithFormat:@"Manual target: iOS %@ · %@",pair[@"ProductVersion"],pair[@"ProductBuildVersion"]] : @"No valid manual target";
         UILabel *edit=[[UILabel alloc] initWithFrame:CGRectZero];
         edit.text=@"Edit ›";
         edit.textColor=UIColor.systemBlueColor;
