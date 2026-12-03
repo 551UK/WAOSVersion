@@ -83,7 +83,9 @@ assert query_rows['HookSysctl']['waSubtitle'] == 'sysctl'
 assert all(row['height']==94 for row in query_rows.values())
 assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 3
 footer = next(x['footerText'] for x in items if x.get('label') == 'SECONDARY HOOKS')
-assert 'API availability checks retain the installed iOS version' in footer
+assert 'estimated relevance' in footer
+assert 'Minimum-version checks still use the installed iOS version' in next(x['waDescription'] for x in items if x.get('key')=='HookProcessVersion')
+assert grouped['SECONDARY HOOKS'][0]=='HookProcessVersion' and grouped['SECONDARY HOOKS'][-1]=='HookDailyOSBuild'
 
 assert 'HookCFStream' not in switches and 'CFReadStreamCreateWithFile' not in s
 assert 'HookCFStream' not in h

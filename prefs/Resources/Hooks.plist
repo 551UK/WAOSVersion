@@ -380,7 +380,7 @@
 			<key>label</key>
 			<string>SECONDARY HOOKS</string>
 			<key>footerText</key>
-			<string>These iOS version and build checks are less likely to be needed for the iOS update warning. Off by default on new installs. API availability checks retain the installed iOS version.</string>
+			<string>Ordered by estimated relevance to the iOS update warning. Off by default on new installs.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -396,25 +396,7 @@
 			<key>waSubtitle</key>
 			<string>NSProcessInfo.operatingSystemVersion</string>
 			<key>waDescription</key>
-			<string>Returns the target iOS version as numbers; API availability stays accurate.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookProcessVersionString</string>
-			<key>label</key>
-			<string>System Version String</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSProcessInfo.operatingSystemVersionString</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS version and build as a formatted system string.</string>
+			<string>Reports the target iOS version as numbers. Minimum-version checks still use the installed iOS version.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -432,7 +414,7 @@
 			<key>waSubtitle</key>
 			<string>sysctl</string>
 			<key>waDescription</key>
-			<string>Returns the target iOS version or build for supported numeric system queries.</string>
+			<string>Returns the target iOS version or build when WhatsApp requests it by numeric system identifier.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -440,125 +422,17 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
-			<string>HookDailyOSBuild</string>
+			<string>HookProcessVersionString</string>
 			<key>label</key>
-			<string>Daily OS Build</string>
+			<string>System Version String</string>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<false/>
 			<key>waSubtitle</key>
-			<string>WamEventDaily.os_build_number</string>
+			<string>NSProcessInfo.operatingSystemVersionString</string>
 			<key>waDescription</key>
-			<string>Sets the target iOS build in WhatsApp's daily analytics event.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookCFParser</string>
-			<key>label</key>
-			<string>Core Foundation Parser</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>CFPropertyListCreateWithData</string>
-			<key>waDescription</key>
-			<string>Inserts the target iOS version and build into matching Core Foundation plist results.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookFoundationParser</string>
-			<key>label</key>
-			<string>Foundation Parser</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSPropertyListSerialization</string>
-			<key>waDescription</key>
-			<string>Inserts the target iOS version and build into matching Foundation plist results.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDataFile</string>
-			<key>label</key>
-			<string>Data from File</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSData.dataWithContentsOfFile:</string>
-			<key>waDescription</key>
-			<string>Inserts the target iOS version and build into SystemVersion.plist data read by path.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDataURL</string>
-			<key>label</key>
-			<string>Data from URL</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSData.dataWithContentsOfURL:</string>
-			<key>waDescription</key>
-			<string>Inserts the target iOS version and build into SystemVersion.plist data read by URL.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDataFileOptions</string>
-			<key>label</key>
-			<string>File Data with Options</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSData.dataWithContentsOfFile:options:error:</string>
-			<key>waDescription</key>
-			<string>Inserts the target iOS version and build into plist data read by path with options.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDataURLOptions</string>
-			<key>label</key>
-			<string>URL Data with Options</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSData.dataWithContentsOfURL:options:error:</string>
-			<key>waDescription</key>
-			<string>Inserts the target iOS version and build into plist data read by URL with options.</string>
+			<string>Reports the target iOS version and build together as a single text string.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -576,7 +450,7 @@
 			<key>waSubtitle</key>
 			<string>NSDictionary.dictionaryWithContentsOfFile:</string>
 			<key>waDescription</key>
-			<string>Inserts the target iOS version and build into a plist dictionary loaded by path.</string>
+			<string>Returns target iOS values when WhatsApp loads SystemVersion.plist by file path as a dictionary.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -594,25 +468,7 @@
 			<key>waSubtitle</key>
 			<string>NSDictionary.dictionaryWithContentsOfURL:</string>
 			<key>waDescription</key>
-			<string>Inserts the target iOS version and build into a plist dictionary loaded by URL.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDictionaryInitFile</string>
-			<key>label</key>
-			<string>Dictionary Initializer</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>NSDictionary.initWithContentsOfFile:</string>
-			<key>waDescription</key>
-			<string>Inserts the target iOS version and build into a dictionary initialized from the plist.</string>
+			<string>Returns target iOS values when WhatsApp loads SystemVersion.plist by file URL as a dictionary.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -630,7 +486,133 @@
 			<key>waSubtitle</key>
 			<string>NSDictionary.dictionaryWithContentsOfURL:error:</string>
 			<key>waDescription</key>
-			<string>Inserts the target iOS version and build into plist dictionaries read by URL with errors.</string>
+			<string>Returns target iOS values through the dictionary URL reader that also reports read errors.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDictionaryInitFile</string>
+			<key>label</key>
+			<string>Dictionary Initializer</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSDictionary.initWithContentsOfFile:</string>
+			<key>waDescription</key>
+			<string>Returns target iOS values when WhatsApp creates a dictionary directly from SystemVersion.plist.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDataFile</string>
+			<key>label</key>
+			<string>Data from File</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSData.dataWithContentsOfFile:</string>
+			<key>waDescription</key>
+			<string>Returns SystemVersion.plist as raw data containing the target iOS version and build when read by path.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDataURL</string>
+			<key>label</key>
+			<string>Data from URL</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSData.dataWithContentsOfURL:</string>
+			<key>waDescription</key>
+			<string>Returns SystemVersion.plist as raw data containing the target iOS version and build when read by URL.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDataFileOptions</string>
+			<key>label</key>
+			<string>File Data with Options</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSData.dataWithContentsOfFile:options:error:</string>
+			<key>waDescription</key>
+			<string>Returns target iOS values when WhatsApp reads SystemVersion.plist by path with data-reading options.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDataURLOptions</string>
+			<key>label</key>
+			<string>URL Data with Options</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSData.dataWithContentsOfURL:options:error:</string>
+			<key>waDescription</key>
+			<string>Returns target iOS values when WhatsApp reads SystemVersion.plist by URL with data-reading options.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookFoundationParser</string>
+			<key>label</key>
+			<string>Foundation Parser</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>NSPropertyListSerialization</string>
+			<key>waDescription</key>
+			<string>Substitutes target iOS values when Foundation decodes plist data matching the installed system version and build.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookCFParser</string>
+			<key>label</key>
+			<string>Core Foundation Parser</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>CFPropertyListCreateWithData</string>
+			<key>waDescription</key>
+			<string>Substitutes target iOS values when Core Foundation decodes plist data matching the installed system version and build.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -648,43 +630,7 @@
 			<key>waSubtitle</key>
 			<string>open</string>
 			<key>waDescription</key>
-			<string>Opens a read-only plist copy containing the target iOS version and build via open.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookOpenNoCancel</string>
-			<key>label</key>
-			<string>Non-Cancellable Open</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>open$NOCANCEL</string>
-			<key>waDescription</key>
-			<string>Opens a plist copy containing the target iOS version and build via non-cancellable open.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookOpenAt</string>
-			<key>label</key>
-			<string>Relative File Open</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>openat</string>
-			<key>waDescription</key>
-			<string>Opens a plist copy containing the target iOS version and build via directory-relative open.</string>
+			<string>Redirects a read-only open of SystemVersion.plist to a copy containing the target iOS version and build.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -702,7 +648,61 @@
 			<key>waSubtitle</key>
 			<string>fopen</string>
 			<key>waDescription</key>
-			<string>Opens a read-only plist copy containing the target iOS version and build via a C stream.</string>
+			<string>Supplies a copy with the target iOS values when WhatsApp opens SystemVersion.plist as a read-only C stream.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookOpenAt</string>
+			<key>label</key>
+			<string>Relative File Open</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>openat</string>
+			<key>waDescription</key>
+			<string>Supplies the target iOS copy when a read-only open resolves to SystemVersion.plist, including relative paths.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookOpenNoCancel</string>
+			<key>label</key>
+			<string>Non-Cancellable Open</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>open$NOCANCEL</string>
+			<key>waDescription</key>
+			<string>Supplies the target iOS copy when a read-only request for SystemVersion.plist uses non-cancellable open.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDailyOSBuild</string>
+			<key>label</key>
+			<string>Daily OS Build</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>WamEventDaily.os_build_number</string>
+			<key>waDescription</key>
+			<string>Sets the OS build field in WhatsApp’s daily analytics event to the target iOS build.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
