@@ -6,7 +6,14 @@ for forbidden in ('WABuildDate', 'WABuildHash', 'WABuildVersion', 'setPrimary:',
     assert forbidden not in source, f'Non-OS behaviour found: {forbidden}'
 assert 'NSArray *fields=@[@"osVersion",@"osBuildNumber"];' in source
 assert 'NSArray *setters=@[@"setOsVersion:",@"setOsBuildNumber:"];' in source
-assert 'CFBundleShortVersionString' not in source and 'CFBundleVersion' not in source
+# Diagnostics may read the installed app version for display; no hook may
+# replace it. Keep the allowance confined to the existing read-only statement.
+version_read='id appVersion=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];'
+status=source.split('static void WAWriteStatus(void) {',1)[1].split('static void WAScheduleStatus(void)',1)[0]
+assert version_read in status
+assert source.count(version_read)==1
+assert 'CFBundleShortVersionString' not in source.replace(version_read,'')
+assert 'CFBundleVersion' not in source
 assert 'installStringGetter(NSBundle' not in source
 assert set(re.findall(r'installFunction\("([^"\n]+)"',source)) == {
     'WASystemVersion','sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL','openat','fopen'

@@ -4,6 +4,8 @@
 #import <CoreFoundation/CoreFoundation.h>
 #import <objc/runtime.h>
 #include <dlfcn.h>
+#include <mach-o/dyld.h>
+#include <mach-o/getsect.h>
 #include <sys/sysctl.h>
 #include <errno.h>
 #include <string.h>
@@ -480,6 +482,22 @@ static void *deprecationTarget(const char *name) {
     const char *suffix="/SharedModules.framework/SharedModules";
     size_t n=strlen(info.dli_fname), m=strlen(suffix);
     if (n<m || strcmp(info.dli_fname+n-m,suffix)!=0) return NULL;
+#if defined(__aarch64__) || defined(__arm64__)
+    // These two BOOL exports acquired a B +4 veneer in 26.46.74. Resolve
+    // only that verified form inside this image's executable text section.
+    if (!strcmp(name,"WAIsPlatformDeprecated") || !strcmp(name,"WAShouldShowPlatformDeprecationNags")) {
+        const struct mach_header_64 *header=(const struct mach_header_64 *)info.dli_fbase;
+        if (header->magic!=MH_MAGIC_64) return NULL;
+        const struct section_64 *section=getsectbynamefromheader_64(header,"__TEXT","__text");
+        if (!section || !(section->flags & S_ATTR_PURE_INSTRUCTIONS)) return NULL;
+        for (uint32_t i=0;i<_dyld_image_count();i++) {
+            if (_dyld_get_image_header(i)!=(const struct mach_header *)header) continue;
+            const void *start=(const void *)(section->addr+_dyld_get_image_vmaddr_slide(i));
+            return (void *)WAResolveDeprecationEntry(target,start,(size_t)section->size);
+        }
+        return NULL;
+    }
+#endif
     return WAHookTargetSupported(target) ? target : NULL;
 }
 static void installDeprecationHooks(void) {
