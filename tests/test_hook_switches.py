@@ -51,7 +51,7 @@ assert 'UITableViewStyleInsetGrouped' in prefs and 'Cold Bar' not in prefs
 assert 'heading.text = @"WAOSVersion";' in prefs
 print('Native grouped layout, branding and all controls: PASS')
 
-assert all(x.get('waSubtitle') and x.get('height')==62 for x in items if x.get('cell')=='PSSwitchCell')
+assert all(x.get('waSubtitle') and x.get('waDescription') and x.get('height')==94 for x in items if x.get('cell')=='PSSwitchCell')
 assert {x['action'] for x in root_items if x.get('cell')=='PSButtonCell'}=={'editFirmware','checkLatestFirmware','resetFirmware'}
 assert 'saveManualFirmware:' in prefs and 'WALatestSignedFirmware(json,model)' in prefs
 
@@ -80,7 +80,7 @@ assert plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['title'
 query_rows = {x['key']: x for x in items if x.get('key') in ('HookSysctl', 'HookNamedProductVersion', 'HookNamedOSBuild', 'HookNamedSupportVersion')}
 assert query_rows['HookSysctl']['label'] == 'Numeric System Query'
 assert query_rows['HookSysctl']['waSubtitle'] == 'sysctl'
-assert all(row['height']==62 for row in query_rows.values())
+assert all(row['height']==94 for row in query_rows.values())
 assert sum(x.get('cell') == 'PSGroupCell' for x in items) == 3
 footer = next(x['footerText'] for x in items if x.get('label') == 'SECONDARY / EXPERIMENTAL HOOKS')
 assert 'API availability checks retain the installed iOS version' in footer
@@ -108,3 +108,7 @@ assert not any('crash' in x.get('footerText','').lower() or 'freez' in x.get('fo
 
 assert query_rows['HookNamedSupportVersion']['label']=='iOS Support Version'
 assert query_rows['HookNamedSupportVersion']['waSubtitle']=='sysctlbyname · kern.iossupportversion'
+
+assert 'propertyForKey:@"waDescription"' in prefs
+assert 'title.numberOfLines=description.length ? 5 : 2;' in prefs
+assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==34

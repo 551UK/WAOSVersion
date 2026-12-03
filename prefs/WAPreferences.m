@@ -257,6 +257,7 @@ static NSDictionary *WABundledFirmware(void) {
     NSString *identifier=[specifier propertyForKey:@"id"];
     NSString *label=[specifier propertyForKey:@"label"] ?: specifier.name;
     NSString *subtitle=[specifier propertyForKey:@"waSubtitle"];
+    NSString *description=[specifier propertyForKey:@"waDescription"];
     if ([[specifier propertyForKey:@"key"] isEqual:@"SecondaryHooks"]) {
         NSUInteger count=WASecondaryEnabledCount(WAReadSettings()), total=WASecondaryHookKeys().count;
         subtitle=[NSString stringWithFormat:@"%@ · %lu/%lu",
@@ -282,11 +283,16 @@ static NSDictionary *WABundledFirmware(void) {
         cell.selectionStyle=UITableViewCellSelectionStyleDefault;
     }
     if (subtitle.length && title) {
-        title.numberOfLines=2;
+        title.numberOfLines=description.length ? 5 : 2;
+        title.lineBreakMode=description.length ? NSLineBreakByWordWrapping : NSLineBreakByTruncatingTail;
+        if (description.length) title.adjustsFontSizeToFitWidth=NO;
         NSMutableAttributedString *display=[[NSMutableAttributedString alloc] initWithString:label ?: @"" attributes:@{NSFontAttributeName:[UIFont systemFontOfSize:16 weight:UIFontWeightMedium],NSForegroundColorAttributeName:UIColor.labelColor}];
-        [display appendAttributedString:[[NSAttributedString alloc] initWithString:[@"\n" stringByAppendingString:subtitle] attributes:@{NSFontAttributeName:[UIFont systemFontOfSize:11 weight:UIFontWeightRegular],NSForegroundColorAttributeName:UIColor.secondaryLabelColor}]];
+        if (description.length) {
+            [display appendAttributedString:[[NSAttributedString alloc] initWithString:[@"\n" stringByAppendingString:description] attributes:@{NSFontAttributeName:[UIFont systemFontOfSize:12 weight:UIFontWeightRegular],NSForegroundColorAttributeName:UIColor.secondaryLabelColor}]];
+        }
+        [display appendAttributedString:[[NSAttributedString alloc] initWithString:[@"\n" stringByAppendingString:subtitle] attributes:@{NSFontAttributeName:[UIFont systemFontOfSize:10 weight:UIFontWeightRegular],NSForegroundColorAttributeName:UIColor.tertiaryLabelColor}]];
         title.attributedText=display;
-        cell.accessibilityLabel=[NSString stringWithFormat:@"%@, %@",label,subtitle];
+        cell.accessibilityLabel=description.length ? [NSString stringWithFormat:@"%@, %@, %@",label,description,subtitle] : [NSString stringWithFormat:@"%@, %@",label,subtitle];
     }
     if ([identifier isEqual:@"allHooksOff"]) title.textColor=UIColor.systemRedColor;
     else if ([identifier isEqual:@"allHooksOn"]) title.textColor=UIColor.systemBlueColor;
