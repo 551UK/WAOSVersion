@@ -76,3 +76,6 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run(['cc','-Wall','-Wextra','-Werror',str(p/'numeric.c'),'-o',str(p/'numeric')],check=True)
     subprocess.run([str(p/'numeric')],check=True)
 print('Numeric sysctl contract: selected firmware, support MIB, passthrough and unresolved key: PASS')
+
+# Disabled numeric hooks must not perform numeric MIB resolution at startup.
+assert source.index('if (hookEnabled(@"HookSysctl")) {') < source.index('sysctlnametomib("kern.osproductversion"') < source.index('prepareSystemVersionSnapshot();')

@@ -41,3 +41,6 @@ assert 'return targetVersion;' in s
 assert 'return respond(selectedVersionC,out,size);' in s
 assert 'return actual.patchVersion>=q.patchVersion;' in s
 print('Shared firmware configuration and truthful API availability: PASS')
+
+# Skip hardware lookup unless automatic matching is enabled.
+assert s.index('if (deviceMatching) {') < s.index('sysctlbyname("hw.machine",machineBuf') < s.index('profile=WADeviceFirmware(profile,deviceModel)')

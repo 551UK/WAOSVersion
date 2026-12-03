@@ -91,7 +91,7 @@ static void installByName(void) {
         originalByName=NULL;
         return;
     }
-    struct wa_rebinding binding={"sysctlbyname",(void *)byName,NULL};
+    struct wa_rebinding binding={"sysctlbyname",(void *)byName};
     wa_rebind_symbols(&binding,1);
 }
 static int byMIB(int *name,unsigned len,void *out,size_t *size,void *in,size_t inSize) {
@@ -106,7 +106,7 @@ static int byMIB(int *name,unsigned len,void *out,size_t *size,void *in,size_t i
     errno=ENOSYS; return -1;
 }
 static NSDictionary *replaceSystemDictionary(NSDictionary *d) {
-    // General OS file reads must obey the same runtime policy as sysctl/getters.
+    // Rewrite only dictionaries matching the installed iOS version and build.
     if (!enabled || ![d isKindOfClass:NSDictionary.class] || !realBuild) return d;
     if (![d[@"ProductName"] isEqual:@"iPhone OS"] || ![d[@"ProductVersion"] isEqual:realVersion] || ![d[@"ProductBuildVersion"] isEqual:realBuild]) return d;
     NSMutableDictionary *copy=[[d mutableCopy] autorelease];
@@ -490,7 +490,7 @@ static void installInternalVersionImport(void) {
     const char *suffix="/SharedModules.framework/SharedModules";
     size_t n=strlen(info.dli_fname), m=strlen(suffix);
     if (n<m || strcmp(info.dli_fname+n-m,suffix)!=0) return;
-    struct wa_rebinding binding={"WASystemVersion",(void *)reportedVersionImport,NULL};
+    struct wa_rebinding binding={"WASystemVersion",(void *)reportedVersionImport};
     wa_rebind_symbols(&binding,1);
 }
 
@@ -519,15 +519,15 @@ __attribute__((constructor)) static void initialize(void) {
         enabled=YES;
         id profileValue=settings[@"WAOSVersionProfile"];
         NSDictionary *profile=[profileValue isKindOfClass:NSDictionary.class] ? profileValue : nil;
-        NSString *deviceModel=nil;
-        char machineBuf[64]={0}; size_t machineLen=sizeof(machineBuf);
-        if (sysctlbyname("hw.machine",machineBuf,&machineLen,NULL,0)==0 &&
-            machineLen>0 && machineLen<=sizeof(machineBuf) && machineBuf[0]!='\0' &&
-            memchr(machineBuf,0,machineLen)) {
-            deviceModel=[NSString stringWithUTF8String:machineBuf];
-        }
         BOOL deviceMatching=WADeviceMatchingEnabled(settings);
         if (deviceMatching) {
+            NSString *deviceModel=nil;
+            char machineBuf[64]={0}; size_t machineLen=sizeof(machineBuf);
+            if (sysctlbyname("hw.machine",machineBuf,&machineLen,NULL,0)==0 &&
+                machineLen>0 && machineLen<=sizeof(machineBuf) && machineBuf[0]!='\0' &&
+                memchr(machineBuf,0,machineLen)) {
+                deviceModel=[NSString stringWithUTF8String:machineBuf];
+            }
             profile=WADeviceFirmware(profile,deviceModel);
             if (!profile) {
                 enabled=NO;
@@ -547,10 +547,12 @@ __attribute__((constructor)) static void initialize(void) {
         realVersion=[UIDevice.currentDevice.systemVersion copy];
         char buffer[128]={0}; size_t size=sizeof(buffer);
         if (!sysctlbyname("kern.osversion",buffer,&size,NULL,0) && memchr(buffer,0,sizeof(buffer))) realBuild=[[NSString alloc] initWithUTF8String:buffer];
-        productLen=CTL_MAXNAME; buildLen=CTL_MAXNAME; supportLen=CTL_MAXNAME;
-        if (sysctlnametomib("kern.osproductversion",productMIB,&productLen) || productLen>CTL_MAXNAME) productLen=0;
-        if (sysctlnametomib("kern.osversion",buildMIB,&buildLen) || buildLen>CTL_MAXNAME) buildLen=0;
-        if (sysctlnametomib("kern.iossupportversion",supportMIB,&supportLen) || supportLen>CTL_MAXNAME) supportLen=0;
+        if (hookEnabled(@"HookSysctl")) {
+            productLen=CTL_MAXNAME; buildLen=CTL_MAXNAME; supportLen=CTL_MAXNAME;
+            if (sysctlnametomib("kern.osproductversion",productMIB,&productLen) || productLen>CTL_MAXNAME) productLen=0;
+            if (sysctlnametomib("kern.osversion",buildMIB,&buildLen) || buildLen>CTL_MAXNAME) buildLen=0;
+            if (sysctlnametomib("kern.iossupportversion",supportMIB,&supportLen) || supportLen>CTL_MAXNAME) supportLen=0;
+        }
         prepareSystemVersionSnapshot();
         if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),version);
         if (hookEnabled(@"HookProcessVersionString")) installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),descriptionString);

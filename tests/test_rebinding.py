@@ -10,7 +10,7 @@ program=r'''
 static pid_t replacement(void) { return 424242; }
 int main(int argc,char **argv) {
  pid_t real=getpid(); assert(real!=424242);
- struct wa_rebinding b={"getpid",(void *)replacement,0};
+ struct wa_rebinding b={"getpid",(void *)replacement};
  assert(wa_rebind_symbols(&b,1)==0);
  assert(getpid()==424242);
  void *image=dlopen(argv[1],RTLD_NOW);assert(image);
@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as d:
  (app/'main.c').write_text(program)
  (app/'late.c').write_text('#include <unistd.h>\npid_t late_pid(void) { return getpid(); }\n')
  subprocess.run(['clang','-dynamiclib',str(app/'late.c'),'-o',str(app/'late.dylib')],check=True)
- subprocess.run(['clang','-dynamiclib',str(r/'Rebind.c'),'-o',str(app/'Guard.dylib')],check=True)
- subprocess.run(['clang','-I'+str(r),str(app/'main.c'),str(app/'Guard.dylib'),'-o',str(app/'Test')],check=True)
+ subprocess.run(['clang','-dynamiclib',str(r/'Rebind.c'),'-o',str(app/'Rebind.dylib')],check=True)
+ subprocess.run(['clang','-I'+str(r),str(app/'main.c'),str(app/'Rebind.dylib'),'-o',str(app/'Test')],check=True)
  subprocess.run([str(app/'Test'),str(app/'late.dylib')],check=True)
 print('Real import rebinding and late-loaded app image: PASS')
