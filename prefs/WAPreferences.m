@@ -300,7 +300,7 @@ static NSDictionary *WABundledFirmware(void) {
 }
 - (id)readPreferenceValue:(PSSpecifier *)specifier {
     NSString *key=[specifier propertyForKey:@"key"];
-    if ([key isEqual:@"SecondaryHooks"]) return @(WASecondaryEnabledCount(WAReadSettings())>0);
+    if ([key isEqual:@"SecondaryHooks"]) return @(WASecondaryEnabledCount(WAReadSettings())==WASecondaryHookKeys().count);
     if ([key isEqual:@"Enabled"]) return @(injectionEnabled());
     if ([WAHookKeys() containsObject:key]) return @(WAHookEnabled(WAReadSettings(),key));
     if ([key isEqual:@"DeviceSpecificVersion"]) return @(WADeviceMatchingEnabled(WAReadSettings()));

@@ -30,69 +30,9 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
-			<string>SecondaryHooks</string>
-			<key>label</key>
-			<string>Secondary / Experimental</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>height</key>
-			<integer>52</integer>
-			<key>waSubtitle</key>
-			<string>Off</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
 			<string>IncludeBusiness</string>
 			<key>label</key>
 			<string>WhatsApp Business Support</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>PRIMARY HOOKS</string>
-			<key>footerText</key>
-			<string>Relaunch WhatsApp after changing hooks.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookSysctlByName</string>
-			<key>label</key>
-			<string>Runtime Guard</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookPayloadVersion</string>
-			<key>label</key>
-			<string>App Payload Version</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookPayloadBuild</string>
-			<key>label</key>
-			<string>App Payload Build</string>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
@@ -150,6 +90,42 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
+			<string>SECONDARY / EXPERIMENTAL HOOKS</string>
+			<key>footerText</key>
+			<string>Optional hooks may improve compatibility. Relaunch WhatsApp after changes.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>SecondaryHooks</string>
+			<key>label</key>
+			<string>Enable All Secondary Hooks</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>height</key>
+			<integer>52</integer>
+			<key>waSubtitle</key>
+			<string>Off</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>label</key>
+			<string>Hook Configuration</string>
+			<key>detail</key>
+			<string>WAHooks</string>
+			<key>isController</key>
+			<true/>
+			<key>waIcon</key>
+			<string>slider.horizontal.3</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
 			<string>DEVICE COMPATIBILITY</string>
 			<key>footerText</key>
 			<string>For iPhone XS, XS Max, XR and older supported models with a lower iOS limit. When enabled, the bundled device-specific version takes priority over the manual target.</string>
@@ -165,24 +141,6 @@
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<false/>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>ADVANCED</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSLinkCell</string>
-			<key>label</key>
-			<string>Hook Configuration</string>
-			<key>detail</key>
-			<string>WAHooks</string>
-			<key>isController</key>
-			<true/>
-			<key>waIcon</key>
-			<string>slider.horizontal.3</string>
 		</dict>
 	</array>
 </dict>

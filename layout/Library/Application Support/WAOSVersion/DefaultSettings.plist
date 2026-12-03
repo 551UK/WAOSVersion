@@ -21,7 +21,7 @@
 	<key>DeviceSpecificVersion</key>
 	<false/>
 	<key>IncludeBusiness</key>
-	<false/>
+	<true/>
 	<key>HookSysctlByName</key>
 	<true/>
 	<key>HookCFParser</key>

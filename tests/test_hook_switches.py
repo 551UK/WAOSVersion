@@ -33,7 +33,7 @@ assert ordered[:3]==["HookSysctlByName","HookPayloadVersion","HookPayloadBuild"]
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
-assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','SecondaryHooks','IncludeBusiness','DeviceSpecificVersion','HookSysctlByName','HookPayloadVersion','HookPayloadBuild'}
+assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','SecondaryHooks','IncludeBusiness','DeviceSpecificVersion'}
 assert not any(x.get('cellClass')=='WABrandCell' for x in root_items)
 assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WAHooks'}
 prefs=(root/'prefs/WAPreferences.m').read_text()
@@ -84,7 +84,17 @@ assert 'prepareSystemVersionSnapshot();' in s
 assert 'Firmware.plist' in s
 
 main_keys=[x.get('key') for x in root_items]
-assert main_keys.index('SecondaryHooks')==main_keys.index('Enabled')+1
+assert main_keys.index('IncludeBusiness')==main_keys.index('Enabled')+1
+assert list(sections)==['GENERAL','MANUAL FIRMWARE','SECONDARY / EXPERIMENTAL HOOKS','DEVICE COMPATIBILITY']
+assert [x.get('key') for x in sections['GENERAL']]==['Enabled','IncludeBusiness']
+assert sections['GENERAL'][1]['default'] is True
+assert plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())['IncludeBusiness'] is True
+secondary=sections['SECONDARY / EXPERIMENTAL HOOKS']
+assert len(secondary)==2 and secondary[0]['key']=='SecondaryHooks' and secondary[1]['detail']=='WAHooks'
+assert secondary[0]['label']=='Enable All Secondary Hooks' and secondary[0]['default'] is False
+assert root_items[-1]['key']=='DeviceSpecificVersion'
+assert 'WASecondaryEnabledCount(WAReadSettings())==WASecondaryHookKeys().count' in prefs
 assert next(x for x in root_items if x.get('key')=='SecondaryHooks')['height']==52
-assert [x.get('key') for x in sections['PRIMARY HOOKS']]==['HookSysctlByName','HookPayloadVersion','HookPayloadBuild']
+assert 'PRIMARY HOOKS' not in sections
+assert [x.get('label') for x in items if x.get('cell')=='PSGroupCell'].count('PRIMARY HOOKS')==1
 assert not any('crash' in x.get('footerText','').lower() or 'freez' in x.get('footerText','').lower() for x in root_items)
