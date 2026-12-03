@@ -17,6 +17,7 @@
 #include "Rebind.h"
 
 extern void WAInstallChatListBannerFilter(void);
+extern void WAInstallExpiryWarningFilter(void);
 
 // One profile drives every replacement. An unverified profile is never enabled.
 static NSString *version, *build, *descriptionString, *realVersion, *realBuild;
@@ -529,6 +530,7 @@ __attribute__((constructor)) static void initialize(void) {
         installDeprecationHooks();
         installBuildExpiryHooks();
         if (hookEnabled(@"HookHideUpdateBanner")) WAInstallChatListBannerFilter();
+        if (hookEnabled(@"HookExpiryWarning")) WAInstallExpiryWarningFilter();
         BOOL anyLegacyHook=NO;
         for (NSString *key in WALegacyHookKeys()) if (WAHookEnabled(settings,key)) anyLegacyHook=YES;
         // OS deprecation controls do not depend on a valid spoofed firmware profile.

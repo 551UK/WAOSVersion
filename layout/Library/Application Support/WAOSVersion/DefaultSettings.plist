@@ -84,5 +84,7 @@
 	<true/>
 	<key>HookHideUpdateBanner</key>
 	<true/>
+	<key>HookExpiryWarning</key>
+	<true/>
 </dict>
 </plist>

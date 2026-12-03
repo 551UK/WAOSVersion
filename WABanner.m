@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
+#include <string.h>
 
 static char hiddenByWAOSVersion;
 
@@ -17,7 +18,7 @@ static BOOL containsUpdateMessage(UIView *view, NSUInteger depth) {
     else if ([view isKindOfClass:UITextView.class]) text=((UITextView *)view).text;
     for (NSString *phrase in @[@"iOS update required", @"update your software to protect your account",
                                @"stop supporting this version of iOS", @"update your phone’s software",
-                               @"update your phone's software"]) {
+                               @"update your phone to a newer version of iOS", @"update your phone's software"]) {
         if ([text localizedCaseInsensitiveContainsString:phrase]) return YES;
     }
     for (UIView *child in view.subviews)
@@ -45,8 +46,32 @@ static void updateBanners(UIView *view, NSUInteger depth) {
     for (UIView *child in view.subviews) updateBanners(child,depth+1);
 }
 
+static BOOL bannerIneligible(id receiver, SEL command) { return NO; }
+static void ignoreExpiryWarning(id receiver, SEL command, id sender) {}
+static void ignoreDatedExpiryWarning(id receiver, SEL command, id sender, id date) {}
+
+static void installNoticeMethod(Class cls, SEL selector, IMP replacement, unsigned int arguments, BOOL returnsBool) {
+    Method method=cls ? class_getInstanceMethod(cls,selector) : NULL;
+    if (!method || method_getNumberOfArguments(method)!=arguments) return;
+    char type[32]={0};
+    method_getReturnType(method,type,sizeof(type));
+    if (returnsBool ? (strcmp(type,"B") && strcmp(type,"c")) : strcmp(type,"v")) return;
+    for (unsigned int i=2;i<arguments;i++) {
+        method_getArgumentType(method,i,type,sizeof(type));
+        if (type[0]!='@' || type[1]=='?') return;
+    }
+    class_replaceMethod(cls,selector,replacement,method_getTypeEncoding(method));
+}
+
+void WAInstallExpiryWarningFilter(void) {
+    Class root=NSClassFromString(@"WARootViewController");
+    installNoticeMethod(root,NSSelectorFromString(@"showWarningIfBuildExpiredFrom:"),(IMP)ignoreExpiryWarning,3,NO);
+    installNoticeMethod(root,NSSelectorFromString(@"showWarningIfBuildExpiredFrom:appExpirationDate:"),(IMP)ignoreDatedExpiryWarning,4,NO);
+}
+
 // Run after the chat list lays out its notices, including notices added after launch.
 void WAInstallChatListBannerFilter(void) {
+    installNoticeMethod(NSClassFromString(@"WADeprecationBanner"),NSSelectorFromString(@"isEligible"),(IMP)bannerIneligible,2,YES);
     SEL selector=@selector(viewDidLayoutSubviews);
     Method method=class_getInstanceMethod(UIViewController.class,selector);
     if (!method) return;

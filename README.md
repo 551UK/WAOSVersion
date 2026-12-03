@@ -12,12 +12,12 @@ Say your iPhone runs iOS 16.3. With the relevant switches on, WhatsApp sees your
 
 Under **Primary Hooks → iOS Update Popup**, four switches target the checks WhatsApp uses to mark a build as expired. That expired status can trigger the full-screen warning. You can use these switches on their own, even with version spoofing turned off. Their effect depends on the WhatsApp build.
 
-A separate **Hide iOS Update Banner** switch hides recognised English-language update reminders in the chat list.
+A separate **Hide iOS Update Banner** switch checks whether the update banner is eligible to appear and also hides recognised English-language reminders in the chat list. **Hide Build Expiry Reminders** controls the separate warnings about an expiring WhatsApp build.
 
 ## Set it up your way
 
-- **Start with the defaults.** On a fresh install, the 21 primary hooks are on. The 18 secondary hooks cover additional checks and start off.
+- **Start with the defaults.** On a fresh install, the 22 primary hooks are on. The 18 secondary hooks cover additional checks and start off.
 - **Pick your firmware.** Use the bundled target, enter a version and build yourself, or tap **Check Latest Firmware** to look up a signed release for your model.
-- **Choose exactly what runs.** Each of the 39 hooks has its own switch and a short explanation. WhatsApp Business has a separate switch if you want it to use the same settings.
+- **Choose exactly what runs.** Each of the 40 hooks has its own switch and a short explanation. WhatsApp Business has a separate switch if you want it to use the same settings.
 
 After installing, open **Settings → WAOSVersion** once, then fully close and reopen WhatsApp. Relaunch the app after changing hooks or firmware. If you change the master switch, respring first.

@@ -210,7 +210,7 @@ static NSDictionary *WABundledFirmware(void) {
 
     UILabel *tagline = [UILabel new];
     tagline.translatesAutoresizingMaskIntoConstraints = NO;
-    tagline.text = main ? @"iOS spoofing for WhatsApp" : @"39 configurable controls";
+    tagline.text = main ? @"iOS spoofing for WhatsApp" : @"40 configurable controls";
     tagline.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     tagline.textColor = [UIColor colorWithWhite:1 alpha:0.70];
     [hero addSubview:tagline];

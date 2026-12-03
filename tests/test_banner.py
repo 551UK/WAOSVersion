@@ -18,6 +18,21 @@ fixture = r'''
 #define VIEW(name) @interface name : UIView @end @implementation name @end
 VIEW(UITableViewCell) VIEW(UICollectionViewCell) VIEW(UINavigationBar) VIEW(UITabBar)
 VIEW(WANoticeView)
+@interface WADeprecationBanner : UIView
+- (BOOL)isEligible;
+@end
+@implementation WADeprecationBanner
+- (BOOL)isEligible { return YES; }
+@end
+static int reminders;
+@interface WARootViewController : NSObject
+- (void)showWarningIfBuildExpiredFrom:(id)sender;
+- (void)showWarningIfBuildExpiredFrom:(id)sender appExpirationDate:(id)date;
+@end
+@implementation WARootViewController
+- (void)showWarningIfBuildExpiredFrom:(id)sender { reminders++; }
+- (void)showWarningIfBuildExpiredFrom:(id)sender appExpirationDate:(id)date { reminders++; }
+@end
 @interface UILabel : UIView
 @property(copy) NSString *text;
 @end
@@ -37,7 +52,18 @@ VIEW(WANoticeView)
 '''
 checks = r'''
 int main(void) { @autoreleasepool {
+    WADeprecationBanner *banner=[WADeprecationBanner new];
+    WARootViewController *root=[WARootViewController new];
+    assert(banner.isEligible);
     WAInstallChatListBannerFilter();
+    assert(!banner.isEligible);
+    [root showWarningIfBuildExpiredFrom:nil];
+    [root showWarningIfBuildExpiredFrom:nil appExpirationDate:nil];
+    assert(reminders==2);
+    WAInstallExpiryWarningFilter();
+    [root showWarningIfBuildExpiredFrom:nil];
+    [root showWarningIfBuildExpiredFrom:nil appExpirationDate:nil];
+    assert(reminders==2);
     UIViewController *other=[UIViewController new];
     WAChatListController *chats=[WAChatListController new];
     WANoticeView *notice=[WANoticeView new];

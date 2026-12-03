@@ -138,7 +138,7 @@
 			<key>waIcon</key>
 			<string>slider.horizontal.3</string>
 			<key>waSubtitle</key>
-			<string>Choose which of the 39 hooks to use.</string>
+			<string>Choose which of the 40 hooks to use.</string>
 			<key>height</key>
 			<integer>56</integer>
 		</dict>

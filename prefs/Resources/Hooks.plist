@@ -164,7 +164,7 @@
 			<key>label</key>
 			<string>PRIMARY HOOKS · iOS UPDATE POPUP</string>
 			<key>footerText</key>
-			<string>The four expiry switches target the full-screen update message. Hide iOS Update Banner controls the reminder in the chat list.</string>
+			<string>The first four switches target the full-screen expiry message. The last two control the chat-list banner and build expiry reminders.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -253,6 +253,24 @@
 			<string>Chat list reminder</string>
 			<key>waDescription</key>
 			<string>Hides the iOS update reminder at the top of your chats.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookExpiryWarning</string>
+			<key>label</key>
+			<string>Hide Build Expiry Reminders</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>Build expiry warning · with or without a date</string>
+			<key>waDescription</key>
+			<string>Stops WhatsApp from showing reminders that this app build is about to expire.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
