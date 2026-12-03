@@ -64,8 +64,8 @@ static inline BOOL WAFirmwarePairValid(id pair) {
     if (![pair isKindOfClass:NSDictionary.class]) return NO;
     id v=pair[@"ProductVersion"], b=pair[@"ProductBuildVersion"];
     if (![v isKindOfClass:NSString.class] || ![b isKindOfClass:NSString.class]) return NO;
-    return [v rangeOfString:@"^[1-9][0-9]{0,2}\\.[0-9]{1,3}(\\.[0-9]{1,3})?$" options:NSRegularExpressionSearch].location!=NSNotFound &&
-        [b rangeOfString:@"^[0-9]{2}[A-Z][0-9]{1,5}[a-z]?$" options:NSRegularExpressionSearch].location!=NSNotFound;
+    return [v rangeOfString:@"^[1-9][0-9]{0,2}\\.[0-9]{1,3}(\\.[0-9]{1,3})?\\z" options:NSRegularExpressionSearch].location!=NSNotFound &&
+        [b rangeOfString:@"^[0-9]{2}[A-Z][0-9]{1,5}[a-z]?\\z" options:NSRegularExpressionSearch].location!=NSNotFound;
 }
 static inline NSDictionary *WAManualFirmware(NSDictionary *settings, NSDictionary *bundled) {
     id custom=settings[@"ManualFirmware"];

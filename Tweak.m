@@ -34,25 +34,6 @@ static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 static BOOL hookEnabled(NSString *key) {
     return WAHookEnabled(hookSettings,key);
 }
-static BOOL validVersion(NSString *value, NSOperatingSystemVersion *result) {
-    if (![value isKindOfClass:NSString.class]) return NO;
-    NSArray *parts=[value componentsSeparatedByString:@"."];
-    if (parts.count<2 || parts.count>3) return NO;
-    NSInteger numbers[3]={0,0,0};
-    for (NSUInteger i=0;i<parts.count;i++) {
-        NSString *part=parts[i];
-        if (!part.length || [part rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789"] invertedSet]].location!=NSNotFound) return NO;
-        numbers[i]=part.integerValue;
-        if (numbers[i]<0 || numbers[i]>999) return NO;
-    }
-    if (!numbers[0]) return NO;
-    *result=(NSOperatingSystemVersion){numbers[0],numbers[1],numbers[2]};
-    return YES;
-}
-static BOOL validBuild(NSString *value) {
-    if (![value isKindOfClass:NSString.class]) return NO;
-    return [value rangeOfString:@"^[0-9]{2}[A-Z][0-9]{1,5}[a-z]?$" options:NSRegularExpressionSearch].location!=NSNotFound;
-}
 static int respond(const char *value, void *out, size_t *size) {
     if (!size) { errno=EFAULT; return -1; }
     size_t required=strlen(value)+1;
@@ -568,11 +549,14 @@ __attribute__((constructor)) static void initialize(void) {
             }
         }
         if (!deviceMatching) profile=WAManualFirmware(settings,profile);
-        if (!validVersion(profile[@"ProductVersion"],&targetVersion) || !validBuild(profile[@"ProductBuildVersion"])) {
+        if (!WAFirmwarePairValid(profile)) {
             enabled=NO;
             return;
         }
         version=[profile[@"ProductVersion"] copy]; build=[profile[@"ProductBuildVersion"] copy];
+        NSArray *parts=[version componentsSeparatedByString:@"."];
+        targetVersion=(NSOperatingSystemVersion){[parts[0] integerValue],[parts[1] integerValue],
+            parts.count==3 ? [parts[2] integerValue] : 0};
         if (strlen(version.UTF8String)>=sizeof(selectedVersionC) || strlen(build.UTF8String)>=sizeof(selectedBuildC)) { enabled=NO; return; }
         strcpy(selectedVersionC,version.UTF8String); strcpy(selectedBuildC,build.UTF8String);
         descriptionString=[[NSString alloc] initWithFormat:@"Version %@ (Build %@)",version,build];

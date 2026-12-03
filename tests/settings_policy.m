@@ -31,6 +31,8 @@ int main(void) {
         assert(!WADeviceFirmware(sampleProfile,nil));
         NSDictionary *manual=@{@"ProductVersion":@"28.0",@"ProductBuildVersion":@"25A123"};
         assert(WAFirmwarePairValid(manual));
+        assert(!WAFirmwarePairValid((@{@"ProductVersion":@"28.0\n",@"ProductBuildVersion":@"25A123"})));
+        assert(!WAFirmwarePairValid((@{@"ProductVersion":@"28.0",@"ProductBuildVersion":@"25A123\n"})));
         assert([WAManualFirmware(@{@"ManualFirmware":manual},sampleFirmware) isEqual:manual]);
         assert([WAManualFirmware(@{},sampleFirmware) isEqual:sampleFirmware]);
         assert(!WAManualFirmware(@{@"ManualFirmware":@{@"ProductVersion":@"28.0"}},sampleFirmware));
