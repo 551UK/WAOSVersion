@@ -1,6 +1,6 @@
 # WAOSVersion
 
-WAOSVersion helps you keep using WhatsApp on an older iPhone by letting you choose which iOS version and build number WhatsApp sees. It works on rootless jailbreaks running iOS 15.1 or later, with optional support for WhatsApp Business.
+WAOSVersion is for people who want to keep using WhatsApp while staying on their current iOS version and keeping their jailbreak. You choose which iOS version and build number WhatsApp sees. It works on rootless jailbreaks running iOS 15.1 or later, with optional support for WhatsApp Business.
 
 [Download the latest release (.deb)](https://github.com/551UK/WAOSVersion/releases/latest)
 
