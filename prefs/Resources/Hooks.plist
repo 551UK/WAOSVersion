@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>PRIMARY HOOKS</string>
 			<key>footerText</key>
-			<string>App expiry, OS reporting and deprecation checks. On by default for new installs; effectiveness is experimental. Platform Deprecation and Deprecation Warnings may share one implementation.</string>
+			<string>OS-reporting hooks use the target firmware in Settings. Expiry and deprecation hooks change local flags or dates instead. On by default for new installs. Platform Deprecation and Deprecation Warnings may share one implementation.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -28,7 +28,7 @@
 			<key>waSubtitle</key>
 			<string>WhatsAppAppDelegate.setBuildExpiredByServer</string>
 			<key>waDescription</key>
-			<string>Ignores the app delegate's server-expiry notification.</string>
+			<string>Ignores the server's app-expiry flag in WhatsApp's app delegate.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -46,7 +46,7 @@
 			<key>waSubtitle</key>
 			<string>WARootViewControllerInitializationManager.setBuildExpiredByServer</string>
 			<key>waDescription</key>
-			<string>Ignores the server-expiry notification during app setup.</string>
+			<string>Ignores the server's app-expiry flag during WhatsApp startup.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -64,7 +64,7 @@
 			<key>waSubtitle</key>
 			<string>WARootViewControllerInitializationManager.isBuildExpired</string>
 			<key>waDescription</key>
-			<string>Reports that the app build has not expired during setup.</string>
+			<string>Returns not expired when WhatsApp's startup manager checks its app build.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -82,7 +82,7 @@
 			<key>waSubtitle</key>
 			<string>WARootViewController.isBuildExpired</string>
 			<key>waDescription</key>
-			<string>Reports that the app build has not expired in the main screen.</string>
+			<string>Returns not expired when WhatsApp's main screen checks its app build.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -100,7 +100,7 @@
 			<key>waSubtitle</key>
 			<string>WAPBClientPayload_UserAgent.osVersion</string>
 			<key>waDescription</key>
-			<string>Uses the selected iOS version in the client user-agent data.</string>
+			<string>Sets the target iOS version in WhatsApp's client user-agent payload.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -118,7 +118,7 @@
 			<key>waSubtitle</key>
 			<string>WAPBClientPayload_UserAgent.osBuildNumber</string>
 			<key>waDescription</key>
-			<string>Uses the selected iOS build in the client user-agent data.</string>
+			<string>Sets the target iOS build in WhatsApp's client user-agent payload.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -136,7 +136,7 @@
 			<key>waSubtitle</key>
 			<string>sysctlbyname · kern.osproductversion</string>
 			<key>waDescription</key>
-			<string>Replaces the named system query for the iOS version.</string>
+			<string>Returns the target iOS version when WhatsApp queries kern.osproductversion.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -154,7 +154,7 @@
 			<key>waSubtitle</key>
 			<string>sysctlbyname · kern.iossupportversion</string>
 			<key>waDescription</key>
-			<string>Replaces the named query for the iOS support version.</string>
+			<string>Returns the target iOS version when WhatsApp queries kern.iossupportversion.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -172,7 +172,7 @@
 			<key>waSubtitle</key>
 			<string>sysctlbyname · kern.osversion</string>
 			<key>waDescription</key>
-			<string>Replaces the named system query for the iOS build.</string>
+			<string>Returns the target iOS build when WhatsApp queries kern.osversion.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -190,7 +190,7 @@
 			<key>waSubtitle</key>
 			<string>WAIsPlatformDeprecated</string>
 			<key>waDescription</key>
-			<string>Reports that the iOS platform is not deprecated.</string>
+			<string>Returns not deprecated in WhatsApp's local iOS support check.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -208,7 +208,7 @@
 			<key>waSubtitle</key>
 			<string>WAShouldShowPlatformDeprecationNags</string>
 			<key>waDescription</key>
-			<string>Suppresses the local iOS deprecation warning check.</string>
+			<string>Returns no warning in WhatsApp's local iOS deprecation check.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -226,7 +226,7 @@
 			<key>waSubtitle</key>
 			<string>WADeprecatedPlatformCutOffDate</string>
 			<key>waDescription</key>
-			<string>Returns a distant-future date for the iOS cutoff.</string>
+			<string>Returns a distant-future date in WhatsApp's local iOS expiry deadline check.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -244,7 +244,7 @@
 			<key>waSubtitle</key>
 			<string>WAIsAfterDeprecatedPlatformCutoffDate</string>
 			<key>waDescription</key>
-			<string>Reports that the iOS cutoff date has not passed.</string>
+			<string>Returns not passed when WhatsApp checks its local iOS expiry deadline.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -254,7 +254,7 @@
 			<key>label</key>
 			<string>SECONDARY / EXPERIMENTAL HOOKS</string>
 			<key>footerText</key>
-			<string>Extra system queries, app reporting and SystemVersion.plist readers. Off by default on new installs. API availability checks retain the installed iOS version.</string>
+			<string>Extra ways to report the target firmware inside WhatsApp. Plist hooks affect matching system-version data, not the actual system file. Off by default on new installs. API availability checks retain the installed iOS version.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -270,7 +270,7 @@
 			<key>waSubtitle</key>
 			<string>UIDevice.systemVersion</string>
 			<key>waDescription</key>
-			<string>Changes the version returned by the device information API.</string>
+			<string>Returns the target iOS version when WhatsApp reads UIDevice.systemVersion.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -288,7 +288,7 @@
 			<key>waSubtitle</key>
 			<string>NSProcessInfo.operatingSystemVersion</string>
 			<key>waDescription</key>
-			<string>Changes the numeric OS version, not API availability checks.</string>
+			<string>Returns the target iOS version as numbers; API availability stays accurate.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -306,7 +306,7 @@
 			<key>waSubtitle</key>
 			<string>NSProcessInfo.operatingSystemVersionString</string>
 			<key>waDescription</key>
-			<string>Changes the formatted iOS version and build string.</string>
+			<string>Returns the target iOS version and build as a formatted system string.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -324,7 +324,7 @@
 			<key>waSubtitle</key>
 			<string>WASystemVersion · app import</string>
 			<key>waDescription</key>
-			<string>Changes version reports through WhatsApp's imported function.</string>
+			<string>Returns the target iOS version through WhatsApp's imported WASystemVersion.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -342,7 +342,7 @@
 			<key>waSubtitle</key>
 			<string>WASystemVersion</string>
 			<key>waDescription</key>
-			<string>Changes reports from WhatsApp's internal version function.</string>
+			<string>Returns the target iOS version from the internal WASystemVersion function.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -360,7 +360,7 @@
 			<key>waSubtitle</key>
 			<string>sysctl</string>
 			<key>waDescription</key>
-			<string>Changes supported numeric queries for version, support and build.</string>
+			<string>Returns the target iOS version or build for supported numeric system queries.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -378,7 +378,7 @@
 			<key>waSubtitle</key>
 			<string>WamEventDaily.os_build_number</string>
 			<key>waDescription</key>
-			<string>Changes the iOS build in daily analytics data.</string>
+			<string>Sets the target iOS build in WhatsApp's daily analytics event.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -396,7 +396,7 @@
 			<key>waSubtitle</key>
 			<string>CFPropertyListCreateWithData</string>
 			<key>waDescription</key>
-			<string>Rewrites matching system-version data parsed by Core Foundation.</string>
+			<string>Inserts the target iOS version and build into matching Core Foundation plist results.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -414,7 +414,7 @@
 			<key>waSubtitle</key>
 			<string>NSPropertyListSerialization</string>
 			<key>waDescription</key>
-			<string>Rewrites matching system-version data parsed by Foundation.</string>
+			<string>Inserts the target iOS version and build into matching Foundation plist results.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -432,7 +432,7 @@
 			<key>waSubtitle</key>
 			<string>NSData.dataWithContentsOfFile:</string>
 			<key>waDescription</key>
-			<string>Rewrites system-version data loaded from a file path.</string>
+			<string>Inserts the target iOS version and build into SystemVersion.plist data read by path.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -450,7 +450,7 @@
 			<key>waSubtitle</key>
 			<string>NSData.dataWithContentsOfURL:</string>
 			<key>waDescription</key>
-			<string>Rewrites system-version data loaded from a local file URL.</string>
+			<string>Inserts the target iOS version and build into SystemVersion.plist data read by URL.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -468,7 +468,7 @@
 			<key>waSubtitle</key>
 			<string>NSData.dataWithContentsOfFile:options:error:</string>
 			<key>waDescription</key>
-			<string>Covers file-path data reads with options and error handling.</string>
+			<string>Inserts the target iOS version and build into plist data read by path with options.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -486,7 +486,7 @@
 			<key>waSubtitle</key>
 			<string>NSData.dataWithContentsOfURL:options:error:</string>
 			<key>waDescription</key>
-			<string>Covers file-URL data reads with options and error handling.</string>
+			<string>Inserts the target iOS version and build into plist data read by URL with options.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -504,7 +504,7 @@
 			<key>waSubtitle</key>
 			<string>NSDictionary.dictionaryWithContentsOfFile:</string>
 			<key>waDescription</key>
-			<string>Rewrites version values in dictionaries loaded from a path.</string>
+			<string>Inserts the target iOS version and build into a plist dictionary loaded by path.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -522,7 +522,7 @@
 			<key>waSubtitle</key>
 			<string>NSDictionary.dictionaryWithContentsOfURL:</string>
 			<key>waDescription</key>
-			<string>Rewrites version values in dictionaries loaded from a URL.</string>
+			<string>Inserts the target iOS version and build into a plist dictionary loaded by URL.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -540,7 +540,7 @@
 			<key>waSubtitle</key>
 			<string>NSDictionary.initWithContentsOfFile:</string>
 			<key>waDescription</key>
-			<string>Rewrites version values when creating a dictionary from a file.</string>
+			<string>Inserts the target iOS version and build into a dictionary initialized from the plist.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -558,7 +558,7 @@
 			<key>waSubtitle</key>
 			<string>NSDictionary.dictionaryWithContentsOfURL:error:</string>
 			<key>waDescription</key>
-			<string>Covers dictionary URL reads that include error handling.</string>
+			<string>Inserts the target iOS version and build into plist dictionaries read by URL with errors.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -576,7 +576,7 @@
 			<key>waSubtitle</key>
 			<string>open</string>
 			<key>waDescription</key>
-			<string>Redirects read-only system-version file opens to a modified copy.</string>
+			<string>Opens a read-only plist copy containing the target iOS version and build via open.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -594,7 +594,7 @@
 			<key>waSubtitle</key>
 			<string>open$NOCANCEL</string>
 			<key>waDescription</key>
-			<string>Covers the non-cancellable form of system-version file open.</string>
+			<string>Opens a plist copy containing the target iOS version and build via non-cancellable open.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -612,7 +612,7 @@
 			<key>waSubtitle</key>
 			<string>openat</string>
 			<key>waDescription</key>
-			<string>Covers system-version file opens relative to a directory.</string>
+			<string>Opens a plist copy containing the target iOS version and build via directory-relative open.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -630,7 +630,7 @@
 			<key>waSubtitle</key>
 			<string>fopen</string>
 			<key>waDescription</key>
-			<string>Redirects read-only C stream access to the system-version file.</string>
+			<string>Opens a read-only plist copy containing the target iOS version and build via a C stream.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>

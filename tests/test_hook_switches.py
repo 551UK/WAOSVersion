@@ -112,3 +112,7 @@ assert query_rows['HookNamedSupportVersion']['waSubtitle']=='sysctlbyname · ker
 assert 'propertyForKey:@"waDescription"' in prefs
 assert 'title.numberOfLines=description.length ? 5 : 2;' in prefs
 assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==34
+
+# Every version-reporting description identifies the configured target firmware.
+assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==26
+assert all('target iOS' not in x['waDescription'] for x in items if x.get('key') in recommended[:4]+recommended[9:13])
