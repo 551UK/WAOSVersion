@@ -494,6 +494,38 @@ static void installInternalVersionImport(void) {
     wa_rebind_symbols(&binding,1);
 }
 
+// Separate app import slots may remain usable when an inline target is unsupported.
+static void *deprecationImportTarget(const char *name) {
+    void *target=dlsym(RTLD_DEFAULT,name);
+    Dl_info info={0};
+    if (!target || !dladdr(target,&info) || !info.dli_fname) return NULL;
+    const char *suffix="/SharedModules.framework/SharedModules";
+    size_t n=strlen(info.dli_fname), m=strlen(suffix);
+    if (n<m || strcmp(info.dli_fname+n-m,suffix)!=0) return NULL;
+    return target;
+}
+static void installDeprecationImports(void) {
+    NSString *keys[]={@"HookPlatformDeprecatedImport",@"HookDeprecationNagsImport",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffPassedImport"};
+    const char *names[]={"WAIsPlatformDeprecated","WAShouldShowPlatformDeprecationNags","WADeprecatedPlatformCutOffDate","WAIsAfterDeprecatedPlatformCutoffDate"};
+    BOOL active=NO;
+    for (NSUInteger i=0;i<4;i++) if (hookEnabled(keys[i])) active=YES;
+    if (!active) return;
+    void *targets[4]={0};
+    for (NSUInteger i=0;i<4;i++) targets[i]=deprecationImportTarget(names[i]);
+    struct wa_rebinding bindings[4];
+    size_t count=0;
+    for (NSUInteger i=0;i<4;i++) {
+        if (!hookEnabled(keys[i]) || !targets[i]) continue;
+        BOOL unsafe=NO;
+        for (NSUInteger j=0;j<4;j++)
+            if (j!=i && targets[j]==targets[i] && ((i==2)!=(j==2))) unsafe=YES;
+        if (unsafe) continue;
+        // Keep separate import names even when two boolean exports alias.
+        bindings[count++]=(struct wa_rebinding){names[i],i==2 ? (void *)deprecationFutureDate : (void *)deprecationFalse};
+    }
+    if (count) wa_rebind_symbols(bindings,count);
+}
+
 __attribute__((constructor)) static void initialize(void) {
     @autoreleasepool {
         NSString *bundleID=NSBundle.mainBundle.bundleIdentifier;
@@ -510,6 +542,7 @@ __attribute__((constructor)) static void initialize(void) {
         // Missing settings or all switches OFF must install no hooks.
         if (!settings || !anyHook) return;
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
+        installDeprecationImports();
         installDeprecationHooks();
         installBuildExpiryHooks();
         BOOL anyLegacyHook=NO;

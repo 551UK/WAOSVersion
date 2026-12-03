@@ -72,3 +72,62 @@ with tempfile.TemporaryDirectory() as d:
     p.write_text(pre+code[:a]+code[b:]+main)
     subprocess.run(['clang','-fblocks','-framework','Foundation','-I'+str(r),str(p),'-o',str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
+
+# Verify the actual import installer independently of the inline hook engine.
+import_keys=["HookPlatformDeprecatedImport","HookDeprecationNagsImport","HookDeprecationCutoffDateImport","HookDeprecationCutoffPassedImport"]
+assert all(next(i for i in items if i.get('key')==k)['waSubtitle']==n+" · app import" for k,n in zip(import_keys,names))
+assert ctor.index('if (!settings || !anyHook) return;') < ctor.index('installDeprecationImports();') < ctor.index('installDeprecationHooks();')
+resolver=s[s.index('static void *deprecationImportTarget('):s.index('static void installDeprecationImports(')]
+assert 'dladdr(' in resolver and '/SharedModules.framework/SharedModules' in resolver
+assert 'WAHookTargetSupported' not in resolver
+installer=s[s.index('static void installDeprecationImports('):s.index('__attribute__((constructor))')]
+program=r'''
+#import <Foundation/Foundation.h>
+#import "WASettings.h"
+#import "Rebind.h"
+#include <assert.h>
+#include <string.h>
+static NSDictionary *settings;
+static int counts[4],mapping[]={0,1,2,3},tokens[4];
+static BOOL hookEnabled(NSString *key) { return WAHookEnabled(settings,key); }
+static BOOL deprecationFalse(void) { return NO; }
+static NSDate *deprecationFutureDate(void) { return [NSDate distantFuture]; }
+static const char *names[]={"WAIsPlatformDeprecated","WAShouldShowPlatformDeprecationNags","WADeprecatedPlatformCutOffDate","WAIsAfterDeprecatedPlatformCutoffDate"};
+static int indexFor(const char *n) { for(int i=0;i<4;i++) if(!strcmp(n,names[i])) return i; return -1; }
+static void *deprecationImportTarget(const char *n) { int i=indexFor(n); return i<0 || mapping[i]<0 ? NULL : &tokens[mapping[i]]; }
+int wa_rebind_symbols(struct wa_rebinding b[],size_t count) {
+    for(size_t j=0;j<count;j++) {
+        int i=indexFor(b[j].name); assert(i>=0); counts[i]++;
+        if(i==2) assert([((NSDate *(*)(void))b[j].replacement)() timeIntervalSinceNow]>0);
+        else assert(!((BOOL(*)(void))b[j].replacement)());
+    }
+    return 0;
+}
+''' + installer + r'''
+static void run(unsigned mask) {
+    NSMutableDictionary *d=[NSMutableDictionary dictionary];
+    NSArray *keys=WADeprecationImportKeys();
+    for(unsigned i=0;i<4;i++) d[keys[i]]=@((mask>>i)&1);
+    settings=d; memset(counts,0,sizeof(counts)); installDeprecationImports();
+}
+int main(void) { @autoreleasepool {
+    assert(WADeprecationImportKeys().count==4);
+    for(unsigned mask=0;mask<16;mask++) {
+        run(mask); for(unsigned i=0;i<4;i++) assert(counts[i]==((mask>>i)&1));
+    }
+    mapping[1]=0; run(15);
+    for(int i=0;i<4;i++) assert(counts[i]==1);
+    mapping[0]=2; run(15); assert(counts[0]==0 && counts[2]==0 && counts[1]==1 && counts[3]==1);
+    mapping[3]=-1; run(15); assert(counts[3]==0);
+    settings=@{}; memset(counts,0,sizeof(counts)); installDeprecationImports();
+    for(int i=0;i<4;i++) assert(counts[i]==0);
+    settings=nil; installDeprecationImports();
+    for(int i=0;i<4;i++) assert(counts[i]==0);
+    puts("Deprecation imports: independent toggles, aliases, absent symbols and ABI conflict PASS");
+} return 0; }
+'''
+with tempfile.TemporaryDirectory() as d:
+    p=Path(d)/'imports.m'; exe=Path(d)/'imports'
+    p.write_text(program)
+    subprocess.run(['clang','-fblocks','-framework','Foundation','-I'+str(r),str(p),'-o',str(exe)],check=True)
+    subprocess.run([str(exe)],check=True)

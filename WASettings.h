@@ -95,9 +95,12 @@ static inline NSArray *WAExperimentalReportingKeys(void) {
 static inline NSArray *WABuildExpiryHookKeys(void) {
     return @[@"HookDelegateServerExpiry",@"HookInitializationServerExpiry",@"HookInitializationBuildExpired",@"HookRootBuildExpired"];
 }
+static inline NSArray *WADeprecationImportKeys(void) {
+    return @[@"HookPlatformDeprecatedImport",@"HookDeprecationNagsImport",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffPassedImport"];
+}
 static inline BOOL WAHookEnabled(NSDictionary *settings, NSString *key) {
     id value=settings[key];
-    return [settings isKindOfClass:NSDictionary.class] && (!value ? ![[WAExperimentalReportingKeys() arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()] containsObject:key] : ([value isKindOfClass:NSNumber.class] && [value boolValue]));
+    return [settings isKindOfClass:NSDictionary.class] && (!value ? ![[[WAExperimentalReportingKeys() arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()] arrayByAddingObjectsFromArray:WADeprecationImportKeys()] containsObject:key] : ([value isKindOfClass:NSNumber.class] && [value boolValue]));
 }
 static inline NSArray *WADeprecationHookKeys(void) {
     return @[@"HookPlatformDeprecated",@"HookDeprecationNags",@"HookDeprecationCutoffDate",@"HookDeprecationCutoffPassed"];
@@ -110,13 +113,13 @@ static inline NSArray *WALegacyHookKeys(void) {
     return [WAOriginalHookKeys() arrayByAddingObjectsFromArray:WAExperimentalReportingKeys()];
 }
 static inline NSArray *WAHookKeys(void) {
-    return [[WALegacyHookKeys() arrayByAddingObjectsFromArray:WADeprecationHookKeys()] arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()];
+    return [[[WALegacyHookKeys() arrayByAddingObjectsFromArray:WADeprecationHookKeys()] arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()] arrayByAddingObjectsFromArray:WADeprecationImportKeys()];
 }
 
 // Fresh-install defaults are explicit in DefaultSettings.plist. Keep the legacy
 // missing-key policy above so upgrades preserve existing effective choices.
 static inline NSArray *WAPrimaryHookKeys(void) {
-    return @[@"HookNamedSupportVersion",@"HookNamedProductVersion",@"HookPayloadVersion",@"HookPayloadBuild",@"HookNamedOSBuild",@"HookPlatformDeprecated",@"HookDeprecationCutoffPassed",@"HookDeprecationCutoffDate",@"HookDeprecationNags",@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookInitializationServerExpiry",@"HookDelegateServerExpiry"];
+    return @[@"HookNamedSupportVersion",@"HookNamedProductVersion",@"HookPayloadVersion",@"HookPayloadBuild",@"HookNamedOSBuild",@"HookInternalVersionImport",@"HookWAInternalVersion",@"HookDeviceVersion",@"HookPlatformDeprecatedImport",@"HookPlatformDeprecated",@"HookDeprecationCutoffPassedImport",@"HookDeprecationCutoffPassed",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffDate",@"HookDeprecationNagsImport",@"HookDeprecationNags",@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookInitializationServerExpiry",@"HookDelegateServerExpiry"];
 }
 static inline NSArray *WASecondaryHookKeys(void) {
     NSMutableArray *keys=[NSMutableArray arrayWithArray:WAHookKeys()];

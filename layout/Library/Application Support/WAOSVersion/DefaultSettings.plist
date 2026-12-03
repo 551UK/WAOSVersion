@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>HookDeviceVersion</key>
-	<false/>
+	<true/>
 	<key>HookPayloadBuild</key>
 	<true/>
 	<key>HookPayloadVersion</key>
@@ -15,7 +15,7 @@
 	<key>HookSysctl</key>
 	<false/>
 	<key>HookWAInternalVersion</key>
-	<false/>
+	<true/>
 	<key>HookDailyOSBuild</key>
 	<false/>
 	<key>DeviceSpecificVersion</key>
@@ -65,7 +65,7 @@
 	<key>HookNamedSupportVersion</key>
 	<true/>
 	<key>HookInternalVersionImport</key>
-	<false/>
+	<true/>
 	<key>HookDelegateServerExpiry</key>
 	<true/>
 	<key>HookInitializationServerExpiry</key>
@@ -73,6 +73,14 @@
 	<key>HookInitializationBuildExpired</key>
 	<true/>
 	<key>HookRootBuildExpired</key>
+	<true/>
+	<key>HookPlatformDeprecatedImport</key>
+	<true/>
+	<key>HookDeprecationNagsImport</key>
+	<true/>
+	<key>HookDeprecationCutoffDateImport</key>
+	<true/>
+	<key>HookDeprecationCutoffPassedImport</key>
 	<true/>
 </dict>
 </plist>

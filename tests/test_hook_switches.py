@@ -5,8 +5,8 @@ root=Path(__file__).resolve().parents[1]
 s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
 items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
-assert len(switches)==34
-recommended=["HookNamedSupportVersion","HookNamedProductVersion","HookPayloadVersion","HookPayloadBuild","HookNamedOSBuild","HookPlatformDeprecated","HookDeprecationCutoffPassed","HookDeprecationCutoffDate","HookDeprecationNags","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry"]
+assert len(switches)==38
+recommended=["HookNamedSupportVersion","HookNamedProductVersion","HookPayloadVersion","HookPayloadBuild","HookNamedOSBuild","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry"]
 assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
@@ -24,12 +24,12 @@ assert 'HookNamedSysctl' not in switches and 'HookNamedSysctl' not in h
 # Reject retired identifiers, not substrings of unrelated identifiers.
 assert not re.search(r"\b(?:originalNamedSysctl|namedSysctl|respondNamed|namedVersion|namedBuild)\b", s)
 assert 'wa_rebind_symbols(&binding,1)' in s
-print('Thirty-four hook switches and install gates: PASS')
+print('Thirty-eight hook switches and install gates: PASS')
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert ordered[:13]==recommended
-assert len(ordered)==len(set(ordered))==34
+assert ordered[:20]==recommended
+assert len(ordered)==len(set(ordered))==38
 grouped={}
 for item in items:
     if item.get('cell')=='PSGroupCell':
@@ -37,7 +37,7 @@ for item in items:
     elif item.get('cell')=='PSSwitchCell':
         grouped[group].append(item['key'])
 assert grouped['PRIMARY HOOKS']==recommended
-assert len(grouped['SECONDARY / EXPERIMENTAL HOOKS'])==21
+assert len(grouped['SECONDARY / EXPERIMENTAL HOOKS'])==18
 assert set(grouped['SECONDARY / EXPERIMENTAL HOOKS'])==switches-set(recommended)
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
@@ -111,9 +111,10 @@ assert query_rows['HookNamedSupportVersion']['waSubtitle']=='sysctlbyname · ker
 
 assert 'propertyForKey:@"waDescription"' in prefs
 assert 'title.numberOfLines=description.length ? 5 : 2;' in prefs
-assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==34
+assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==38
 
 # Every version-reporting description identifies the configured target firmware.
 assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==26
 non_reporting = {"HookInitializationBuildExpired", "HookRootBuildExpired", "HookInitializationServerExpiry", "HookDelegateServerExpiry", "HookPlatformDeprecated", "HookDeprecationCutoffPassed", "HookDeprecationCutoffDate", "HookDeprecationNags"}
+non_reporting.update({"HookPlatformDeprecatedImport", "HookDeprecationNagsImport", "HookDeprecationCutoffDateImport", "HookDeprecationCutoffPassedImport"})
 assert all(('target iOS' in x['waDescription']) == (x['key'] not in non_reporting) for x in items if x.get('cell')=='PSSwitchCell')

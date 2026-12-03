@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>PRIMARY HOOKS</string>
 			<key>footerText</key>
-			<string>Ordered by estimated relevance to iOS compatibility, not proven effectiveness. Version and build reporting come first, followed by iOS deprecation checks and separate app-build expiry controls. On by default for new installs. Platform Deprecation and Deprecation Warnings may share one implementation.</string>
+			<string>Ordered by estimated iOS compatibility relevance. Import hooks target app calls; inline hooks target function bodies. Either may affect the same check. On by default for fresh installs. Existing choices are preserved; new import switches are opt-in on upgrades.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -108,6 +108,78 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
+			<string>HookInternalVersionImport</string>
+			<key>label</key>
+			<string>Internal Version Import</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WASystemVersion · app import</string>
+			<key>waDescription</key>
+			<string>Returns the target iOS version through WhatsApp's imported WASystemVersion.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookWAInternalVersion</string>
+			<key>label</key>
+			<string>Internal Version</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WASystemVersion</string>
+			<key>waDescription</key>
+			<string>Returns the target iOS version from the internal WASystemVersion function.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDeviceVersion</string>
+			<key>label</key>
+			<string>Device Version</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>UIDevice.systemVersion</string>
+			<key>waDescription</key>
+			<string>Returns the target iOS version when WhatsApp reads UIDevice.systemVersion.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookPlatformDeprecatedImport</string>
+			<key>label</key>
+			<string>Platform Deprecation Import</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WAIsPlatformDeprecated · app import</string>
+			<key>waDescription</key>
+			<string>Reports iOS as supported through the app's imported deprecation check.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
 			<string>HookPlatformDeprecated</string>
 			<key>label</key>
 			<string>Platform Deprecation</string>
@@ -119,6 +191,24 @@
 			<string>WAIsPlatformDeprecated</string>
 			<key>waDescription</key>
 			<string>Returns not deprecated in WhatsApp's local iOS support check.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDeprecationCutoffPassedImport</string>
+			<key>label</key>
+			<string>Deadline Enforcement Import</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WAIsAfterDeprecatedPlatformCutoffDate · app import</string>
+			<key>waDescription</key>
+			<string>Reports the iOS deadline has not passed through the app's imported cutoff check.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -144,6 +234,24 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
+			<string>HookDeprecationCutoffDateImport</string>
+			<key>label</key>
+			<string>Deprecation Deadline Import</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WADeprecatedPlatformCutOffDate · app import</string>
+			<key>waDescription</key>
+			<string>Returns a distant-future cutoff through the app's imported iOS deadline check.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
 			<string>HookDeprecationCutoffDate</string>
 			<key>label</key>
 			<string>Deprecation Deadline</string>
@@ -155,6 +263,24 @@
 			<string>WADeprecatedPlatformCutOffDate</string>
 			<key>waDescription</key>
 			<string>Returns a distant-future date in WhatsApp's local iOS expiry deadline check.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookDeprecationNagsImport</string>
+			<key>label</key>
+			<string>Deprecation Warnings Import</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WAShouldShowPlatformDeprecationNags · app import</string>
+			<key>waDescription</key>
+			<string>Reports no warning through the app's imported iOS warning check.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -260,24 +386,6 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
-			<string>HookDeviceVersion</string>
-			<key>label</key>
-			<string>Device Version</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>UIDevice.systemVersion</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS version when WhatsApp reads UIDevice.systemVersion.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
 			<string>HookProcessVersion</string>
 			<key>label</key>
 			<string>System Version Numbers</string>
@@ -307,42 +415,6 @@
 			<string>NSProcessInfo.operatingSystemVersionString</string>
 			<key>waDescription</key>
 			<string>Returns the target iOS version and build as a formatted system string.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookInternalVersionImport</string>
-			<key>label</key>
-			<string>Internal Version Import</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WASystemVersion · app import</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS version through WhatsApp's imported WASystemVersion.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookWAInternalVersion</string>
-			<key>label</key>
-			<string>Internal Version</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>WASystemVersion</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS version from the internal WASystemVersion function.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
