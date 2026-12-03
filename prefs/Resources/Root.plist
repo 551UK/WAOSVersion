@@ -148,7 +148,7 @@
 			<key>label</key>
 			<string>DEVICE COMPATIBILITY</string>
 			<key>footerText</key>
-			<string>Each listed model has a preset version and build. If your model has no preset, turn this off to use your manual target.</string>
+			<string>Turn this on and an iPhone XS, XS Max or XR reports iOS 18.7.12 to WhatsApp. An iPhone 14 Pro Max reports iOS 27.2.1. The matching build number is included. Leave it off to use the version and build under Manual Firmware. If your model has no match, use Manual Firmware.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -162,7 +162,7 @@
 			<key>default</key>
 			<false/>
 			<key>waSubtitle</key>
-			<string>Use the firmware preset for your iPhone model.</string>
+			<string>Choose the iOS version WhatsApp sees by iPhone model.</string>
 			<key>height</key>
 			<integer>56</integer>
 		</dict>
