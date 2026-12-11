@@ -5,11 +5,11 @@ root=Path(__file__).resolve().parents[1]
 s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
 items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
-assert len(switches)==45
+assert len(switches)==46
 defaults=plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
 ui_defaults={item['key']:item['default'] for item in items if item.get('cell')=='PSSwitchCell'}
 assert ui_defaults=={key:value for key,value in defaults.items() if key.startswith('Hook')}
-recommended=["HookPayloadVersion","HookPayloadBuild","HookProcessVersion","HookNamedOSBuild","HookNamedSupportVersion","HookNamedProductVersion","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookHideUpdateBanner","HookExpiryWarning","HookUpdateAlert","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]
+recommended=["HookPayloadVersion","HookPayloadBuild","HookProcessVersion","HookNamedOSBuild","HookNamedSupportVersion","HookNamedProductVersion","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookHTTPUserAgent","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookHideUpdateBanner","HookExpiryWarning","HookUpdateAlert","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]
 assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
@@ -27,12 +27,12 @@ assert 'HookNamedSysctl' not in switches and 'HookNamedSysctl' not in h
 # Reject retired identifiers, not substrings of unrelated identifiers.
 assert not re.search(r"\b(?:originalNamedSysctl|namedSysctl|respondNamed|namedVersion|namedBuild)\b", s)
 assert 'wa_rebind_symbols(&binding,1)' in s
-print('Forty-five hook switches and install gates: PASS')
+print('Forty-six hook switches and install gates: PASS')
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert ordered[:28]==recommended
-assert len(ordered)==len(set(ordered))==45
+assert ordered[:29]==recommended
+assert len(ordered)==len(set(ordered))==46
 grouped={}
 for item in items:
     if item.get('cell')=='PSGroupCell':
@@ -40,10 +40,10 @@ for item in items:
     elif item.get('cell')=='PSSwitchCell':
         grouped[group].append(item['key'])
 assert grouped['CORE HOOKS · LOGIN PAYLOAD']==recommended[:4]
-assert grouped['PRIMARY HOOKS · ADDITIONAL iOS REPORTING']==recommended[4:9]
-assert grouped['PRIMARY HOOKS · FULL-SCREEN UPDATE POPUP']==recommended[9:17]
-assert grouped['PRIMARY HOOKS · IN-APP UPDATE WARNINGS']==recommended[17:20]
-assert grouped['PRIMARY HOOKS · iOS DEPRECATION CHECKS']==recommended[20:]
+assert grouped['PRIMARY HOOKS · ADDITIONAL iOS REPORTING']==recommended[4:10]
+assert grouped['PRIMARY HOOKS · FULL-SCREEN UPDATE POPUP']==recommended[10:18]
+assert grouped['PRIMARY HOOKS · IN-APP UPDATE WARNINGS']==recommended[18:21]
+assert grouped['PRIMARY HOOKS · iOS DEPRECATION CHECKS']==recommended[21:]
 assert list(grouped)==["CORE HOOKS · LOGIN PAYLOAD","PRIMARY HOOKS · ADDITIONAL iOS REPORTING","PRIMARY HOOKS · FULL-SCREEN UPDATE POPUP","PRIMARY HOOKS · IN-APP UPDATE WARNINGS","PRIMARY HOOKS · iOS DEPRECATION CHECKS","SECONDARY HOOKS","QUICK CONTROLS"]
 assert len(grouped['SECONDARY HOOKS'])==17
 assert set(grouped['SECONDARY HOOKS'])==switches-set(recommended)
@@ -127,17 +127,17 @@ assert query_rows['HookNamedSupportVersion']['waSubtitle']=='sysctlbyname · ker
 
 assert 'propertyForKey:@"waDescription"' in prefs
 assert 'title.numberOfLines=description.length ? 5 : 2;' in prefs
-assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==45
+assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==46
 
 # Every version-reporting description identifies the configured target firmware.
-assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==26
+assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==27
 non_reporting = {"HookInitializationBuildExpired", "HookRootBuildExpired", "HookInitializationServerExpiry", "HookDelegateServerExpiry", "HookPlatformDeprecated", "HookDeprecationCutoffPassed", "HookDeprecationCutoffDate", "HookDeprecationNags"}
 non_reporting.update({"HookHideUpdateBanner","HookExpiryWarning","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookUpdateAlert","HookPlatformDeprecatedImport", "HookDeprecationNagsImport", "HookDeprecationCutoffDateImport", "HookDeprecationCutoffPassedImport"})
 assert all(('target iOS' in x['waDescription']) == (x['key'] not in non_reporting) for x in items if x.get('cell')=='PSSwitchCell')
 
 # Shared expiry controls are grouped after direct reporting; their popup effect is unconfirmed.
-assert ordered[9:13] == ["HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry"]
-assert all(x['default'] and 'may affect' in x['waDescription'] for x in items if x.get('key') in ordered[9:13])
+assert ordered[10:14] == ["HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry"]
+assert all(x['default'] and 'may affect' in x['waDescription'] for x in items if x.get('key') in ordered[10:14])
 assert 'effect on the iOS update popup is unconfirmed' in next(x['footerText'] for x in items if x.get('label')=='PRIMARY HOOKS · FULL-SCREEN UPDATE POPUP')
 assert all('cutoff' in x['waDescription'] for x in items if 'Cutoff' in x.get('key',''))
 

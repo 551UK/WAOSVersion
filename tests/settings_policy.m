@@ -66,7 +66,7 @@ int main(void) {
             assert(WAHookEnabled(@{key:@YES},key));
             assert(!WAHookEnabled(@{key:@"invalid"},key));
         }
-        assert(WAPrimaryHookKeys().count==28 && WASecondaryHookKeys().count==17);
+        assert(WAPrimaryHookKeys().count==29 && WASecondaryHookKeys().count==17);
         NSMutableDictionary *choices=[NSMutableDictionary dictionary];
         for (NSString *key in WAHookKeys()) choices[key]=@NO;
         choices[@"HookPayloadVersion"]=@YES;

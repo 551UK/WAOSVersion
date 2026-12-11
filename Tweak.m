@@ -1,5 +1,6 @@
 #import <Foundation/Foundation.h>
 #import "WASettings.h"
+#import "HTTPUserAgent.h"
 #import <UIKit/UIKit.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <objc/runtime.h>
@@ -32,6 +33,7 @@ static NSDictionary *hookSettings;
 static void (*hookFunction)(void *, void *, void **);
 static int (*originalSysctl)(int *, unsigned, void *, size_t *, void *, size_t);
 static NSString *(*originalWASystemVersion)(void);
+static NSString *(*originalHTTPUserAgent)(void);
 static CFPropertyListRef (*originalParse)(CFAllocatorRef, CFDataRef, CFOptionFlags, CFPropertyListFormat *, CFErrorRef *);
 static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME], supportMIB[CTL_MAXNAME];
 static size_t productLen, buildLen, supportLen;
@@ -450,6 +452,25 @@ static NSString *reportedWASystemVersion(void) {
     if (!enabled || !version) return value;
     return version;
 }
+// Verified in SharedModules 26.46.74: no arguments, autoreleased NSString *.
+// Rebind imported calls, retaining the original export for construction.
+static NSString *reportedHTTPUserAgent(void) {
+    NSString *agent=originalHTTPUserAgent ? originalHTTPUserAgent() : nil;
+    return enabled ? WAHTTPUserAgentWithVersion(agent,version) : agent;
+}
+static void installHTTPUserAgent(void) {
+    if (!hookEnabled(@"HookHTTPUserAgent") || !enabled || !version.length) return;
+    void *target=dlsym(RTLD_DEFAULT,"WABuildHTTPUserAgentString");
+    Dl_info info={0};
+    if (!target || target==(void *)reportedHTTPUserAgent ||
+        !dladdr(target,&info) || !info.dli_fname) return;
+    const char *suffix="/SharedModules.framework/SharedModules";
+    size_t n=strlen(info.dli_fname), m=strlen(suffix);
+    if (n<m || strcmp(info.dli_fname+n-m,suffix)!=0) return;
+    originalHTTPUserAgent=(NSString *(*)(void))target;
+    struct wa_rebinding binding={"WABuildHTTPUserAgentString",(void *)reportedHTTPUserAgent};
+    wa_rebind_symbols(&binding,1);
+}
 static void installTelemetryBuild(void) {
     if (!hookEnabled(@"HookDailyOSBuild")) return;
     Class cls=NSClassFromString(@"WamEventDaily");
@@ -726,6 +747,7 @@ __attribute__((constructor)) static void initialize(void) {
         // classes while dyld is still running initializers (launch crash on 16.3).
         installPayloadHooks();
         installInternalVersionImport();
+        installHTTPUserAgent();
         installFunction("WASystemVersion",(void *)reportedWASystemVersion,(void **)&originalWASystemVersion);
         installTelemetryBuild();
         installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);

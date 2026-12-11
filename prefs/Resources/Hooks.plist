@@ -186,6 +186,24 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookHTTPUserAgent</string>
+			<key>label</key>
+			<string>HTTP User-Agent iOS</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>WABuildHTTPUserAgentString · imported calls</string>
+			<key>waDescription</key>
+			<string>Replaces the iOS field in HTTP identification with the target iOS version. Preserves the WhatsApp version and device model.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>PRIMARY HOOKS · FULL-SCREEN UPDATE POPUP</string>
