@@ -164,7 +164,7 @@
 			<key>label</key>
 			<string>QUICK CONTROLS</string>
 			<key>footerText</key>
-			<string>Applies only to the switches on this page. Reopen WhatsApp after changes.</string>
+			<string>Applies only to the switches on this page.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

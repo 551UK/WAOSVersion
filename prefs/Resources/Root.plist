@@ -107,8 +107,6 @@
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>System-Level OS Spoofing (Local)</string>
-			<key>footerText</key>
-			<string>Reopen WhatsApp after changes. Individual settings are saved when this section is off.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -149,8 +147,6 @@
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>Application-Level OS Reporting (Network &amp; Compatibility)</string>
-			<key>footerText</key>
-			<string>Turn off Local to test application reporting alone. Reopen WhatsApp after changes.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

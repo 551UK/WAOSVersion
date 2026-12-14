@@ -15,6 +15,7 @@
 #include <unistd.h>
 extern char **environ;
 #define WA_DYLIB @"/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
+static NSString *const WARelaunchNote=@"Fully close and reopen WhatsApp to apply changes.";
 static BOOL injectionEnabled(void) { return [NSFileManager.defaultManager fileExistsAtPath:WA_DYLIB]; }
 static int setInjection(BOOL on) {
     const char *exe="/var/jb/usr/libexec/waosversion-control";
@@ -340,6 +341,21 @@ static NSDictionary *WABundledFirmware(void) {
         [tagline.trailingAnchor constraintLessThanOrEqualToAnchor:hero.trailingAnchor constant:-12]
     ]];
 
+    if (!main && !statusPage) {
+        UILabel *note=[UILabel new];
+        note.text=WARelaunchNote;
+        note.font=[UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+        note.textColor=UIColor.secondaryLabelColor;
+        note.numberOfLines=0;
+        CGFloat width=MAX(1,CGRectGetWidth(header.bounds)-48);
+        CGFloat height=ceil([note sizeThatFits:CGSizeMake(width,CGFLOAT_MAX)].height);
+        note.frame=CGRectMake(24,138,width,height);
+        note.autoresizingMask=UIViewAutoresizingFlexibleWidth;
+        [header addSubview:note];
+        CGRect frame=header.frame;
+        frame.size.height=146+height;
+        header.frame=frame;
+    }
     table.tableHeaderView = header;
 }
 
@@ -448,6 +464,10 @@ static NSDictionary *WABundledFirmware(void) {
     if (!verified) {
         [self reloadSpecifiers];
         [self showMessage:@"The setting could not be saved or synced to WhatsApp. Reopen this page to retry, then relaunch WhatsApp."];
+        return;
+    }
+    if ([key isEqual:@"LocalEnabled"] || [key isEqual:@"ApplicationEnabled"]) {
+        [self showMessage:WARelaunchNote];
         return;
     }
     if ([key isEqual:@"DeviceSpecificVersion"]) [self reloadSpecifiers];
