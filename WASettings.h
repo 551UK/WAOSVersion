@@ -99,7 +99,7 @@ static inline NSDictionary *WALatestSignedFirmware(id response, NSString *model)
 // A valid settings dictionary may use default-ON keys. Missing/unreadable settings
 // must NEVER turn disabled hooks back on. Changes require an app relaunch.
 static inline NSArray *WAOptionalKeys(void) {
-    return @[@"HookMetaVersion",@"HookVersionFormatter",@"HookFOALoggedOut",@"HookFOAProperties",@"HookHelperFacebook",@"HookHelperLanguage",@"HookHelperWaffle",@"HookHelperSupport",@"HookHelperPita",@"HookGraphFacebook",@"HookGraphLanguage",@"HookGraphWaffle",@"HookGraphSupport",@"HookGraphPita",@"HookPromotionVersion",@"HookReportOS",@"HookReportNextRead",@"HookReportNextWrite"];
+    return @[@"HookMetaVersion",@"HookVersionFormatter",@"HookFOALoggedOut",@"HookFOAProperties",@"HookHelperFacebook",@"HookHelperLanguage",@"HookHelperWaffle",@"HookHelperSupport",@"HookHelperPita",@"HookGraphFacebook",@"HookGraphLanguage",@"HookGraphWaffle",@"HookGraphSupport",@"HookGraphPita",@"HookPromotionVersion",@"HookDailyBuildRead",@"HookDailyBuildWrite"];
 }
 static inline NSArray *WAExperimentalReportingKeys(void) {
     return [@[@"HookNamedProductVersion",@"HookNamedOSBuild",@"HookNamedSupportVersion",@"HookInternalVersionImport",@"HookFacebookHTTP"] arrayByAddingObjectsFromArray:WAOptionalKeys()];
@@ -117,7 +117,7 @@ static inline NSArray *WANoticeKeys(void) {
     return @[@"HookPriorityList",@"HookBestPromotion",@"HookOrderedPromotion",@"HookEligibleList",@"HookBannerCell",@"HookBannerCopy",@"HookBannerLayout",@"HookExpiryScreen"];
 }
 static inline NSArray *WAExtraLocalKeys(void) {
-    return @[@"HookNumericVersion",@"HookVersionFile",@"HookVersionURL"];
+    return @[@"HookNumericVersion",@"HookVersionFile",@"HookVersionURL",@"HookVersionFopen",@"HookVersionStream"];
 }
 static inline NSArray *WALocalKeys(void) {
     return [@[@"HookDeviceVersion",@"HookProcessVersion",@"HookNamedProductVersion",

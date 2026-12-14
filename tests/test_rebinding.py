@@ -7,14 +7,19 @@ program=r'''
 #include <unistd.h>
 #include <dlfcn.h>
 #include <assert.h>
+static pid_t appOnly(void) { return 424241; }
+static pid_t libOnly(void) { return 424243; }
 static pid_t replacement(void) { return 424242; }
 int main(int argc,char **argv) {
  pid_t real=getpid(); assert(real!=424242);
  struct wa_rebinding b={"getpid",(void *)replacement};
  assert(wa_rebind_symbols(&b,1)==0);
  assert(getpid()==424242);
+ struct wa_rebinding scoped[]={{"getpid",(void *)appOnly,""},{"getpid",(void *)libOnly,"/late.dylib"}};
+ assert(wa_rebind_symbols(scoped,2)==0);
+ assert(getpid()==424241);
  void *image=dlopen(argv[1],RTLD_NOW);assert(image);
- pid_t (*late)(void)=dlsym(image,"late_pid");assert(late && late()==424242);
+ pid_t (*late)(void)=dlsym(image,"late_pid");assert(late && late()==424243 && getpid()==424241);
 }
 '''
 with tempfile.TemporaryDirectory() as d:

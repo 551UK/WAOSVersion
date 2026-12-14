@@ -54,6 +54,11 @@ int main(void) { @autoreleasepool {
         @"WhatsApp/2.26 iOS/16.3beta Device/iPhone",@"WhatsApp/2.26 iOS/16.3.1.2",
         @"WhatsApp/2.26 iOS/16.3 iOS/17.0",@"WhatsApp/2.26 Android/16.3"])
         check(unknown,unknown);
+    check(@"WhatsApp/2 IOS/16.3 Device/iPhone",@"WhatsApp/2 IOS/27.2.1 Device/iPhone");
+    check(@"WhatsAppBusiness/2 IOS/16.3 Device/iPhone",@"WhatsAppBusiness/2 IOS/27.2.1 Device/iPhone");
+    check(@"WhatsAppSMB/2 iOS/16.3 Device/iPhone",@"WhatsAppSMB/2 iOS/27.2.1 Device/iPhone");
+    NSString *mixed=@"WhatsApp/2 IOS/16.3 iOS/15.1 Device/iPhone";
+    check(mixed,mixed);
     check(nil,nil);
     assert((id)WAHTTPUserAgentWithVersion((id)@42,version)==(id)@42);
     for (NSString *bad in @[@"",@"27.2.1\n",@"27.2 Device/fake",@"27",@"0.1"])

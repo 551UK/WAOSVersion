@@ -11,6 +11,8 @@
 #include <errno.h>
 #include <string.h>
 #include <unistd.h>
+#include <stdio.h>
+#include <stdlib.h>
 #import "HookSafety.h"
 #include "Rebind.h"
 #include "StatusDiagnostics.h"
@@ -75,7 +77,7 @@ static void WAWriteStatus(void) {
             NSMutableDictionary *observed=[NSMutableDictionary dictionary];
             unsigned mask=atomic_load_explicit(&optionalCalls,memory_order_relaxed);
             unsigned bit=1;
-            for (NSString *key in [WAOptionalKeys() arrayByAddingObject:@"HookLegacyCamera"]) {
+            for (NSString *key in [WAOptionalKeys() arrayByAddingObjectsFromArray:@[@"HookLegacyCamera",@"HookVersionFopen",@"HookVersionStream"]]) {
                 observed[key]=@((mask & bit)!=0);
                 bit<<=1;
             }
@@ -226,8 +228,108 @@ static void installVersionDictionary(Class cls,SEL sel) {
     class_replaceMethod(meta,sel,replacement,method_getTypeEncoding(m));
 }
 
+// Immutable after installation. Each reader has an independent file position.
+static FILE *(*originalVersionRead)(const char *,const char *);
+static const unsigned char *plistBytes;
+static size_t plistSize;
+
+static int readVersionBytes(void *cursor,char *out,int count) {
+    size_t *offset=cursor;
+    if (count<=0 || *offset>=plistSize) return 0;
+    size_t amount=MIN((size_t)count,plistSize-*offset);
+    memcpy(out,plistBytes+*offset,amount);
+    *offset+=amount;
+    return (int)amount;
+}
+
+static fpos_t seekVersionBytes(void *cursor,fpos_t delta,int origin) {
+    size_t *offset=cursor;
+    fpos_t base;
+    switch (origin) {
+        case SEEK_SET: base=0; break;
+        case SEEK_CUR: base=(fpos_t)*offset; break;
+        case SEEK_END: base=(fpos_t)plistSize; break;
+        default: errno=EINVAL; return -1;
+    }
+    fpos_t position;
+    if (__builtin_add_overflow(base,delta,&position) || position<0) {
+        errno=EINVAL;
+        return -1;
+    }
+    *offset=(size_t)position;
+    return position;
+}
+
+static int closeVersionBytes(void *cursor) { free(cursor); return 0; }
+
+static FILE *versionRead(const char *path,const char *mode) {
+    if (plistBytes && path && mode && (!strcmp(mode,"r") || !strcmp(mode,"rb")) &&
+        (!strcmp(path,"/System/Library/CoreServices/SystemVersion.plist") ||
+         !strcmp(path,"/System/Library/CoreServices//SystemVersion.plist"))) {
+        size_t *cursor=calloc(1,sizeof(*cursor));
+        if (cursor) {
+            FILE *reader=funopen(cursor,readVersionBytes,NULL,seekVersionBytes,closeVersionBytes);
+            if (reader) { optionalSeen(1u<<18); return reader; }
+            free(cursor);
+        }
+    }
+    return originalVersionRead(path,mode);
+}
+
+static NSData *versionFileData(NSData *source) {
+    if (!source.length || source.length>1024*1024) return nil;
+    NSPropertyListFormat format=NSPropertyListXMLFormat_v1_0;
+    id raw=[NSPropertyListSerialization propertyListWithData:source options:NSPropertyListImmutable format:&format error:NULL];
+    id updated=versionDictionary(raw,@"/System/Library/CoreServices/SystemVersion.plist");
+    if (updated==raw || (format!=NSPropertyListXMLFormat_v1_0 && format!=NSPropertyListBinaryFormat_v1_0)) return nil;
+    return [NSPropertyListSerialization dataWithPropertyList:updated format:format options:0 error:NULL];
+}
+
+static CFReadStreamRef (*originalVersionStream)(CFAllocatorRef,CFURLRef);
+static CFURLRef systemVersionURL;
+
+static CFReadStreamRef scopedVersionStream(CFAllocatorRef allocator,CFURLRef url) {
+    // No filesystem operations, Foundation parsing or URL construction in this callback.
+    if (url && systemVersionURL && plistBytes && CFEqual(url,systemVersionURL)) {
+        CFReadStreamRef reader=CFReadStreamCreateWithBytesNoCopy(allocator,plistBytes,(CFIndex)plistSize,kCFAllocatorNull);
+        if (reader) {
+            optionalSeen(1u<<19);
+            return reader;
+        }
+    }
+    return originalVersionStream(allocator,url);
+}
+
+static void installVersionReaders(void) {
+    BOOL file=hookEnabled(@"HookVersionFopen"), stream=hookEnabled(@"HookVersionStream");
+    if (!file && !stream) return;
+    NSString *path=@"/System/Library/CoreServices/SystemVersion.plist";
+    NSData *data=versionFileData([NSData dataWithContentsOfFile:path]);
+    if (!data.length) return;
+    // A single process-lifetime copy backs independent readers and survives autorelease.
+    unsigned char *bytes=malloc(data.length);
+    if (!bytes) return;
+    memcpy(bytes,data.bytes,data.length);
+    plistSize=data.length;
+    plistBytes=bytes;
+    struct wa_rebinding bindings[2];
+    size_t count=0;
+    if (file) {
+        originalVersionRead=dlsym(RTLD_NEXT,"fopen");
+        if (originalVersionRead && originalVersionRead!=versionRead)
+            bindings[count++]=(struct wa_rebinding){"fopen",(void *)versionRead,""};
+    }
+    if (stream) {
+        originalVersionStream=dlsym(RTLD_NEXT,"CFReadStreamCreateWithFile");
+        systemVersionURL=CFURLCreateWithFileSystemPath(NULL,CFSTR("/System/Library/CoreServices/SystemVersion.plist"),kCFURLPOSIXPathStyle,false);
+        if (systemVersionURL && originalVersionStream && originalVersionStream!=scopedVersionStream)
+            bindings[count++]=(struct wa_rebinding){"CFReadStreamCreateWithFile",(void *)scopedVersionStream,"/SharedModules.framework/SharedModules"};
+    }
+    if (count) wa_rebind_symbols(bindings,count);
+}
+
 static BOOL useLegacyCamera(id receiver, SEL selector) {
-    optionalSeen(1u<<18);
+    optionalSeen(1u<<17);
     return NO;
 }
 
@@ -278,6 +380,20 @@ static BOOL installStringGetter(Class cls, SEL selector, NSString *replacement) 
 }
 // Optional adapter: accept supported runtime metadata, never an app-version number.
 // Core OS hooks remain active if this private class or either field changes.
+static Method reportingMethod(Class cls, SEL selector, BOOL classMethod) {
+    if (!cls) return NULL;
+    Class target=classMethod ? object_getClass(cls) : cls;
+    Method found=class_getInstanceMethod(target,selector);
+    if (found) return found;
+    SEL resolver=classMethod ? @selector(resolveClassMethod:) : @selector(resolveInstanceMethod:);
+    if (!class_respondsToSelector(object_getClass(cls),resolver)) return NULL;
+    @try {
+        if (classMethod) [cls resolveClassMethod:selector];
+        else [cls resolveInstanceMethod:selector];
+    } @catch (NSException *exception) { return NULL; }
+    return class_getInstanceMethod(target,selector);
+}
+
 static void installPayloadHooks(void) {
     if (!WAHookEnabled(hookSettings,@"HookPayloadVersion") && !WAHookEnabled(hookSettings,@"HookPayloadBuild")) {
         return;
@@ -301,8 +417,7 @@ static void installPayloadHooks(void) {
             continue;
         }
         SEL setter=NSSelectorFromString(setters[i]);
-        Method method=class_getInstanceMethod(cls,setter);
-        if (!method && [cls resolveInstanceMethod:setter]) method=class_getInstanceMethod(cls,setter);
+        Method method=reportingMethod(cls,setter,NO);
         char resultType[16]={0},argumentType[16]={0};
         if (method) {
             method_getReturnType(method,resultType,sizeof(resultType));
@@ -313,8 +428,7 @@ static void installPayloadHooks(void) {
             continue;
         }
         SEL getter=NSSelectorFromString(fields[i]);
-        Method getterMethod=class_getInstanceMethod(cls,getter);
-        if (!getterMethod && [cls resolveInstanceMethod:getter]) getterMethod=class_getInstanceMethod(cls,getter);
+        Method getterMethod=reportingMethod(cls,getter,NO);
         char getterType[64]={0};
         if (getterMethod) method_getReturnType(getterMethod,getterType,sizeof(getterType));
         // Validate the complete field before modifying either accessor.
@@ -395,9 +509,9 @@ static BOOL matchesInstalledOS(id current) {
 }
 
 static void installReportField(NSString *name, unsigned bit, BOOL setter) {
-    Class cls=NSClassFromString(@"METATerminationReporterTerminationReportMetricData");
+    Class cls=NSClassFromString(@"WamEventDaily");
     SEL sel=NSSelectorFromString(name);
-    Method m=class_getInstanceMethod(cls,sel);
+    Method m=reportingMethod(cls,sel,NO);
     if (!m || method_getNumberOfArguments(m)!=(setter?3:2)) return;
     char type[32]={0};
     method_getReturnType(m,type,sizeof(type));
@@ -410,7 +524,7 @@ static void installReportField(NSString *name, unsigned bit, BOOL setter) {
         if (strcmp(type,"@")) return;
         replacement=imp_implementationWithBlock(^(id receiver,id value) {
             optionalSeen(bit);
-            if (enabled && matchesInstalledOS(value)) value=version;
+            if (enabled && [value isKindOfClass:NSString.class] && [value length]) value=build;
             ((void(*)(id,SEL,id))original)(receiver,sel,value);
         });
     } else {
@@ -418,7 +532,7 @@ static void installReportField(NSString *name, unsigned bit, BOOL setter) {
         replacement=imp_implementationWithBlock(^id(id receiver) {
             optionalSeen(bit);
             id value=((id(*)(id,SEL))original)(receiver,sel);
-            return enabled && matchesInstalledOS(value) ? version : value;
+            return enabled && [value isKindOfClass:NSString.class] && [value length] ? build : value;
         });
     }
     class_replaceMethod(cls,sel,replacement,method_getTypeEncoding(m));
@@ -450,7 +564,7 @@ static id adjustedAgent(id agent) {
     NSString *text=agent;
     NSRange marker=[text rangeOfString:@"FBSV/"];
     if (marker.location==NSNotFound) return WAHTTPUserAgentWithVersion(text,version);
-    if ([text containsString:@" iOS/"] || [text rangeOfString:@"[FB"].location==NSNotFound || ![text hasSuffix:@"]"] ||
+    if ([text rangeOfString:@" iOS/" options:NSCaseInsensitiveSearch].location!=NSNotFound || [text rangeOfString:@"[FB"].location==NSNotFound || ![text hasSuffix:@"]"] ||
         marker.location!=[text rangeOfString:@"FBSV/" options:NSBackwardsSearch].location) return text;
     NSRange field=[text rangeOfString:@"(?<=;FBSV/)[0-9]+(\\.[0-9]+){1,2}(?=;|\\])"
                               options:NSRegularExpressionSearch];
@@ -463,9 +577,9 @@ static id adjustedAgent(id agent) {
 static void installAgentMethod(NSString *name, NSString *methodName, BOOL classMethod, unsigned bit) {
     Class cls=NSClassFromString(name);
     if (!cls) return;
-    if (classMethod) cls=object_getClass(cls);
     SEL sel=NSSelectorFromString(methodName);
-    Method method=class_getInstanceMethod(cls,sel);
+    Method method=reportingMethod(cls,sel,classMethod);
+    if (classMethod) cls=object_getClass(cls);
     BOOL takesObject=[methodName hasSuffix:@":"];
     if (!method || method_getNumberOfArguments(method)!=(takesObject?3:2)) return;
     char type[64]={0};
@@ -493,9 +607,8 @@ static void installAgentMethod(NSString *name, NSString *methodName, BOOL classM
 // Bit positions follow WAOptionalKeys() and are checked by test_hook_switches.py.
 static void installOptionalReporting(void) {
     if (!enabled || !version.length) return;
-    if (hookEnabled(@"HookReportOS")) installReportField(@"osVersion",1u<<15,NO);
-    if (hookEnabled(@"HookReportNextRead")) installReportField(@"nextOSVersion",1u<<16,NO);
-    if (hookEnabled(@"HookReportNextWrite")) installReportField(@"setNextOSVersion:",1u<<17,YES);
+    if (hookEnabled(@"HookDailyBuildRead")) installReportField(@"os_build_number",1u<<15,NO);
+    if (hookEnabled(@"HookDailyBuildWrite")) installReportField(@"setOs_build_number:",1u<<16,YES);
     if (hookEnabled(@"HookPromotionVersion")) installPromotionVersion();
     if (hookEnabled(@"HookMetaVersion") && deprecationImportTarget("METAOSGetVersionString")) {
         struct wa_rebinding binding={"METAOSGetVersionString",(void *)reportedMetaVersion};
@@ -767,6 +880,7 @@ __attribute__((constructor)) static void initialize(void) {
         installHTTPUserAgent();
         installFunction("WASystemVersion",(void *)reportedWASystemVersion,(void **)&originalWASystemVersion);
         installVersionQueries();
+        installVersionReaders();
         if (hookEnabled(@"HookVersionFile")) installVersionDictionary(NSDictionary.class,NSSelectorFromString(@"dictionaryWithContentsOfFile:"));
         if (hookEnabled(@"HookVersionURL")) installVersionDictionary(NSDictionary.class,NSSelectorFromString(@"dictionaryWithContentsOfURL:"));
         installByName();

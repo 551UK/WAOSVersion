@@ -396,17 +396,17 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
-			<string>HookReportOS</string>
+			<string>HookDailyBuildRead</string>
 			<key>label</key>
-			<string>Report OS Version</string>
+			<string>Daily Build Read</string>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<true/>
 			<key>waSubtitle</key>
-			<string>osVersion</string>
+			<string>WamEventDaily.os_build_number</string>
 			<key>waDescription</key>
-			<string>Uses the target iOS version when a termination report reads the installed OS.</string>
+			<string>Reports the target iOS build when WhatsApp reads its daily OS build field.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -414,35 +414,17 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
-			<string>HookReportNextRead</string>
+			<string>HookDailyBuildWrite</string>
 			<key>label</key>
-			<string>Report Next OS Read</string>
+			<string>Daily Build Write</string>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<true/>
 			<key>waSubtitle</key>
-			<string>nextOSVersion</string>
+			<string>WamEventDaily.setOs_build_number:</string>
 			<key>waDescription</key>
-			<string>Uses the target iOS version when the next reported OS matches this device.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookReportNextWrite</string>
-			<key>label</key>
-			<string>Report Next OS Write</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>setNextOSVersion:</string>
-			<key>waDescription</key>
-			<string>Writes the target iOS version only for a matching OS in termination reports.</string>
+			<string>Uses the target iOS build when WhatsApp sets its daily OS build field.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>

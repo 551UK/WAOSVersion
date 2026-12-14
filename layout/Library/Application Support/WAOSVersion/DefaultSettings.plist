@@ -96,12 +96,6 @@
 	<true/>
 	<key>HookPromotionVersion</key>
 	<true/>
-	<key>HookReportOS</key>
-	<true/>
-	<key>HookReportNextRead</key>
-	<true/>
-	<key>HookReportNextWrite</key>
-	<true/>
 	<key>HookLegacyCamera</key>
 	<false/>
 	<key>HookPriorityList</key>
@@ -131,6 +125,14 @@
 	<key>HookVersionFile</key>
 	<true/>
 	<key>HookVersionURL</key>
+	<true/>
+	<key>HookVersionFopen</key>
+	<true/>
+	<key>HookVersionStream</key>
+	<true/>
+	<key>HookDailyBuildRead</key>
+	<true/>
+	<key>HookDailyBuildWrite</key>
 	<true/>
 </dict>
 </plist>
