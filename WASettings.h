@@ -99,7 +99,7 @@ static inline NSDictionary *WALatestSignedFirmware(id response, NSString *model)
 // A valid settings dictionary may use default-ON keys. Missing/unreadable settings
 // must NEVER turn disabled hooks back on. Changes require an app relaunch.
 static inline NSArray *WAExperimentalReportingKeys(void) {
-    return @[@"HookNamedProductVersion",@"HookNamedOSBuild",@"HookNamedSupportVersion",@"HookInternalVersionImport"];
+    return @[@"HookNamedProductVersion",@"HookNamedOSBuild",@"HookNamedSupportVersion",@"HookInternalVersionImport",@"HookMetaVersion",@"HookVersionFormatter",@"HookFOALoggedOut",@"HookFOAProperties",@"HookHelperFacebook",@"HookHelperLanguage",@"HookHelperWaffle",@"HookHelperSupport",@"HookHelperPita",@"HookGraphFacebook",@"HookGraphLanguage",@"HookGraphWaffle",@"HookGraphSupport",@"HookGraphPita",@"HookPromotionVersion"];
 }
 static inline NSArray *WABuildExpiryHookKeys(void) {
     return @[@"HookDelegateServerExpiry",@"HookInitializationServerExpiry",@"HookInitializationBuildExpired",@"HookRootBuildExpired"];
@@ -118,7 +118,7 @@ static inline NSArray *WADeprecationHookKeys(void) {
     return @[@"HookPlatformDeprecated",@"HookDeprecationNags",@"HookDeprecationCutoffDate",@"HookDeprecationCutoffPassed"];
 }
 static inline NSArray *WAOriginalHookKeys(void) {
-    return @[@"HookDeviceVersion",@"HookProcessVersionString",@"HookProcessVersion",@"HookSysctl",@"HookCFParser",@"HookFoundationParser",@"HookOpen",@"HookOpenNoCancel",@"HookOpenAt",@"HookFopen",@"HookDataFile",@"HookDataURL",@"HookDictionaryFile",@"HookDictionaryURL",@"HookDataFileOptions",@"HookDataURLOptions",@"HookPayloadVersion",@"HookPayloadBuild",@"HookWAInternalVersion",@"HookDailyOSBuild",@"HookDictionaryInitFile",@"HookDictionaryURLError"];
+    return @[@"HookDeviceVersion",@"HookProcessVersion",@"HookPayloadVersion",@"HookPayloadBuild",@"HookWAInternalVersion"];
 }
 
 static inline NSArray *WALegacyHookKeys(void) {
@@ -131,19 +131,8 @@ static inline NSArray *WAHookKeys(void) {
 // Fresh-install defaults are explicit in DefaultSettings.plist. Keep the legacy
 // missing-key policy above so upgrades preserve existing effective choices.
 static inline NSArray *WAPrimaryHookKeys(void) {
-    return @[@"HookPayloadVersion",@"HookPayloadBuild",@"HookProcessVersion",@"HookNamedOSBuild",@"HookNamedSupportVersion",@"HookNamedProductVersion",@"HookInternalVersionImport",@"HookWAInternalVersion",@"HookDeviceVersion",@"HookHTTPUserAgent",@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookInitializationServerExpiry",@"HookDelegateServerExpiry",@"HookStoredExpiryDate",@"HookAppExpiryDate",@"HookDelegateExpiredRead",@"HookRootExpireAction",@"HookHideUpdateBanner",@"HookExpiryWarning",@"HookUpdateAlert",@"HookPlatformDeprecatedImport",@"HookPlatformDeprecated",@"HookDeprecationCutoffPassedImport",@"HookDeprecationCutoffPassed",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffDate",@"HookDeprecationNagsImport",@"HookDeprecationNags"];
+    return @[@"HookPayloadVersion",@"HookPayloadBuild",@"HookProcessVersion",@"HookNamedOSBuild",@"HookNamedSupportVersion",@"HookNamedProductVersion",@"HookInternalVersionImport",@"HookWAInternalVersion",@"HookDeviceVersion",@"HookHTTPUserAgent",@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookInitializationServerExpiry",@"HookDelegateServerExpiry",@"HookStoredExpiryDate",@"HookAppExpiryDate",@"HookDelegateExpiredRead",@"HookRootExpireAction",@"HookHideUpdateBanner",@"HookExpiryWarning",@"HookUpdateAlert",@"HookPlatformDeprecatedImport",@"HookPlatformDeprecated",@"HookDeprecationCutoffPassedImport",@"HookDeprecationCutoffPassed",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffDate",@"HookDeprecationNagsImport",@"HookDeprecationNags",@"HookMetaVersion",@"HookVersionFormatter",@"HookFOALoggedOut",@"HookFOAProperties",@"HookHelperFacebook",@"HookHelperLanguage",@"HookHelperWaffle",@"HookHelperSupport",@"HookHelperPita",@"HookGraphFacebook",@"HookGraphLanguage",@"HookGraphWaffle",@"HookGraphSupport",@"HookGraphPita",@"HookPromotionVersion"];
 }
-static inline NSArray *WASecondaryHookKeys(void) {
-    NSMutableArray *keys=[NSMutableArray arrayWithArray:WAHookKeys()];
-    [keys removeObjectsInArray:WAPrimaryHookKeys()];
-    return keys;
-}
-static inline NSUInteger WASecondaryEnabledCount(NSDictionary *settings) {
-    NSUInteger count=0;
-    for (NSString *key in WASecondaryHookKeys()) if (WAHookEnabled(settings,key)) count++;
-    return count;
-}
-
 // Persist only currently supported controls; preserve explicit values and fail-closed validation.
 static inline NSDictionary *WAActiveSettings(NSDictionary *settings) {
     if (![settings isKindOfClass:NSDictionary.class]) return nil;

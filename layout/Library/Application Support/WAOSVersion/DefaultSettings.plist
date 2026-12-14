@@ -4,89 +4,37 @@
 <dict>
 	<key>StatusDiagnostics</key>
 	<false/>
-	<key>HookDeviceVersion</key>
-	<true/>
-	<key>HookPayloadBuild</key>
-	<true/>
-	<key>HookPayloadVersion</key>
-	<true/>
-	<key>HookProcessVersion</key>
-	<true/>
-	<key>HookProcessVersionString</key>
-	<false/>
-	<key>HookSysctl</key>
-	<false/>
-	<key>HookWAInternalVersion</key>
-	<true/>
-	<key>HookDailyOSBuild</key>
-	<false/>
 	<key>DeviceSpecificVersion</key>
 	<false/>
 	<key>IncludeBusiness</key>
 	<true/>
-	<key>HookCFParser</key>
-	<false/>
-	<key>HookFoundationParser</key>
-	<false/>
-	<key>HookOpen</key>
-	<false/>
-	<key>HookOpenNoCancel</key>
-	<false/>
-	<key>HookOpenAt</key>
-	<false/>
-	<key>HookFopen</key>
-	<false/>
-	<key>HookDataFile</key>
-	<false/>
-	<key>HookDataURL</key>
-	<false/>
-	<key>HookDictionaryFile</key>
-	<false/>
-	<key>HookDictionaryURL</key>
-	<false/>
-	<key>HookDataFileOptions</key>
-	<false/>
-	<key>HookDataURLOptions</key>
-	<false/>
-	<key>HookDictionaryInitFile</key>
-	<false/>
-	<key>HookDictionaryURLError</key>
-	<false/>
-	<key>HookPlatformDeprecated</key>
+	<key>HookPayloadVersion</key>
 	<true/>
-	<key>HookDeprecationNags</key>
+	<key>HookPayloadBuild</key>
 	<true/>
-	<key>HookDeprecationCutoffDate</key>
-	<true/>
-	<key>HookDeprecationCutoffPassed</key>
-	<true/>
-	<key>HookNamedProductVersion</key>
+	<key>HookProcessVersion</key>
 	<true/>
 	<key>HookNamedOSBuild</key>
 	<true/>
 	<key>HookNamedSupportVersion</key>
 	<true/>
+	<key>HookNamedProductVersion</key>
+	<true/>
 	<key>HookInternalVersionImport</key>
 	<true/>
-	<key>HookDelegateServerExpiry</key>
+	<key>HookWAInternalVersion</key>
 	<true/>
-	<key>HookInitializationServerExpiry</key>
+	<key>HookDeviceVersion</key>
+	<true/>
+	<key>HookHTTPUserAgent</key>
 	<true/>
 	<key>HookInitializationBuildExpired</key>
 	<true/>
 	<key>HookRootBuildExpired</key>
 	<true/>
-	<key>HookPlatformDeprecatedImport</key>
+	<key>HookInitializationServerExpiry</key>
 	<true/>
-	<key>HookDeprecationNagsImport</key>
-	<true/>
-	<key>HookDeprecationCutoffDateImport</key>
-	<true/>
-	<key>HookDeprecationCutoffPassedImport</key>
-	<true/>
-	<key>HookHideUpdateBanner</key>
-	<true/>
-	<key>HookExpiryWarning</key>
+	<key>HookDelegateServerExpiry</key>
 	<true/>
 	<key>HookStoredExpiryDate</key>
 	<true/>
@@ -96,9 +44,57 @@
 	<true/>
 	<key>HookRootExpireAction</key>
 	<true/>
+	<key>HookHideUpdateBanner</key>
+	<true/>
+	<key>HookExpiryWarning</key>
+	<true/>
 	<key>HookUpdateAlert</key>
 	<true/>
-	<key>HookHTTPUserAgent</key>
+	<key>HookPlatformDeprecatedImport</key>
 	<true/>
+	<key>HookPlatformDeprecated</key>
+	<true/>
+	<key>HookDeprecationCutoffPassedImport</key>
+	<true/>
+	<key>HookDeprecationCutoffPassed</key>
+	<true/>
+	<key>HookDeprecationCutoffDateImport</key>
+	<true/>
+	<key>HookDeprecationCutoffDate</key>
+	<true/>
+	<key>HookDeprecationNagsImport</key>
+	<true/>
+	<key>HookDeprecationNags</key>
+	<true/>
+	<key>HookMetaVersion</key>
+	<false/>
+	<key>HookVersionFormatter</key>
+	<false/>
+	<key>HookFOALoggedOut</key>
+	<false/>
+	<key>HookFOAProperties</key>
+	<false/>
+	<key>HookHelperFacebook</key>
+	<false/>
+	<key>HookHelperLanguage</key>
+	<false/>
+	<key>HookHelperWaffle</key>
+	<false/>
+	<key>HookHelperSupport</key>
+	<false/>
+	<key>HookHelperPita</key>
+	<false/>
+	<key>HookGraphFacebook</key>
+	<false/>
+	<key>HookGraphLanguage</key>
+	<false/>
+	<key>HookGraphWaffle</key>
+	<false/>
+	<key>HookGraphSupport</key>
+	<false/>
+	<key>HookGraphPita</key>
+	<false/>
+	<key>HookPromotionVersion</key>
+	<false/>
 </dict>
 </plist>

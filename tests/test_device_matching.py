@@ -35,8 +35,6 @@ assert not re.search(r'@"\d+\.\d+(?:\.\d+)?"',s), 'Hardcoded iOS version in hook
 assert 'version=[profile[@"ProductVersion"] copy]; build=[profile[@"ProductBuildVersion"] copy];' in s
 assert 'strcpy(selectedVersionC,version.UTF8String); strcpy(selectedBuildC,build.UTF8String);' in s
 assert 'NSArray *values=@[version,build];' in s
-assert 'copy[@"ProductVersion"]=version;' in s
-assert 'copy[@"ProductBuildVersion"]=build;' in s
 assert 'return targetVersion;' in s
 assert 'return respond(selectedVersionC,out,size);' in s
 assert 'return actual.patchVersion>=q.patchVersion;' in s

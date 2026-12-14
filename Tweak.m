@@ -11,11 +11,6 @@
 #include <errno.h>
 #include <string.h>
 #include <unistd.h>
-#include <fcntl.h>
-#include <stdio.h>
-#include <stdarg.h>
-#include <sys/stat.h>
-#include <limits.h>
 #import "HookSafety.h"
 #include "Rebind.h"
 #include "StatusDiagnostics.h"
@@ -26,17 +21,13 @@ extern void WAInstallExpiryWarningFilter(void);
 extern void WAInstallUpdateAlertFilter(void);
 
 // One profile drives every replacement. An unverified profile is never enabled.
-static NSString *version, *build, *descriptionString, *realVersion, *realBuild;
+static NSString *version, *build;
 static NSOperatingSystemVersion targetVersion, actual;
 static BOOL enabled;
 static NSDictionary *hookSettings;
 static void (*hookFunction)(void *, void *, void **);
-static int (*originalSysctl)(int *, unsigned, void *, size_t *, void *, size_t);
 static NSString *(*originalWASystemVersion)(void);
 static NSString *(*originalHTTPUserAgent)(void);
-static CFPropertyListRef (*originalParse)(CFAllocatorRef, CFDataRef, CFOptionFlags, CFPropertyListFormat *, CFErrorRef *);
-static int productMIB[CTL_MAXNAME], buildMIB[CTL_MAXNAME], supportMIB[CTL_MAXNAME];
-static size_t productLen, buildLen, supportLen;
 static char selectedVersionC[32], selectedBuildC[32];
 static BOOL namedProductEnabled, namedBuildEnabled, namedSupportEnabled;
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
@@ -146,217 +137,8 @@ static void installByName(void) {
     int result=wa_rebind_symbols(&binding,1);
     if (namedBuildEnabled) WADiagSet(WADiagNamed,result==0 ? WADiagRegistered : WADiagUnavailable);
 }
-static int byMIB(int *name,unsigned len,void *out,size_t *size,void *in,size_t inSize) {
-    if (enabled && !in && !inSize && name) {
-        const char *value=NULL;
-        if (productLen && len==productLen && !memcmp(name,productMIB,len*sizeof(int))) value=selectedVersionC;
-        if (supportLen && len==supportLen && !memcmp(name,supportMIB,len*sizeof(int))) value=selectedVersionC;
-        if (buildLen && len==buildLen && !memcmp(name,buildMIB,len*sizeof(int))) value=selectedBuildC;
-        if (value && value[0]) return respond(value,out,size);
-    }
-    if (originalSysctl) return originalSysctl(name,len,out,size,in,inSize);
-    errno=ENOSYS; return -1;
-}
-static NSDictionary *replaceSystemDictionary(NSDictionary *d) {
-    // Rewrite only dictionaries matching the installed iOS version and build.
-    if (!enabled || ![d isKindOfClass:NSDictionary.class] || !realBuild) return d;
-    if (![d[@"ProductName"] isEqual:@"iPhone OS"] || ![d[@"ProductVersion"] isEqual:realVersion] || ![d[@"ProductBuildVersion"] isEqual:realBuild]) return d;
-    NSMutableDictionary *copy=[[d mutableCopy] autorelease];
-    copy[@"ProductVersion"]=version;
-    copy[@"ProductBuildVersion"]=build;
-    if (copy[@"ProductUserVisibleVersion"]) copy[@"ProductUserVisibleVersion"]=version;
-    return copy;
-}
-static CFPropertyListRef parse(CFAllocatorRef allocator, CFDataRef data, CFOptionFlags options, CFPropertyListFormat *format, CFErrorRef *error) {
-    CFPropertyListRef result=originalParse(allocator,data,options,format,error);
-    if (!enabled || !result || CFGetTypeID(result)!=CFDictionaryGetTypeID()) return result;
-    NSDictionary *replacement=replaceSystemDictionary((NSDictionary *)result);
-    if (replacement==(id)result) return result;
-    // Preserve Create-rule ownership and the requested mutability, including leaves.
-    CFPropertyListRef copy=CFPropertyListCreateDeepCopy(allocator,(CFPropertyListRef)replacement,options);
-    if (!copy) return result;
-    CFRelease(result);
-    return copy;
-}
-// Foundation is not required to call the exported CF parser internally.
-// Hook its public data entry point explicitly, with its exact Objective-C ABI.
-static void installFoundationParser(void) {
-    if (!hookEnabled(@"HookFoundationParser")) return;
-    Class cls=object_getClass(NSPropertyListSerialization.class);
-    SEL sel=@selector(propertyListWithData:options:format:error:);
-    Method method=class_getInstanceMethod(cls,sel);
-    if (!method) return;
-    IMP original=method_getImplementation(method);
-    IMP hook=imp_implementationWithBlock(^id(id receiver, NSData *data, NSPropertyListReadOptions options, NSPropertyListFormat *format, NSError **error) {
-        id result=((id(*)(id,SEL,NSData *,NSPropertyListReadOptions,NSPropertyListFormat *,NSError **))original)(receiver,sel,data,options,format,error);
-        if (!enabled || ![result isKindOfClass:NSDictionary.class]) return result;
-        NSDictionary *replacement=replaceSystemDictionary(result);
-        if (replacement==result) return result;
-        CFPropertyListRef copy=CFPropertyListCreateDeepCopy(kCFAllocatorDefault,(CFPropertyListRef)replacement,options);
-        return copy ? [(id)copy autorelease] : result;
-    });
-    class_replaceMethod(cls,sel,hook,method_getTypeEncoding(method));
-}
-static BOOL isSystemVersionPath(id path) {
-    if ([path isKindOfClass:NSURL.class]) {
-        if (![(NSURL *)path isFileURL]) return NO;
-        path=[(NSURL *)path path];
-    }
-    return [path isKindOfClass:NSString.class] && [[path stringByStandardizingPath] isEqual:@"/System/Library/CoreServices/SystemVersion.plist"];
-}
-static id rewriteFileResult(id result, id path) {
-    if (!enabled || !result || !isSystemVersionPath(path)) return result;
-    if ([result isKindOfClass:NSDictionary.class]) {
-        NSDictionary *replacement=replaceSystemDictionary(result);
-        if (replacement==result) return result;
-        return [result isKindOfClass:NSMutableDictionary.class] ? replacement : [[replacement copy] autorelease];
-    }
-    if (![result isKindOfClass:NSData.class]) return result;
-    CFPropertyListFormat format=kCFPropertyListXMLFormat_v1_0;
-    CFPropertyListRef parsed=originalParse ? originalParse(kCFAllocatorDefault,(CFDataRef)result,0,&format,NULL) : CFPropertyListCreateWithData(kCFAllocatorDefault,(CFDataRef)result,0,&format,NULL);
-    if (!parsed) return result;
-    NSDictionary *replacement=CFGetTypeID(parsed)==CFDictionaryGetTypeID() ? replaceSystemDictionary((NSDictionary *)parsed) : nil;
-    CFDataRef data=replacement && replacement!=(id)parsed ? CFPropertyListCreateData(kCFAllocatorDefault,(CFPropertyListRef)replacement,format,0,NULL) : NULL;
-    CFRelease(parsed);
-    if (!data) return result;
-    if ([result isKindOfClass:NSMutableData.class]) {
-        id mutable=[(NSData *)data mutableCopy]; CFRelease(data); return [mutable autorelease];
-    }
-    return [(id)data autorelease];
-}
-static void installFileReaders(void) {
-    NSDictionary *keys=@{@"dataWithContentsOfFile:":@"HookDataFile",@"dataWithContentsOfURL:":@"HookDataURL",
-        @"dictionaryWithContentsOfFile:":@"HookDictionaryFile",@"dictionaryWithContentsOfURL:":@"HookDictionaryURL",
-        @"dataWithContentsOfFile:options:error:":@"HookDataFileOptions",@"dataWithContentsOfURL:options:error:":@"HookDataURLOptions"};
-    for (Class publicClass in @[NSData.class,NSDictionary.class]) {
-        Class cls=object_getClass(publicClass);
-        NSArray *selectors=publicClass==NSData.class ? @[@"dataWithContentsOfFile:",@"dataWithContentsOfURL:"] : @[@"dictionaryWithContentsOfFile:",@"dictionaryWithContentsOfURL:"];
-        for (NSString *name in selectors) {
-            if (!hookEnabled(keys[name])) continue;
-            SEL sel=NSSelectorFromString(name); Method m=class_getInstanceMethod(cls,sel);
-            if (!m) continue;
-            IMP original=method_getImplementation(m);
-            IMP hook=imp_implementationWithBlock(^id(id receiver,id path) {
-                id result=((id(*)(id,SEL,id))original)(receiver,sel,path);
-                return rewriteFileResult(result,path);
-            });
-            class_replaceMethod(cls,sel,hook,method_getTypeEncoding(m));
-        }
-    }
-    Class cls=object_getClass(NSData.class);
-    for (NSString *name in @[@"dataWithContentsOfFile:options:error:",@"dataWithContentsOfURL:options:error:"]) {
-        if (!hookEnabled(keys[name])) continue;
-        SEL sel=NSSelectorFromString(name); Method m=class_getInstanceMethod(cls,sel);
-        if (!m) continue;
-        IMP original=method_getImplementation(m);
-        IMP hook=imp_implementationWithBlock(^id(id receiver,id path,NSDataReadingOptions options,NSError **error) {
-            id result=((id(*)(id,SEL,id,NSDataReadingOptions,NSError **))original)(receiver,sel,path,options,error);
-            return rewriteFileResult(result,path);
-        });
-        class_replaceMethod(cls,sel,hook,method_getTypeEncoding(m));
-    }
-}
-// Additional Foundation entry points, each installed under its own switch.
-static void installAdditionalDictionaryReaders(void) {
-    if (hookEnabled(@"HookDictionaryInitFile")) {
-        Class cls=NSDictionary.class;
-        SEL sel=@selector(initWithContentsOfFile:);
-        Method m=class_getInstanceMethod(cls,sel);
-        if (m && method_getNumberOfArguments(m)==3) {
-            char type[16]={0},arg[16]={0};
-            method_getReturnType(m,type,sizeof(type)); method_getArgumentType(m,2,arg,sizeof(arg));
-            if (type[0]=='@' && arg[0]=='@') {
-                IMP original=method_getImplementation(m);
-                IMP hook=imp_implementationWithBlock(^id(id receiver,id path) {
-                    // An init-family method returns an owned object. Preserve that contract.
-                    id result=((id(*)(id,SEL,id))original)(receiver,sel,path);
-                    id replacement=rewriteFileResult(result,path);
-                    if (replacement!=result) { [replacement retain]; [result release]; }
-                    return replacement;
-                });
-                class_replaceMethod(cls,sel,hook,method_getTypeEncoding(m));
-            }
-        }
-    }
-    if (hookEnabled(@"HookDictionaryURLError")) {
-        Class cls=object_getClass(NSDictionary.class);
-        SEL sel=NSSelectorFromString(@"dictionaryWithContentsOfURL:error:");
-        Method m=class_getInstanceMethod(cls,sel);
-        if (m && method_getNumberOfArguments(m)==4) {
-            char type[16]={0},arg[16]={0},err[16]={0};
-            method_getReturnType(m,type,sizeof(type)); method_getArgumentType(m,2,arg,sizeof(arg)); method_getArgumentType(m,3,err,sizeof(err));
-            if (type[0]=='@' && arg[0]=='@' && err[0]=='^') {
-                IMP original=method_getImplementation(m);
-                IMP hook=imp_implementationWithBlock(^id(id receiver,id path,NSError **error) {
-                    id result=((id(*)(id,SEL,id,NSError **))original)(receiver,sel,path,error);
-                    return rewriteFileResult(result,path);
-                });
-                class_replaceMethod(cls,sel,hook,method_getTypeEncoding(m));
-            }
-        }
-    }
-}
-static char systemVersionSnapshot[PATH_MAX];
-static int (*originalOpen)(const char *,int,...);
-static int (*originalOpenNoCancel)(const char *,int,...);
-static int (*originalOpenAt)(int,const char *,int,...);
-static FILE *(*originalFopen)(const char *,const char *);
-static const char *redirectReadPath(const char *path, int flags, int directory) {
-    if (!enabled || !systemVersionSnapshot[0] || !path || (flags&O_ACCMODE)!=O_RDONLY || (flags&(O_CREAT|O_TRUNC|O_EVTONLY))) return path;
-    // Most file activity is unrelated: avoid getcwd/fcntl and all Objective-C.
-    const char *leaf=strrchr(path,'/'); leaf=leaf ? leaf+1 : path;
-    if (strcmp(leaf,"SystemVersion.plist")) return path;
-    const char *candidate=path;
-    char resolved[PATH_MAX],parent[PATH_MAX];
-    if (path[0]!='/') {
-        BOOL found=directory==AT_FDCWD ? getcwd(parent,sizeof(parent))!=NULL : fcntl(directory,F_GETPATH,parent)!=-1;
-        if (!found) return path;
-        int length=snprintf(resolved,sizeof(resolved),"%s/%s",parent,path);
-        if (length<0 || (size_t)length>=sizeof(resolved)) return path;
-        candidate=resolved;
-    }
-    if (strcmp(candidate,"/System/Library/CoreServices/SystemVersion.plist")) return path;
-    return systemVersionSnapshot;
-}
-static int openFile(const char *path,int flags,...) {
-    mode_t mode=0;
-    if (flags&O_CREAT) { va_list args; va_start(args,flags); mode=(mode_t)va_arg(args,int); va_end(args); }
-    return originalOpen(redirectReadPath(path,flags,AT_FDCWD),flags,mode);
-}
-static int openFileNoCancel(const char *path,int flags,...) {
-    mode_t mode=0;
-    if (flags&O_CREAT) { va_list args; va_start(args,flags); mode=(mode_t)va_arg(args,int); va_end(args); }
-    return originalOpenNoCancel(redirectReadPath(path,flags,AT_FDCWD),flags,mode);
-}
-static int openFileAt(int directory,const char *path,int flags,...) {
-    mode_t mode=0;
-    if (flags&O_CREAT) { va_list args; va_start(args,flags); mode=(mode_t)va_arg(args,int); va_end(args); }
-    const char *replacement=redirectReadPath(path,flags,directory);
-    return originalOpenAt(directory,replacement,flags,mode);
-}
-static FILE *openStream(const char *path,const char *mode) {
-    if (mode && mode[0]=='r' && !strchr(mode,'+')) path=redirectReadPath(path,O_RDONLY,AT_FDCWD);
-    return originalFopen(path,mode);
-}
-static void prepareSystemVersionSnapshot(void) {
-    if (!hookEnabled(@"HookOpen") && !hookEnabled(@"HookOpenNoCancel") && !hookEnabled(@"HookOpenAt") && !hookEnabled(@"HookFopen")) return;
-    // Called before any file/parser hooks: preserve the real file format and keys.
-    NSData *data=[NSData dataWithContentsOfFile:@"/System/Library/CoreServices/SystemVersion.plist"];
-    NSPropertyListFormat format=NSPropertyListXMLFormat_v1_0;
-    id original=data ? [NSPropertyListSerialization propertyListWithData:data options:0 format:&format error:nil] : nil;
-    NSDictionary *replacement=replaceSystemDictionary(original);
-    if (!replacement || replacement==original) return;
-    NSData *output=[NSPropertyListSerialization dataWithPropertyList:replacement format:format options:0 error:nil];
-    NSString *directory=[[NSSearchPathForDirectoriesInDomains(NSCachesDirectory,NSUserDomainMask,YES) firstObject] stringByAppendingPathComponent:@"WAOSVersion"];
-    NSString *path=[directory stringByAppendingPathComponent:@"Firmware.plist"];
-    if (output && [NSFileManager.defaultManager createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:nil] && [output writeToFile:path options:NSDataWritingAtomic error:nil]) {
-        chmod(path.fileSystemRepresentation,0600);
-        const char *snapshotPath=path.fileSystemRepresentation;
-        if (snapshotPath && strlen(snapshotPath)<sizeof(systemVersionSnapshot)) strcpy(systemVersionSnapshot,snapshotPath);
-    }
-}
 static BOOL installFunction(const char *name, void *replacement, void **original) {
-    NSDictionary *keys=@{@"WASystemVersion":@"HookWAInternalVersion",@"sysctl":@"HookSysctl",@"CFPropertyListCreateWithData":@"HookCFParser",@"open":@"HookOpen",@"open$NOCANCEL":@"HookOpenNoCancel",@"openat":@"HookOpenAt",@"fopen":@"HookFopen"};
+    NSDictionary *keys=@{@"WASystemVersion":@"HookWAInternalVersion"};
     NSString *key=keys[[NSString stringWithUTF8String:name]];
     if (!key || !hookEnabled(key)) return NO;
     void *target=dlsym(RTLD_DEFAULT,name);
@@ -471,27 +253,114 @@ static void installHTTPUserAgent(void) {
     struct wa_rebinding binding={"WABuildHTTPUserAgentString",(void *)reportedHTTPUserAgent};
     wa_rebind_symbols(&binding,1);
 }
-static void installTelemetryBuild(void) {
-    if (!hookEnabled(@"HookDailyOSBuild")) return;
-    Class cls=NSClassFromString(@"WamEventDaily");
-    if (!cls) return;
-    SEL getter=NSSelectorFromString(@"os_build_number"),setter=NSSelectorFromString(@"setOs_build_number:");
-    Method gm=class_getInstanceMethod(cls,getter),sm=class_getInstanceMethod(cls,setter);
-    char gt[16]={0},st[16]={0},arg[16]={0};
-    if (gm) method_getReturnType(gm,gt,sizeof(gt));
-    if (sm) { method_getReturnType(sm,st,sizeof(st)); if (method_getNumberOfArguments(sm)==3) method_getArgumentType(sm,2,arg,sizeof(arg)); }
-    if (!gm || !sm || method_getNumberOfArguments(gm)!=2 || method_getNumberOfArguments(sm)!=3 ||
-        gt[0]!='@' || st[0]!='v' || arg[0]!='@') {
-        return;
-    }
-    IMP original=method_getImplementation(sm);
-    IMP hook=imp_implementationWithBlock(^(id receiver,id value) {
-        if (enabled) value=build;
-        ((void(*)(id,SEL,id))original)(receiver,setter,value);
-    });
-    class_replaceMethod(cls,setter,hook,method_getTypeEncoding(sm));
-    installStringGetter(cls,getter,build);
+static void *deprecationImportTarget(const char *name);
+static NSString *reportedVersionImport(void);
+static NSString *(*originalFormatter)(NSOperatingSystemVersion);
+static NSString *formatInstalledVersion(NSOperatingSystemVersion input) {
+    if (enabled && input.majorVersion==actual.majorVersion &&
+        input.minorVersion==actual.minorVersion && input.patchVersion==actual.patchVersion)
+        return version;
+    return originalFormatter(input);
 }
+
+static BOOL matchesInstalledOS(id current) {
+    if (![current isKindOfClass:NSString.class]) return NO;
+    NSString *shortOS=[NSString stringWithFormat:@"%ld.%ld",(long)actual.majorVersion,(long)actual.minorVersion];
+    NSString *fullOS=[shortOS stringByAppendingFormat:@".%ld",(long)actual.patchVersion];
+    return [current isEqual:shortOS] || [current isEqual:fullOS];
+}
+
+static void installPromotionVersion(void) {
+    Class cls=NSClassFromString(@"QPWhatsAppOSVersionFilter");
+    SEL sel=NSSelectorFromString(@"version:isSmallerThanOrEqualTo:");
+    Method m=class_getInstanceMethod(cls,sel);
+    if (!m || method_getNumberOfArguments(m)!=4) return;
+    char type[32]={0};
+    method_getReturnType(m,type,sizeof(type));
+    if (strcmp(type,@encode(BOOL))) return;
+    for (unsigned i=2;i<4;i++) {
+        method_getArgumentType(m,i,type,sizeof(type));
+        if (strcmp(type,"@")) return;
+    }
+    IMP original=method_getImplementation(m);
+    IMP replacement=imp_implementationWithBlock(^BOOL(id receiver,id minimum,id current) {
+        if (enabled && matchesInstalledOS(current)) current=version;
+        return ((BOOL(*)(id,SEL,id,id))original)(receiver,sel,minimum,current);
+    });
+    class_replaceMethod(cls,sel,replacement,method_getTypeEncoding(m));
+}
+
+static id adjustedAgent(id agent) {
+    if (!enabled || ![agent isKindOfClass:NSString.class] || [agent length]>4096) return agent;
+    NSString *text=agent;
+    NSRange marker=[text rangeOfString:@"FBSV/"];
+    if (marker.location==NSNotFound) return WAHTTPUserAgentWithVersion(text,version);
+    if ([text containsString:@" iOS/"] || ![text hasPrefix:@"[FB"] || ![text hasSuffix:@"]"] ||
+        marker.location!=[text rangeOfString:@"FBSV/" options:NSBackwardsSearch].location) return text;
+    NSRange field=[text rangeOfString:@"(?<=;FBSV/)[0-9]+(\\.[0-9]+){1,2}(?=;|\\])"
+                              options:NSRegularExpressionSearch];
+    if (field.location==NSNotFound) return text;
+    NSString *current=[text substringWithRange:field];
+    if (!matchesInstalledOS(current)) return text;
+    return [text stringByReplacingCharactersInRange:field withString:version];
+}
+
+static void installAgentMethod(NSString *name, NSString *methodName, BOOL classMethod) {
+    Class cls=NSClassFromString(name);
+    if (!cls) return;
+    if (classMethod) cls=object_getClass(cls);
+    SEL sel=NSSelectorFromString(methodName);
+    Method method=class_getInstanceMethod(cls,sel);
+    BOOL takesObject=[methodName hasSuffix:@":"];
+    if (!method || method_getNumberOfArguments(method)!=(takesObject?3:2)) return;
+    char type[64]={0};
+    method_getReturnType(method,type,sizeof(type));
+    if (strcmp(type,"@")) return;
+    IMP original=method_getImplementation(method);
+    if (!original) return;
+    IMP replacement;
+    if (takesObject) {
+        method_getArgumentType(method,2,type,sizeof(type));
+        if (strcmp(type,"@")) return;
+        replacement=imp_implementationWithBlock(^id(id receiver,id argument) {
+            return adjustedAgent(((id(*)(id,SEL,id))original)(receiver,sel,argument));
+        });
+    } else {
+        replacement=imp_implementationWithBlock(^id(id receiver) {
+            return adjustedAgent(((id(*)(id,SEL))original)(receiver,sel));
+        });
+    }
+    class_replaceMethod(cls,sel,replacement,method_getTypeEncoding(method));
+}
+
+static void installOptionalReporting(void) {
+    if (!enabled || !version.length) return;
+    if (hookEnabled(@"HookPromotionVersion")) installPromotionVersion();
+    if (hookEnabled(@"HookMetaVersion") && deprecationImportTarget("METAOSGetVersionString")) {
+        struct wa_rebinding binding={"METAOSGetVersionString",(void *)reportedVersionImport};
+        wa_rebind_symbols(&binding,1);
+    }
+    if (hookEnabled(@"HookVersionFormatter")) {
+        originalFormatter=(NSString *(*)(NSOperatingSystemVersion))deprecationImportTarget("WASystemVersionFromOSVersion");
+        if (originalFormatter) {
+            struct wa_rebinding binding={"WASystemVersionFromOSVersion",(void *)formatInstalledVersion};
+            wa_rebind_symbols(&binding,1);
+        }
+    }
+    if (hookEnabled(@"HookFOALoggedOut")) installAgentMethod(@"WAFOASessionStatelessAdapterImpl",@"httpLoggedOutUserAgent",NO);
+    if (hookEnabled(@"HookFOAProperties")) installAgentMethod(@"WAFOASessionStatelessAdapterImpl",@"httpUserAgentForABProperties:",NO);
+    if (hookEnabled(@"HookHelperFacebook")) installAgentMethod(@"WAGraphQLHelpers",@"facebookStyleUserAgent:",YES);
+    if (hookEnabled(@"HookHelperLanguage")) installAgentMethod(@"WAGraphQLHelpers",@"facebookStyleUserAgentWithUnprocessedLanguage:",YES);
+    if (hookEnabled(@"HookHelperWaffle")) installAgentMethod(@"WAGraphQLHelpers",@"waffleStyleUserAgent:",YES);
+    if (hookEnabled(@"HookHelperSupport")) installAgentMethod(@"WAGraphQLHelpers",@"inAppSupportStyleUserAgent:",YES);
+    if (hookEnabled(@"HookHelperPita")) installAgentMethod(@"WAGraphQLHelpers",@"pitaStyleUserAgent:",YES);
+    if (hookEnabled(@"HookGraphFacebook")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"facebookStyleUserAgentWithAbProperties:",YES);
+    if (hookEnabled(@"HookGraphLanguage")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"facebookStyleUserAgentWithUnprocessedLanguageWithAbProperties:",YES);
+    if (hookEnabled(@"HookGraphWaffle")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"waffleStyleUserAgentWithAbProperties:",YES);
+    if (hookEnabled(@"HookGraphSupport")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"inAppSupportStyleUserAgentWithAbProperties:",YES);
+    if (hookEnabled(@"HookGraphPita")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"pitaStyleUserAgentWithAbProperties:",YES);
+}
+
 // Dedicated OS-deprecation functions observed in SharedModules (26.32.75).
 // Do not alter app-build expiry, authentication, or global availability.
 static BOOL deprecationFalse(void) { return NO; }
@@ -711,20 +580,8 @@ __attribute__((constructor)) static void initialize(void) {
         if (strlen(version.UTF8String)>=sizeof(selectedVersionC) || strlen(build.UTF8String)>=sizeof(selectedBuildC)) { atomic_store(&waProfileStatus,WAProfileInvalid); enabled=NO; return; }
         atomic_store(&waProfileStatus,WAProfileValid);
         strcpy(selectedVersionC,version.UTF8String); strcpy(selectedBuildC,build.UTF8String);
-        descriptionString=[[NSString alloc] initWithFormat:@"Version %@ (Build %@)",version,build];
         actual=NSProcessInfo.processInfo.operatingSystemVersion;
-        realVersion=[UIDevice.currentDevice.systemVersion copy];
-        char buffer[128]={0}; size_t size=sizeof(buffer);
-        if (!sysctlbyname("kern.osversion",buffer,&size,NULL,0) && memchr(buffer,0,sizeof(buffer))) realBuild=[[NSString alloc] initWithUTF8String:buffer];
-        if (hookEnabled(@"HookSysctl")) {
-            productLen=CTL_MAXNAME; buildLen=CTL_MAXNAME; supportLen=CTL_MAXNAME;
-            if (sysctlnametomib("kern.osproductversion",productMIB,&productLen) || productLen>CTL_MAXNAME) productLen=0;
-            if (sysctlnametomib("kern.osversion",buildMIB,&buildLen) || buildLen>CTL_MAXNAME) buildLen=0;
-            if (sysctlnametomib("kern.iossupportversion",supportMIB,&supportLen) || supportLen>CTL_MAXNAME) supportLen=0;
-        }
-        prepareSystemVersionSnapshot();
         if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),version);
-        if (hookEnabled(@"HookProcessVersionString")) installStringGetter(NSProcessInfo.class,@selector(operatingSystemVersionString),descriptionString);
         if (hookEnabled(@"HookProcessVersion")) {
         Method m=class_getInstanceMethod(NSProcessInfo.class,@selector(operatingSystemVersion));
         IMP original=method_getImplementation(m);
@@ -749,18 +606,7 @@ __attribute__((constructor)) static void initialize(void) {
         installInternalVersionImport();
         installHTTPUserAgent();
         installFunction("WASystemVersion",(void *)reportedWASystemVersion,(void **)&originalWASystemVersion);
-        installTelemetryBuild();
-        installFunction("sysctl",(void *)byMIB,(void **)&originalSysctl);
         installByName();
-        installFoundationParser();
-        installFunction("CFPropertyListCreateWithData",(void *)parse,(void **)&originalParse);
-        if (systemVersionSnapshot[0]) {
-            installFunction("open",(void *)openFile,(void **)&originalOpen);
-            installFunction("open$NOCANCEL",(void *)openFileNoCancel,(void **)&originalOpenNoCancel);
-            installFunction("openat",(void *)openFileAt,(void **)&originalOpenAt);
-            installFunction("fopen",(void *)openStream,(void **)&originalFopen);
-        }
-        installFileReaders();
-        installAdditionalDictionaryReaders();
+        installOptionalReporting();
     }
 }

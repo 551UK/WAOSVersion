@@ -156,7 +156,7 @@ static NSString *WAStatusResultsText(void) {
     NSArray *states=@[@"Not installed",@"Off",@"Class missing",@"Property mismatch",@"Setter mismatch",@"Getter mismatch",@"Installed",@"Rebinding registered (call not yet confirmed)",@"Unavailable"];
     NSArray *profiles=@[@"Not checked",@"Valid",@"No matching device firmware",@"Missing or invalid firmware",@"No reporting hooks enabled"];
     NSArray *primaryKeys=WAPrimaryHookKeys();
-    NSArray *primaryNames=@[@"App Payload Version",@"App Payload Build",@"System Version Numbers",@"Named OS Build",@"iOS Support Version",@"Named Product Version",@"Internal Version Import",@"Internal Version",@"Device Version",@"HTTP User-Agent iOS",@"Startup App Build Expiry",@"Main Screen App Build Expiry",@"Startup Server Build Expiry",@"Delegate Server Build Expiry",@"Saved Server Expiry Date",@"WhatsApp Build Expiry Date",@"Delegate Expiry Check",@"Main Screen Expiry Action",@"Hide iOS Update Banner",@"Hide Build Expiry Reminders",@"Hide iOS Update Alert",@"Platform Deprecation Import",@"Platform Deprecation",@"Deadline Enforcement Import",@"Deadline Enforcement",@"Deprecation Deadline Import",@"Deprecation Deadline",@"Deprecation Warnings Import",@"Deprecation Warnings"];
+    NSArray *primaryNames=@[@"App Payload Version",@"App Payload Build",@"System Version Numbers",@"Named OS Build",@"iOS Support Version",@"Named Product Version",@"Internal Version Import",@"Internal Version",@"Device Version",@"HTTP User-Agent iOS",@"Startup App Build Expiry",@"Main Screen App Build Expiry",@"Startup Server Build Expiry",@"Delegate Server Build Expiry",@"Saved Server Expiry Date",@"WhatsApp Build Expiry Date",@"Delegate Expiry Check",@"Main Screen Expiry Action",@"Hide iOS Update Banner",@"Hide Build Expiry Reminders",@"Hide iOS Update Alert",@"Platform Deprecation Import",@"Platform Deprecation",@"Deadline Enforcement Import",@"Deadline Enforcement",@"Deprecation Deadline Import",@"Deprecation Deadline",@"Deprecation Warnings Import",@"Deprecation Warnings",@"Meta OS Version",@"OS Version Formatter",@"FOA Logged Out",@"FOA Properties",@"Helper Facebook",@"Helper Language",@"Helper Waffle",@"Helper Support",@"Helper Pita",@"GraphQL Facebook",@"GraphQL Language",@"GraphQL Waffle",@"GraphQL Support",@"GraphQL Pita",@"Promotion OS Version"];
     NSArray *expiryStates=@[@"Not checked",@"Class missing",@"Method missing",@"Signature mismatch",@"Installation verified at startup",@"Installation not verified",@"Unavailable",@"Installation requested (not verified)"];
     NSMutableString *output=[NSMutableString string];
     NSArray *identifiers=@[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"];
@@ -197,10 +197,10 @@ static NSString *WAStatusResultsText(void) {
         }
         id primary=report[@"primary"], expiry=report[@"expiryInstall"];
         if ([primary isKindOfClass:NSDictionary.class] && [expiry isKindOfClass:NSDictionary.class] && primaryKeys.count==primaryNames.count) {
-            NSArray *sections=@[@"ADDITIONAL iOS REPORTING",@"FULL-SCREEN UPDATE POPUP",@"IN-APP UPDATE WARNINGS",@"iOS DEPRECATION CHECKS"];
+            NSArray *sections=@[@"ADDITIONAL iOS REPORTING",@"FULL-SCREEN UPDATE POPUP",@"IN-APP UPDATE WARNINGS",@"iOS DEPRECATION CHECKS",@"OPTIONAL REPORTING"];
             for (NSUInteger i=4;i<primaryKeys.count;i++) {
-                if (i==4 || i==9 || i==17 || i==20) {
-                    NSUInteger section=i==4?0:i==9?1:i==17?2:3;
+                if (i==4 || i==10 || i==18 || i==21 || i==29) {
+                    NSUInteger section=i==4?0:i==10?1:i==18?2:i==21?3:4;
                     [output appendFormat:@"\n%@\n",sections[section]];
                 }
                 NSString *key=primaryKeys[i];
@@ -360,12 +360,6 @@ static NSDictionary *WABundledFirmware(void) {
     NSString *label=[specifier propertyForKey:@"label"] ?: specifier.name;
     NSString *subtitle=[specifier propertyForKey:@"waSubtitle"];
     NSString *description=[specifier propertyForKey:@"waDescription"];
-    if ([[specifier propertyForKey:@"key"] isEqual:@"SecondaryHooks"]) {
-        NSUInteger count=WASecondaryEnabledCount(WAReadSettings()), total=WASecondaryHookKeys().count;
-        subtitle=[NSString stringWithFormat:@"%@ · %lu of %lu enabled",
-            count==0?@"Off":(count==total?@"All on":@"Custom"),
-            (unsigned long)count,(unsigned long)total];
-    }
     UILabel *title=[cell isKindOfClass:PSTableCell.class] ? ((PSTableCell *)cell).titleLabel : cell.textLabel;
     cell.tintColor=UIColor.systemBlueColor;
     title.adjustsFontSizeToFitWidth=YES;
@@ -408,7 +402,6 @@ static NSDictionary *WABundledFirmware(void) {
 }
 - (id)readPreferenceValue:(PSSpecifier *)specifier {
     NSString *key=[specifier propertyForKey:@"key"];
-    if ([key isEqual:@"SecondaryHooks"]) return @(WASecondaryEnabledCount(WAReadSettings())==WASecondaryHookKeys().count);
     if ([key isEqual:@"Enabled"]) return @(injectionEnabled());
     if ([WAHookKeys() containsObject:key]) return @(WAHookEnabled(WAReadSettings(),key));
     if ([key isEqual:@"DeviceSpecificVersion"]) return @(WADeviceMatchingEnabled(WAReadSettings()));
@@ -416,17 +409,6 @@ static NSDictionary *WABundledFirmware(void) {
 }
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
     NSString *key=[specifier propertyForKey:@"key"];
-    if ([key isEqual:@"SecondaryHooks"]) {
-        NSMutableDictionary *settings=[WAReadSettings() mutableCopy];
-        if (!settings) { [self reloadSpecifiers]; [self showMessage:@"Settings are unreadable. Your choices could not be saved."]; return; }
-        for (NSString *hook in WASecondaryHookKeys()) settings[hook]=@([value boolValue]);
-        BOOL written=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
-        NSDictionary *saved=WAReadSettings();
-        BOOL success=written && [saved isEqualToDictionary:settings] && syncSettings(saved);
-        [self reloadSpecifiers];
-        [self showMessage:success?@"Saved. Fully close and reopen WhatsApp before testing.":@"Could not save or sync secondary hooks. Check the switches before testing."];
-        return;
-    }
     if ([key isEqual:@"Enabled"]) {
         if ([value boolValue] && !syncSettings(WAReadSettings())) {
             [self reloadSpecifiers];
