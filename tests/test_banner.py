@@ -74,7 +74,55 @@ enum { UIAlertControllerStyleAlert=1 };
 @implementation WAChatListController @end
 '''
 checks = r'''
+@interface WAExpiredBuildViewController:UIViewController @end
+@implementation WAExpiredBuildViewController @end
+@interface WADeviceNotSupportedViewController:UIViewController @end
+@implementation WADeviceNotSupportedViewController @end
+@interface PromoFixture:NSObject
+@property(strong) id qpCreative;
+@property(copy) NSString *title;
+@end
+@implementation PromoFixture @end
+@interface WAQuickPromotionsManager:NSObject
+- (id)pick:(id)s trigger:(id)t list:(NSArray *)items;
+@end
+@implementation WAQuickPromotionsManager
+- (id)pick:(id)s trigger:(id)t list:(NSArray *)items { return items.firstObject; }
+@end
+@interface WABannersManager:NSObject
+@property(strong) id eligibleBannerCell;
+@end
+@implementation WABannersManager @end
+@interface WDSBanner:UIView
+- (void)layoutSubviews;
+@end
+@implementation WDSBanner
+- (void)layoutSubviews {}
+@end
 int main(void) { @autoreleasepool {
+    PromoFixture *promo=[PromoFixture new], *creative=[PromoFixture new];
+    promo.qpCreative=creative;
+    creative.title=@"iOS update required";
+    NSObject *ordinary=[NSObject new];
+    NSArray *items=@[promo,ordinary];
+    assert([filteredList(items) count]==1 && items.count==2);
+    WAInstallPromotionFilter(@"pick:trigger:list:",NO,YES);
+    assert([[WAQuickPromotionsManager new] pick:nil trigger:nil list:items]==ordinary);
+    creative.title=@"Backup available";
+    assert(filteredList(items)==items);
+    WAInstallBannerCellFilter(@"eligibleBannerCell");
+    WABannersManager *manager=[WABannersManager new];
+    UITableViewCell *noticeCell=[UITableViewCell new];
+    UILabel *message=[UILabel new];
+    noticeCell.subviews=@[message]; manager.eligibleBannerCell=noticeCell;
+    message.text=@"iOS update required";
+    assert(!manager.eligibleBannerCell);
+    WAInstallBannerLayoutFilter();
+    WDSBanner *layout=[WDSBanner new];
+    layout.subviews=@[message]; [layout layoutSubviews]; assert(layout.hidden);
+    message.text=@"Backup available";
+    [layout layoutSubviews]; assert(!layout.hidden);
+    assert(manager.eligibleBannerCell==noticeCell);
     WADeprecationBanner *banner=[WADeprecationBanner new];
     WARootViewController *root=[WARootViewController new];
     assert(banner.isEligible);
@@ -103,7 +151,12 @@ int main(void) { @autoreleasepool {
     notice.hidden=NO; notice.nextResponder=chats; notice.window=notice;
     label.text=@"Update to the latest version of iOS";
     [notice didMoveToWindow]; assert(notice.hidden);
-    WAInstallUpdateAlertFilter();
+    WAInstallUpdateAlertFilter(YES,YES);
+    [chats presentViewController:[WADeviceNotSupportedViewController new] animated:NO completion:nil];
+    assert(presentations==1);
+    presentations=0;
+    [chats presentViewController:[WAExpiredBuildViewController new] animated:NO completion:nil];
+    assert(presentations==0);
     UIAlertController *alert=[UIAlertController new]; alert.preferredStyle=UIAlertControllerStyleAlert;
     UIAlertAction *ok=[UIAlertAction new]; ok.title=@"OK"; alert.actions=@[ok];
     alert.message=label.text;

@@ -16,9 +16,12 @@
 #include "StatusDiagnostics.h"
 #include <dispatch/dispatch.h>
 
+extern void WAInstallPromotionFilter(NSString *, BOOL, BOOL);
+extern void WAInstallBannerCellFilter(NSString *);
+extern void WAInstallBannerLayoutFilter(void);
 extern void WAInstallChatListBannerFilter(void);
 extern void WAInstallExpiryWarningFilter(void);
-extern void WAInstallUpdateAlertFilter(void);
+extern void WAInstallUpdateAlertFilter(BOOL,BOOL);
 
 // One profile drives every replacement. An unverified profile is never enabled.
 static NSString *version, *build;
@@ -72,7 +75,7 @@ static void WAWriteStatus(void) {
             NSMutableDictionary *observed=[NSMutableDictionary dictionary];
             unsigned mask=atomic_load_explicit(&optionalCalls,memory_order_relaxed);
             unsigned bit=1;
-            for (NSString *key in WAOptionalKeys()) {
+            for (NSString *key in [WAOptionalKeys() arrayByAddingObject:@"HookLegacyCamera"]) {
                 observed[key]=@((mask & bit)!=0);
                 bit<<=1;
             }
@@ -149,6 +152,23 @@ static void installByName(void) {
     int result=wa_rebind_symbols(&binding,1);
     if (namedBuildEnabled) WADiagSet(WADiagNamed,result==0 ? WADiagRegistered : WADiagUnavailable);
 }
+static BOOL useLegacyCamera(id receiver, SEL selector) {
+    optionalSeen(1u<<18);
+    return NO;
+}
+
+static void installLegacyCamera(NSInteger installedMajor) {
+    if (installedMajor<15 || installedMajor>=17 || !hookEnabled(@"HookLegacyCamera")) return;
+    Class cls=NSClassFromString(@"WAABProperties");
+    SEL sel=NSSelectorFromString(@"enable_calling_optic_camera_ios");
+    Method method=class_getInstanceMethod(cls,sel);
+    if (!method || method_getNumberOfArguments(method)!=2) return;
+    char result[16]={0};
+    method_getReturnType(method,result,sizeof(result));
+    if (strcmp(result,"B") && strcmp(result,"c")) return;
+    class_replaceMethod(cls,sel,(IMP)useLegacyCamera,method_getTypeEncoding(method));
+}
+
 static BOOL installFunction(const char *name, void *replacement, void **original) {
     NSDictionary *keys=@{@"WASystemVersion":@"HookWAInternalVersion"};
     NSString *key=keys[[NSString stringWithUTF8String:name]];
@@ -248,12 +268,18 @@ static NSString *reportedWASystemVersion(void) {
 }
 // Verified in SharedModules 26.46.74: no arguments, autoreleased NSString *.
 // Rebind imported calls, retaining the original export for construction.
+static id adjustedAgent(id agent);
+static BOOL useWhatsAppAgent, useFacebookAgent;
 static NSString *reportedHTTPUserAgent(void) {
     NSString *agent=originalHTTPUserAgent ? originalHTTPUserAgent() : nil;
-    return enabled ? WAHTTPUserAgentWithVersion(agent,version) : agent;
+    if (!enabled || ![agent isKindOfClass:NSString.class] || agent.length>4096) return agent;
+    if ([agent containsString:@"FBSV/"]) return useFacebookAgent ? adjustedAgent(agent) : agent;
+    return useWhatsAppAgent ? WAHTTPUserAgentWithVersion(agent,version) : agent;
 }
 static void installHTTPUserAgent(void) {
-    if (!hookEnabled(@"HookHTTPUserAgent") || !enabled || !version.length) return;
+    useWhatsAppAgent=hookEnabled(@"HookHTTPUserAgent");
+    useFacebookAgent=hookEnabled(@"HookFacebookHTTP");
+    if ((!useWhatsAppAgent && !useFacebookAgent) || !enabled || !version.length) return;
     void *target=dlsym(RTLD_DEFAULT,"WABuildHTTPUserAgentString");
     Dl_info info={0};
     if (!target || target==(void *)reportedHTTPUserAgent ||
@@ -294,6 +320,36 @@ static BOOL matchesInstalledOS(id current) {
     return [current isEqual:shortOS] || [current isEqual:fullOS];
 }
 
+static void installReportField(NSString *name, unsigned bit, BOOL setter) {
+    Class cls=NSClassFromString(@"METATerminationReporterTerminationReportMetricData");
+    SEL sel=NSSelectorFromString(name);
+    Method m=class_getInstanceMethod(cls,sel);
+    if (!m || method_getNumberOfArguments(m)!=(setter?3:2)) return;
+    char type[32]={0};
+    method_getReturnType(m,type,sizeof(type));
+    IMP original=method_getImplementation(m);
+    if (!original) return;
+    IMP replacement;
+    if (setter) {
+        if (strcmp(type,"v")) return;
+        method_getArgumentType(m,2,type,sizeof(type));
+        if (strcmp(type,"@")) return;
+        replacement=imp_implementationWithBlock(^(id receiver,id value) {
+            optionalSeen(bit);
+            if (enabled && matchesInstalledOS(value)) value=version;
+            ((void(*)(id,SEL,id))original)(receiver,sel,value);
+        });
+    } else {
+        if (strcmp(type,"@")) return;
+        replacement=imp_implementationWithBlock(^id(id receiver) {
+            optionalSeen(bit);
+            id value=((id(*)(id,SEL))original)(receiver,sel);
+            return enabled && matchesInstalledOS(value) ? version : value;
+        });
+    }
+    class_replaceMethod(cls,sel,replacement,method_getTypeEncoding(m));
+}
+
 static void installPromotionVersion(void) {
     Class cls=NSClassFromString(@"QPWhatsAppOSVersionFilter");
     SEL sel=NSSelectorFromString(@"version:isSmallerThanOrEqualTo:");
@@ -320,13 +376,13 @@ static id adjustedAgent(id agent) {
     NSString *text=agent;
     NSRange marker=[text rangeOfString:@"FBSV/"];
     if (marker.location==NSNotFound) return WAHTTPUserAgentWithVersion(text,version);
-    if ([text containsString:@" iOS/"] || ![text hasPrefix:@"[FB"] || ![text hasSuffix:@"]"] ||
+    if ([text containsString:@" iOS/"] || [text rangeOfString:@"[FB"].location==NSNotFound || ![text hasSuffix:@"]"] ||
         marker.location!=[text rangeOfString:@"FBSV/" options:NSBackwardsSearch].location) return text;
     NSRange field=[text rangeOfString:@"(?<=;FBSV/)[0-9]+(\\.[0-9]+){1,2}(?=;|\\])"
                               options:NSRegularExpressionSearch];
     if (field.location==NSNotFound) return text;
     NSString *current=[text substringWithRange:field];
-    if (!matchesInstalledOS(current)) return text;
+    if (!matchesInstalledOS(current) || [current isEqual:version]) return text;
     return [text stringByReplacingCharactersInRange:field withString:version];
 }
 
@@ -363,6 +419,9 @@ static void installAgentMethod(NSString *name, NSString *methodName, BOOL classM
 // Bit positions follow WAOptionalKeys() and are checked by test_hook_switches.py.
 static void installOptionalReporting(void) {
     if (!enabled || !version.length) return;
+    if (hookEnabled(@"HookReportOS")) installReportField(@"osVersion",1u<<15,NO);
+    if (hookEnabled(@"HookReportNextRead")) installReportField(@"nextOSVersion",1u<<16,NO);
+    if (hookEnabled(@"HookReportNextWrite")) installReportField(@"setNextOSVersion:",1u<<17,YES);
     if (hookEnabled(@"HookPromotionVersion")) installPromotionVersion();
     if (hookEnabled(@"HookMetaVersion") && deprecationImportTarget("METAOSGetVersionString")) {
         struct wa_rebinding binding={"METAOSGetVersionString",(void *)reportedMetaVersion};
@@ -537,6 +596,8 @@ __attribute__((constructor)) static void initialize(void) {
         if (!hookEnabled(@"HookProcessVersion")) WADiagSet(WADiagProcess,WADiagOff);
         if (!hookEnabled(@"HookNamedOSBuild")) WADiagSet(WADiagNamed,WADiagOff);
         WAScheduleStatus();
+        actual=NSProcessInfo.processInfo.operatingSystemVersion;
+        installLegacyCamera(actual.majorVersion);
         hookFunction=dlsym(RTLD_DEFAULT,"MSHookFunction");
         installDeprecationImports();
         installDeprecationHooks();
@@ -560,8 +621,15 @@ __attribute__((constructor)) static void initialize(void) {
                 WAExpiryDiagSet(7,WAExpiryRequested);
             } else WAExpiryDiagSet(7,WAExpiryUnavailable);
         } else if (hookEnabled(@"HookAppExpiryDate")) WAExpiryDiagSet(7,WAExpiryUnavailable);
-        if (hookEnabled(@"HookUpdateAlert")) WAInstallUpdateAlertFilter();
+        WAInstallUpdateAlertFilter(hookEnabled(@"HookUpdateAlert"),hookEnabled(@"HookExpiryScreen"));
         if (hookEnabled(@"HookHideUpdateBanner")) WAInstallChatListBannerFilter();
+        if (hookEnabled(@"HookPriorityList")) WAInstallPromotionFilter(@"getPromotionsOrderedByPriorityForSurfaceID:triggerID:",YES,NO);
+        if (hookEnabled(@"HookBestPromotion")) WAInstallPromotionFilter(@"chooseBestPromotionForSurfaceID:triggerID:",NO,NO);
+        if (hookEnabled(@"HookOrderedPromotion")) WAInstallPromotionFilter(@"chooseBestPromotionForSurfaceID:triggerID:orderedPromotions:",NO,YES);
+        if (hookEnabled(@"HookEligibleList")) WAInstallPromotionFilter(@"getAllEligiblePromotionsForSurfaceID:triggerID:",YES,NO);
+        if (hookEnabled(@"HookBannerCell")) WAInstallBannerCellFilter(@"eligibleBannerCell");
+        if (hookEnabled(@"HookBannerCopy")) WAInstallBannerCellFilter(@"eligibleBannerCellCopy");
+        if (hookEnabled(@"HookBannerLayout")) WAInstallBannerLayoutFilter();
         if (hookEnabled(@"HookExpiryWarning")) WAInstallExpiryWarningFilter();
         BOOL anyLegacyHook=NO;
         for (NSString *key in WALegacyHookKeys()) if (WAHookEnabled(settings,key)) anyLegacyHook=YES;
@@ -599,7 +667,6 @@ __attribute__((constructor)) static void initialize(void) {
         if (strlen(version.UTF8String)>=sizeof(selectedVersionC) || strlen(build.UTF8String)>=sizeof(selectedBuildC)) { atomic_store(&waProfileStatus,WAProfileInvalid); enabled=NO; return; }
         atomic_store(&waProfileStatus,WAProfileValid);
         strcpy(selectedVersionC,version.UTF8String); strcpy(selectedBuildC,build.UTF8String);
-        actual=NSProcessInfo.processInfo.operatingSystemVersion;
         if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),version);
         if (hookEnabled(@"HookProcessVersion")) {
         Method m=class_getInstanceMethod(NSProcessInfo.class,@selector(operatingSystemVersion));

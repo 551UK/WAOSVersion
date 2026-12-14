@@ -96,5 +96,31 @@
 	<false/>
 	<key>HookPromotionVersion</key>
 	<false/>
+	<key>HookReportOS</key>
+	<false/>
+	<key>HookReportNextRead</key>
+	<false/>
+	<key>HookReportNextWrite</key>
+	<false/>
+	<key>HookLegacyCamera</key>
+	<false/>
+	<key>HookPriorityList</key>
+	<false/>
+	<key>HookBestPromotion</key>
+	<false/>
+	<key>HookOrderedPromotion</key>
+	<false/>
+	<key>HookEligibleList</key>
+	<false/>
+	<key>HookBannerCell</key>
+	<false/>
+	<key>HookBannerCopy</key>
+	<false/>
+	<key>HookBannerLayout</key>
+	<false/>
+	<key>HookExpiryScreen</key>
+	<false/>
+	<key>HookFacebookHTTP</key>
+	<false/>
 </dict>
 </plist>

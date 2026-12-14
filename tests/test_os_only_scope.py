@@ -18,7 +18,7 @@ assert 'installStringGetter(NSBundle' not in source
 assert set(re.findall(r'installFunction\("([^"\n]+)"',source)) == {
     'WASystemVersion'
 }
-assert set(re.findall(r'NSClassFromString\(@"([^"\n]+)"',source)) == {'WAPBClientPayload_UserAgent','QPWhatsAppOSVersionFilter'}
+assert set(re.findall(r'NSClassFromString\(@"([^"\n]+)"',source)) == {'WAPBClientPayload_UserAgent','QPWhatsAppOSVersionFilter','WAABProperties','METATerminationReporterTerminationReportMetricData'}
 adapter=source.split('static void installPayloadHooks(void) {',1)[1].split('static NSString *reportedWASystemVersion(void)',1)[0]
 assert not re.search(r'\b\d+\.\d+\.\d+\b',adapter), 'Adapter must not gate on a WhatsApp version'
 assert adapter.index('getterType[0]') < adapter.index('class_replaceMethod')
