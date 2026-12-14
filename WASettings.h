@@ -134,6 +134,7 @@ static inline BOOL WAHookSelected(NSDictionary *settings, NSString *key) {
 }
 // Preferences display saved choices. Installers and diagnostics use effective choices.
 static inline BOOL WAHookEnabled(NSDictionary *settings, NSString *key) {
+    if ([key isEqual:@"HookLegacyCamera"]) return WAHookSelected(settings,key);
     NSString *section=[WALocalKeys() containsObject:key] ? @"LocalEnabled" : @"ApplicationEnabled";
     return WASectionEnabled(settings,section) && WAHookSelected(settings,key);
 }
@@ -149,6 +150,13 @@ static inline NSArray *WALegacyHookKeys(void) {
 }
 static inline NSArray *WAHookKeys(void) {
     return [[[[[WALegacyHookKeys() arrayByAddingObjectsFromArray:WADeprecationHookKeys()] arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()] arrayByAddingObjectsFromArray:WADeprecationImportKeys()] arrayByAddingObjectsFromArray:[WAAdditionalExpiryKeys() arrayByAddingObjectsFromArray:@[@"HookHideUpdateBanner",@"HookExpiryWarning",@"HookLegacyCamera"]]] arrayByAddingObjectsFromArray:WANoticeKeys()];
+}
+
+static inline NSArray *WAApplicationKeys(void) {
+    NSMutableArray *keys=[NSMutableArray arrayWithArray:WAHookKeys()];
+    [keys removeObjectsInArray:WALocalKeys()];
+    [keys removeObject:@"HookLegacyCamera"];
+    return [NSArray arrayWithArray:keys];
 }
 
 // Fresh-install defaults are explicit in DefaultSettings.plist. Keep the legacy

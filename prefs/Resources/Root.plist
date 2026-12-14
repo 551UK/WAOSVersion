@@ -106,15 +106,75 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>HOOKS</string>
+			<string>System-Level OS Spoofing (Local)</string>
 			<key>footerText</key>
-			<string>Fully close and reopen WhatsApp after changing hooks.</string>
+			<string>Reopen WhatsApp after changes. Individual settings are saved when this section is off.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>LocalEnabled</string>
+			<key>label</key>
+			<string>Enable Local Spoofing</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>System APIs</string>
+			<key>waDescription</key>
+			<string>Controls local version reads without changing your individual switches.</string>
+			<key>height</key>
+			<integer>94</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>
 			<key>label</key>
-			<string>Hook Configuration</string>
+			<string>Local Hooks</string>
+			<key>detail</key>
+			<string>WALocalHooks</string>
+			<key>isController</key>
+			<true/>
+			<key>waIcon</key>
+			<string>slider.horizontal.3</string>
+			<key>waSubtitle</key>
+			<string>Select which system version queries to change.</string>
+			<key>height</key>
+			<integer>56</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>Application-Level OS Reporting (Network &amp; Compatibility)</string>
+			<key>footerText</key>
+			<string>Turn off Local to test application reporting alone. Reopen WhatsApp after changes.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>ApplicationEnabled</string>
+			<key>label</key>
+			<string>Enable Application Reporting</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>Network &amp; compatibility</string>
+			<key>waDescription</key>
+			<string>Controls app reporting, expiry checks and warnings. Keeps individual choices.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSLinkCell</string>
+			<key>label</key>
+			<string>Application Hooks</string>
 			<key>detail</key>
 			<string>WAHooks</string>
 			<key>isController</key>
@@ -122,7 +182,7 @@
 			<key>waIcon</key>
 			<string>slider.horizontal.3</string>
 			<key>waSubtitle</key>
-			<string>Choose individual local and reporting hooks.</string>
+			<string>Configure reporting, expiry checks and warnings.</string>
 			<key>height</key>
 			<integer>56</integer>
 		</dict>
@@ -149,6 +209,24 @@
 			<string>Match the version WhatsApp sees to your iPhone model.</string>
 			<key>height</key>
 			<integer>56</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookLegacyCamera</string>
+			<key>label</key>
+			<string>Fix Legacy Camera</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>enable_calling_optic_camera_ios</string>
+			<key>waDescription</key>
+			<string>Disables the Optic video call camera on iOS 15 and 16. May help with upside-down video.</string>
+			<key>height</key>
+			<integer>94</integer>
 		</dict>
 		<dict>
 			<key>cell</key>

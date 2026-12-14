@@ -242,6 +242,8 @@ static NSDictionary *WABundledFirmware(void) {
 @property(nonatomic,strong) CAGradientLayer *heroGradient;
 - (void)showMessage:(NSString *)message;
 @end
+@interface WALocalHooks : WAPreferences
+@end
 @interface WAHooks : WAPreferences
 @end
 @interface WAStatusPage : WAPreferences
@@ -251,11 +253,17 @@ static NSDictionary *WABundledFirmware(void) {
     return UITableViewStyleInsetGrouped;
 }
 
+- (NSArray *)pageHookKeys {
+    if ([self isKindOfClass:WALocalHooks.class]) return WALocalKeys();
+    if ([self isKindOfClass:WAHooks.class]) return WAApplicationKeys();
+    return @[];
+}
 - (void)viewDidLoad {
     [super viewDidLoad];
     BOOL main=[self class]==WAPreferences.class;
     BOOL statusPage=[self class]==WAStatusPage.class;
-    self.navigationItem.title = main ? @"WAOSVersion" : (statusPage ? @"Diagnostics" : @"Hook Configuration");
+    NSString *hookTitle=[self isKindOfClass:WALocalHooks.class] ? @"Local Hooks" : @"Application Hooks";
+    self.navigationItem.title = main ? @"WAOSVersion" : (statusPage ? @"Diagnostics" : hookTitle);
     UITableView *table = self.table;
     if (!table) return;
     table.backgroundColor = UIColor.systemGroupedBackgroundColor;
@@ -301,7 +309,7 @@ static NSDictionary *WABundledFirmware(void) {
     UILabel *heading = [UILabel new];
     heading.translatesAutoresizingMaskIntoConstraints = NO;
     heading.text = @"WAOSVersion";
-    if (!main) heading.text=statusPage ? @"Diagnostics" : @"Hook Configuration";
+    if (!main) heading.text=statusPage ? @"Diagnostics" : hookTitle;
     heading.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold];
     heading.textColor = UIColor.whiteColor;
     heading.adjustsFontSizeToFitWidth = YES;
@@ -310,7 +318,7 @@ static NSDictionary *WABundledFirmware(void) {
 
     UILabel *tagline = [UILabel new];
     tagline.translatesAutoresizingMaskIntoConstraints = NO;
-    tagline.text = main ? @"iOS spoofing for WhatsApp" : (statusPage ? @"On-device hook status" : [NSString stringWithFormat:@"%lu configurable controls",(unsigned long)WAHookKeys().count]);
+    tagline.text = main ? @"iOS spoofing for WhatsApp" : (statusPage ? @"On-device hook status" : [NSString stringWithFormat:@"%lu configurable controls",(unsigned long)[self pageHookKeys].count]);
     tagline.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     tagline.textColor = [UIColor colorWithWhite:1 alpha:0.70];
     [hero addSubview:tagline];
@@ -515,10 +523,10 @@ static NSDictionary *WABundledFirmware(void) {
 - (void)setAllHooks:(BOOL)on {
     NSMutableDictionary *settings=[WAReadSettings() mutableCopy];
     if (!settings) { [self reloadSpecifiers]; [self showMessage:@"Settings are unreadable. Your choices could not be saved."]; return; }
-    for (NSString *key in WAHookKeys()) settings[key]=@(on);
+    for (NSString *key in [self pageHookKeys]) settings[key]=@(on);
     BOOL success=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
     NSDictionary *saved=WAReadSettings();
-    for (NSString *key in WAHookKeys()) if (WAHookSelected(saved,key)!=on) success=NO;
+    for (NSString *key in [self pageHookKeys]) if (WAHookSelected(saved,key)!=on) success=NO;
     success=success && [saved isEqualToDictionary:settings] && syncSettings(saved);
     [self reloadSpecifiers];
     [self showMessage:success?@"Saved. Fully close and reopen WhatsApp before testing.":@"Could not save all hook settings. Check the switches before testing."];
@@ -529,6 +537,13 @@ static NSDictionary *WABundledFirmware(void) {
     UIAlertController *alert=[UIAlertController alertControllerWithTitle:@"WAOSVersion" message:message preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
     [self presentViewController:alert animated:YES completion:nil];
+}
+@end
+
+@implementation WALocalHooks
+- (NSArray *)specifiers {
+    if (!_specifiers) _specifiers=[self loadSpecifiersFromPlistName:@"LocalHooks" target:self];
+    return _specifiers;
 }
 @end
 

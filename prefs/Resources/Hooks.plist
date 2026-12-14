@@ -3,179 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>title</key>
-	<string>Hook Configuration</string>
+	<string>Application Hooks</string>
 	<key>items</key>
 	<array>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>System-Level OS Spoofing (Local)</string>
-			<key>footerText</key>
-			<string>Uses your selected firmware for local version queries. Availability checks use the installed OS.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>LocalEnabled</string>
-			<key>label</key>
-			<string>Enable Local Spoofing</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>System APIs</string>
-			<key>waDescription</key>
-			<string>Controls local version reads without changing your individual switches.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookProcessVersion</string>
-			<key>label</key>
-			<string>System Version Numbers</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>NSProcessInfo.operatingSystemVersion</string>
-			<key>waDescription</key>
-			<string>Reports the target iOS version as numbers. Minimum-version checks still use the installed iOS version.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDeviceVersion</string>
-			<key>label</key>
-			<string>Device Version</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>UIDevice.systemVersion</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS version when WhatsApp reads the device’s system version.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookNamedOSBuild</string>
-			<key>label</key>
-			<string>Named OS Build</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>sysctlbyname · kern.osversion</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS build when the app asks for the OS build number.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookNamedSupportVersion</string>
-			<key>label</key>
-			<string>iOS Support Version</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>sysctlbyname · kern.iossupportversion</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS version when the app asks for the iOS support version.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookNamedProductVersion</string>
-			<key>label</key>
-			<string>Named Product Version</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>sysctlbyname · kern.osproductversion</string>
-			<key>waDescription</key>
-			<string>Returns the target iOS version when the app asks for the product version.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookNumericVersion</string>
-			<key>label</key>
-			<string>Numeric OS Query</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>sysctl · app imports</string>
-			<key>waDescription</key>
-			<string>Reports the target iOS version and build for matching numeric queries.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookVersionFile</string>
-			<key>label</key>
-			<string>System Version File</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>NSDictionary · file path</string>
-			<key>waDescription</key>
-			<string>Uses the target iOS version and build for SystemVersion.plist file reads.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookVersionURL</string>
-			<key>label</key>
-			<string>System Version URL</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>NSDictionary · file URL</string>
-			<key>waDescription</key>
-			<string>Uses the target iOS version and build for SystemVersion.plist URL reads.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
@@ -183,24 +13,6 @@
 			<string>Application-Level OS Reporting (Network &amp; Compatibility)</string>
 			<key>footerText</key>
 			<string>Turn off Local to keep system API reads unchanged. Server acceptance is unverified. Reopen WhatsApp after changes.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>ApplicationEnabled</string>
-			<key>label</key>
-			<string>Enable Application Reporting</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>Network &amp; compatibility</string>
-			<key>waDescription</key>
-			<string>Controls app reporting, expiry, warnings and the camera fix. Keeps saved choices.</string>
-			<key>height</key>
-			<integer>94</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -631,24 +443,6 @@
 			<string>setNextOSVersion:</string>
 			<key>waDescription</key>
 			<string>Writes the target iOS version only for a matching OS in termination reports.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookLegacyCamera</string>
-			<key>label</key>
-			<string>Fix Legacy Camera</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>enable_calling_optic_camera_ios</string>
-			<key>waDescription</key>
-			<string>Disables the Optic video call camera on iOS 15 and 16. May help with upside-down video.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -1144,7 +938,7 @@
 			<key>label</key>
 			<string>QUICK CONTROLS</string>
 			<key>footerText</key>
-			<string>Quick controls change individual switches only. Section switches keep their current state.</string>
+			<string>Applies only to the switches on this page. Reopen WhatsApp after changes.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
