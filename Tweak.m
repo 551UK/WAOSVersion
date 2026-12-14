@@ -266,7 +266,7 @@ static FILE *versionRead(const char *path,const char *mode) {
         size_t *cursor=calloc(1,sizeof(*cursor));
         if (cursor) {
             FILE *reader=funopen(cursor,readVersionBytes,NULL,seekVersionBytes,closeVersionBytes);
-            if (reader) { optionalSeen(1u<<15); return reader; }
+            if (reader) { optionalSeen(1u<<5); return reader; }
             free(cursor);
         }
     }
@@ -290,7 +290,7 @@ static CFReadStreamRef scopedVersionStream(CFAllocatorRef allocator,CFURLRef url
     if (url && systemVersionURL && plistBytes && CFEqual(url,systemVersionURL)) {
         CFReadStreamRef reader=CFReadStreamCreateWithBytesNoCopy(allocator,plistBytes,(CFIndex)plistSize,kCFAllocatorNull);
         if (reader) {
-            optionalSeen(1u<<16);
+            optionalSeen(1u<<6);
             return reader;
         }
     }
@@ -328,7 +328,7 @@ static void installVersionReaders(void) {
 }
 
 static BOOL useLegacyCamera(id receiver, SEL selector) {
-    optionalSeen(1u<<14);
+    optionalSeen(1u<<4);
     return NO;
 }
 
@@ -528,21 +528,6 @@ static void installAgentMethod(NSString *name, NSString *methodName, BOOL classM
     if (!cls) return;
     SEL sel=NSSelectorFromString(methodName);
     Method method=reportingMethod(cls,sel,classMethod);
-    // 25.1.80 uses zero-argument and locale variants. Install one signature per switch.
-    if (!method && classMethod && ([name isEqual:@"WAGraphQLHelpers"] || [name isEqual:@"WAGraphQLHTTPUserAgent"])) {
-        NSDictionary *legacy=@{
-            @"facebookStyleUserAgentWithUnprocessedLanguage:":@"facebookStyleUserAgentWithUnprocessedLanguage",
-            @"facebookStyleUserAgentWithUnprocessedLanguageWithAbProperties:":@"facebookStyleUserAgentWithUnprocessedLanguage",
-            @"pitaStyleUserAgent:":@"pitaStyleUserAgent",
-            @"pitaStyleUserAgentWithAbProperties:":@"pitaStyleUserAgent",
-            @"inAppSupportStyleUserAgent:":@"inAppSupportStyleUserAgentWith:",
-            @"inAppSupportStyleUserAgentWithAbProperties:":@"inAppSupportStyleUserAgentWithLocale:"
-        };
-        methodName=legacy[methodName];
-        if (!methodName) return;
-        sel=NSSelectorFromString(methodName);
-        method=reportingMethod(cls,sel,YES);
-    }
     if (classMethod) cls=object_getClass(cls);
     BOOL takesObject=[methodName hasSuffix:@":"];
     if (!method || method_getNumberOfArguments(method)!=(takesObject?3:2)) return;
@@ -584,16 +569,6 @@ static void installOptionalReporting(void) {
     }
     if (hookEnabled(@"HookFOALoggedOut")) installAgentMethod(@"WAFOASessionStatelessAdapterImpl",@"httpLoggedOutUserAgent",NO,1u<<2);
     if (hookEnabled(@"HookFOAProperties")) installAgentMethod(@"WAFOASessionStatelessAdapterImpl",@"httpUserAgentForABProperties:",NO,1u<<3);
-    if (hookEnabled(@"HookHelperFacebook")) installAgentMethod(@"WAGraphQLHelpers",@"facebookStyleUserAgent:",YES,1u<<4);
-    if (hookEnabled(@"HookHelperLanguage")) installAgentMethod(@"WAGraphQLHelpers",@"facebookStyleUserAgentWithUnprocessedLanguage:",YES,1u<<5);
-    if (hookEnabled(@"HookHelperWaffle")) installAgentMethod(@"WAGraphQLHelpers",@"waffleStyleUserAgent:",YES,1u<<6);
-    if (hookEnabled(@"HookHelperSupport")) installAgentMethod(@"WAGraphQLHelpers",@"inAppSupportStyleUserAgent:",YES,1u<<7);
-    if (hookEnabled(@"HookHelperPita")) installAgentMethod(@"WAGraphQLHelpers",@"pitaStyleUserAgent:",YES,1u<<8);
-    if (hookEnabled(@"HookGraphFacebook")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"facebookStyleUserAgentWithAbProperties:",YES,1u<<9);
-    if (hookEnabled(@"HookGraphLanguage")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"facebookStyleUserAgentWithUnprocessedLanguageWithAbProperties:",YES,1u<<10);
-    if (hookEnabled(@"HookGraphWaffle")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"waffleStyleUserAgentWithAbProperties:",YES,1u<<11);
-    if (hookEnabled(@"HookGraphSupport")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"inAppSupportStyleUserAgentWithAbProperties:",YES,1u<<12);
-    if (hookEnabled(@"HookGraphPita")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"pitaStyleUserAgentWithAbProperties:",YES,1u<<13);
 }
 
 // Dedicated OS-deprecation functions observed in SharedModules (26.32.75).

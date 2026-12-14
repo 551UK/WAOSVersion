@@ -74,26 +74,6 @@
 	<true/>
 	<key>HookFOAProperties</key>
 	<true/>
-	<key>HookHelperFacebook</key>
-	<true/>
-	<key>HookHelperLanguage</key>
-	<true/>
-	<key>HookHelperWaffle</key>
-	<true/>
-	<key>HookHelperSupport</key>
-	<true/>
-	<key>HookHelperPita</key>
-	<true/>
-	<key>HookGraphFacebook</key>
-	<true/>
-	<key>HookGraphLanguage</key>
-	<true/>
-	<key>HookGraphWaffle</key>
-	<true/>
-	<key>HookGraphSupport</key>
-	<true/>
-	<key>HookGraphPita</key>
-	<true/>
 	<key>HookLegacyCamera</key>
 	<false/>
 	<key>HookExpiryScreen</key>

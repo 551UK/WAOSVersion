@@ -8,7 +8,7 @@ def page(name):
 local=page('LocalHooks.plist')
 app=page('Hooks.plist')
 main=page('Root.plist')
-for rows,count in ((local,10),(app,39)):
+for rows,count in ((local,10),(app,29)):
     assert sum(x['cell']=='PSSwitchCell' for x in rows)==count
     assert {x['action'] for x in rows if x['cell']=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 camera=next(x for x in main if x.get('key')=='HookLegacyCamera')
@@ -18,11 +18,11 @@ for key,detail in [('LocalEnabled','WALocalHooks'),('ApplicationEnabled','WAHook
     assert main[i]['default'] and main[i-1]['cell']=='PSGroupCell' and main[i+1]['detail']==detail
 items=[camera]+local+app
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
-assert len(switches)==50
+assert len(switches)==40
 defaults=plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
 ui_defaults={item['key']:item['default'] for item in items if item.get('cell')=='PSSwitchCell'}
 assert ui_defaults=={key:value for key,value in defaults.items() if key.startswith('Hook')}
-recommended=["HookPayloadVersion","HookPayloadBuild","HookProcessVersion","HookNamedOSBuild","HookNamedSupportVersion","HookNamedProductVersion","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookHTTPUserAgent","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookHideUpdateBanner","HookExpiryWarning","HookUpdateAlert","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]+['HookNumericVersion', 'HookVersionFile', 'HookVersionURL', 'HookMetaVersion', 'HookVersionFormatter', 'HookFOALoggedOut', 'HookFOAProperties', 'HookHelperFacebook', 'HookHelperLanguage', 'HookHelperWaffle', 'HookHelperSupport', 'HookHelperPita', 'HookGraphFacebook', 'HookGraphLanguage', 'HookGraphWaffle', 'HookGraphSupport', 'HookGraphPita']+["HookVersionFopen","HookVersionStream"]
+recommended=["HookPayloadVersion","HookPayloadBuild","HookProcessVersion","HookNamedOSBuild","HookNamedSupportVersion","HookNamedProductVersion","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookHTTPUserAgent","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookHideUpdateBanner","HookExpiryWarning","HookUpdateAlert","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]+['HookNumericVersion', 'HookVersionFile', 'HookVersionURL', 'HookMetaVersion', 'HookVersionFormatter', 'HookFOALoggedOut', 'HookFOAProperties']+["HookVersionFopen","HookVersionStream"]
 assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
@@ -42,7 +42,7 @@ assert 'wa_rebind_symbols(&binding,1)' in s
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert len(ordered)==len(set(ordered))==50
+assert len(ordered)==len(set(ordered))==40
 grouped={}
 group='standalone'
 grouped[group]=[]
@@ -116,10 +116,10 @@ assert query_rows['HookNamedSupportVersion']['waSubtitle']=='sysctlbyname · ker
 
 assert 'propertyForKey:@"waDescription"' in prefs
 assert 'title.numberOfLines=description.length ? 5 : 2;' in prefs
-assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==50
+assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==40
 
 # Every version-reporting description identifies the configured target firmware.
-assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==29
+assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==19
 non_reporting = {"HookExpiryScreen", "HookLegacyCamera", "HookInitializationBuildExpired", "HookRootBuildExpired", "HookInitializationServerExpiry", "HookDelegateServerExpiry", "HookPlatformDeprecated", "HookDeprecationCutoffPassed", "HookDeprecationCutoffDate", "HookDeprecationNags"}
 non_reporting.update({"HookHideUpdateBanner","HookExpiryWarning","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookUpdateAlert","HookPlatformDeprecatedImport", "HookDeprecationNagsImport", "HookDeprecationCutoffDateImport", "HookDeprecationCutoffPassedImport"})
 assert all(('target iOS' in x['waDescription']) == (x['key'] not in non_reporting) for x in items if x.get('cell')=='PSSwitchCell')
@@ -133,15 +133,15 @@ if sys.platform == 'darwin':
 
 assert grouped['standalone']==['HookLegacyCamera']
 assert set(grouped['System-Level OS Spoofing (Local)'])=={'HookVersionFopen','HookVersionStream','HookNumericVersion','HookVersionFile','HookVersionURL','HookProcessVersion','HookDeviceVersion','HookNamedOSBuild','HookNamedSupportVersion','HookNamedProductVersion'}
-assert len(grouped['Application-Level OS Reporting (Network & Compatibility)'])==39
+assert len(grouped['Application-Level OS Reporting (Network & Compatibility)'])==29
 assert 'loadSpecifiersFromPlistName:@"LocalHooks"' in prefs
 assert prefs.count('for (NSString *key in [self pageHookKeys])')==2
 assert 'SecondaryHooks' not in prefs+h
 assert ordered[-19:]==recommended[10:29]
-assert len(re.findall(r'installAgentMethod\(@"',s))==12
-print('50 hook switches, groups and defaults: PASS')
+assert len(re.findall(r'installAgentMethod\(@"',s))==2
+print('40 hook switches, groups and defaults: PASS')
 optional=re.findall(r'@"(Hook\w+)"',h.split('WAOptionalKeys(void) {')[1].split('}')[0])
-assert optional[:2]==['HookMetaVersion','HookVersionFormatter'] and len(optional)==14
+assert optional[:2]==['HookMetaVersion','HookVersionFormatter'] and len(optional)==4
 for index,key in enumerate(optional[2:14],2):
     line=next(line for line in s.splitlines() if key in line)
     assert line.endswith(f',1u<<{index});')
