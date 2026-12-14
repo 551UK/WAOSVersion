@@ -157,6 +157,14 @@ static inline NSArray *WAHookKeys(void) {
     return [[[[[WALegacyHookKeys() arrayByAddingObjectsFromArray:WADeprecationHookKeys()] arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()] arrayByAddingObjectsFromArray:WADeprecationImportKeys()] arrayByAddingObjectsFromArray:[WAAdditionalExpiryKeys() arrayByAddingObjectsFromArray:@[@"HookHideUpdateBanner",@"HookExpiryWarning",@"HookLegacyCamera"]]] arrayByAddingObjectsFromArray:WANoticeKeys()];
 }
 
+// A truncated plist containing only profile or diagnostic metadata is not a configuration.
+static inline BOOL WAHasHookConfiguration(NSDictionary *settings) {
+    if (![settings isKindOfClass:NSDictionary.class]) return NO;
+    for (NSString *key in WAHookKeys())
+        if ([settings[key] isKindOfClass:NSNumber.class]) return YES;
+    return NO;
+}
+
 static inline NSArray *WAApplicationKeys(void) {
     NSMutableArray *keys=[NSMutableArray arrayWithArray:WAHookKeys()];
     [keys removeObjectsInArray:WALocalKeys()];

@@ -2,6 +2,7 @@
 #include "Rebind.h"
 #include <dlfcn.h>
 #include <stdlib.h>
+#include <stdatomic.h>
 #include <string.h>
 #include <mach/mach.h>
 #include <mach/vm_map.h>
@@ -16,9 +17,9 @@ struct rebindings_entry {
     struct rebindings_entry *next;
 };
 
-static struct rebindings_entry *_rebindings_head = NULL;
+static _Atomic(struct rebindings_entry *) _rebindings_head = NULL;
 
-static int prepend_rebindings(struct rebindings_entry **rebindings_head,
+static int prepend_rebindings(_Atomic(struct rebindings_entry *) *rebindings_head,
                               struct wa_rebinding rebindings[],
                               size_t nel) {
     struct rebindings_entry *new_entry = (struct rebindings_entry *)malloc(sizeof(struct rebindings_entry));
@@ -30,8 +31,9 @@ static int prepend_rebindings(struct rebindings_entry **rebindings_head,
     }
     memcpy(new_entry->rebindings, rebindings, sizeof(struct wa_rebinding) * nel);
     new_entry->rebindings_nel = nel;
-    new_entry->next = *rebindings_head;
-    *rebindings_head = new_entry;
+    // Single installer, concurrent dyld readers. Publish only fully initialized entries.
+    new_entry->next = atomic_load(rebindings_head);
+    atomic_store(rebindings_head,new_entry);
     return 0;
 }
 
@@ -40,7 +42,8 @@ static void perform_rebinding_with_section(struct rebindings_entry *rebindings,
                                            intptr_t slide,
                                            const struct nlist_64 *symtab,
                                            const char *strtab,
-                                           const uint32_t *indirect_symtab, const char *image, int mainImage) {
+                                           const uint32_t *indirect_symtab, uint32_t nindirect, uint32_t nsyms, uint32_t strsize, const char *image, int mainImage) {
+    if (section->reserved1>nindirect || section->size/sizeof(void *)>nindirect-section->reserved1) return;
     uint32_t *indirect_symbol_indices = (uint32_t *)(indirect_symtab + section->reserved1);
     void **indirect_symbol_bindings = (void **)((uintptr_t)slide + section->addr);
 
@@ -52,9 +55,11 @@ static void perform_rebinding_with_section(struct rebindings_entry *rebindings,
             symtab_index == (INDIRECT_SYMBOL_LOCAL | INDIRECT_SYMBOL_ABS)) {
             continue;
         }
+        if (symtab_index>=nsyms) continue;
         uint32_t strtab_offset = symtab[symtab_index].n_un.n_strx;
+        if (strtab_offset>=strsize || strsize-strtab_offset<2) continue;
         const char *symbol_name = strtab + strtab_offset;
-        if (symbol_name[0] == '\0' || symbol_name[1] == '\0') {
+        if (symbol_name[0]!='_' || !symbol_name[1] || !memchr(symbol_name,0,strsize-strtab_offset)) {
             continue;
         }
 
@@ -147,7 +152,7 @@ static void rebind_symbols_for_image(struct rebindings_entry *rebindings,
                     (const struct section_64 *)(cur + sizeof(struct segment_command_64)) + j;
                 uint32_t type = sect->flags & SECTION_TYPE;
                 if (type == S_LAZY_SYMBOL_POINTERS || type == S_NON_LAZY_SYMBOL_POINTERS) {
-                    perform_rebinding_with_section(rebindings, sect, slide, symtab, strtab, indirect_symtab, info.dli_fname, header==_dyld_get_image_header(0));
+                    perform_rebinding_with_section(rebindings, sect, slide, symtab, strtab, indirect_symtab, dysymtab_cmd->nindirectsyms, symtab_cmd->nsyms, symtab_cmd->strsize, info.dli_fname, header==_dyld_get_image_header(0));
                 }
             }
         }
@@ -155,7 +160,7 @@ static void rebind_symbols_for_image(struct rebindings_entry *rebindings,
 }
 
 static void _rebind_symbols_for_image(const struct mach_header *header, intptr_t slide) {
-    rebind_symbols_for_image(_rebindings_head, header, slide);
+    rebind_symbols_for_image(atomic_load(&_rebindings_head), header, slide);
 }
 
 int wa_rebind_symbols(struct wa_rebinding rebindings[], size_t rebindings_nel) {
@@ -171,7 +176,7 @@ int wa_rebind_symbols(struct wa_rebinding rebindings[], size_t rebindings_nel) {
     int retval = prepend_rebindings(&_rebindings_head, rebindings, rebindings_nel);
     if (retval < 0) return retval;
 
-    if (!_rebindings_head->next) {
+    if (!atomic_load(&_rebindings_head)->next) {
         _dyld_register_func_for_add_image(_rebind_symbols_for_image);
     } else {
         uint32_t c = _dyld_image_count();

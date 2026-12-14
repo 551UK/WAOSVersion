@@ -153,6 +153,9 @@ static NSString *WAStatusResultsText(void) {
     if (!settings) return @"Settings are unreadable. Reopen WAOSVersion to retry.";
     if (!WASettingBool(settings,@"StatusDiagnostics")) return @"Diagnostics are off. Enable them, fully close and reopen WhatsApp, then return here.";
     if (!injectionEnabled()) return @"The master switch is off. Enable the tweak and relaunch WhatsApp to collect results.";
+    BOOL active=NO;
+    for (NSString *key in WAHookKeys()) if (WAHookEnabled(settings,key)) { active=YES; break; }
+    if (!active || !WAHasHookConfiguration(settings)) return @"No active hooks. No status report will be collected.";
     NSArray *states=@[@"Not installed",@"Off",@"Class missing",@"Property mismatch",@"Setter mismatch",@"Getter mismatch",@"Installed",@"Rebinding registered (call not yet confirmed)",@"Unavailable"];
     NSArray *profiles=@[@"Not checked",@"Valid",@"No matching device firmware",@"Missing or invalid firmware",@"No reporting hooks enabled"];
     NSArray *primaryKeys=WAPrimaryHookKeys();
@@ -221,7 +224,7 @@ static NSString *WAStatusResultsText(void) {
         } else [output appendString:@"\nRelaunch WhatsApp to generate the expanded report.\n"];
     }
     if (!output.length) return @"No WhatsApp app container found. Open WhatsApp once and return to WAOSVersion.";
-    [output appendString:@"\n\nA call confirms local activity only, not server acceptance. Payload calls refer to setters. Non-core observations describe startup installation or configuration, not execution."];
+    [output appendString:@"\n\nA call confirms local activity only, not server acceptance. Payload calls count non-empty strings replaced by setters. Only “Called” confirms execution for additional hooks."];
     return output;
 }
 static NSString *WAHardwareModel(void) {
@@ -472,7 +475,7 @@ static NSDictionary *WABundledFirmware(void) {
     NSMutableDictionary *settings=[WAReadSettings() mutableCopy];
     if (!settings) { [self reloadSpecifiers]; [self showMessage:@"Settings are unreadable. Your choices could not be saved."]; return; }
     settings[key]=@([value boolValue]);
-    if ([key isEqual:@"StatusDiagnostics"] || [key isEqual:@"LocalEnabled"] || [key isEqual:@"ApplicationEnabled"]) settings[@"StatusGeneration"]=NSUUID.UUID.UUIDString;
+    settings[@"StatusGeneration"]=NSUUID.UUID.UUIDString;
     BOOL written=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
     NSDictionary *saved=WAReadSettings();
     BOOL verified=written && [saved isEqualToDictionary:settings] && syncSettings(saved);
@@ -495,6 +498,7 @@ static NSDictionary *WABundledFirmware(void) {
     if (pair) settings[@"ManualFirmware"]=pair;
     else [settings removeObjectForKey:@"ManualFirmware"];
     settings[@"DeviceSpecificVersion"]=@NO;
+    settings[@"StatusGeneration"]=NSUUID.UUID.UUIDString;
     BOOL written=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
     NSDictionary *saved=WAReadSettings();
     BOOL verified=written && [saved isEqualToDictionary:settings] && syncSettings(saved);
@@ -559,6 +563,7 @@ static NSDictionary *WABundledFirmware(void) {
     NSMutableDictionary *settings=[WAReadSettings() mutableCopy];
     if (!settings) { [self reloadSpecifiers]; [self showMessage:@"Settings are unreadable. Your choices could not be saved."]; return; }
     for (NSString *key in [self pageHookKeys]) settings[key]=@(on);
+    settings[@"StatusGeneration"]=NSUUID.UUID.UUIDString;
     BOOL success=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
     NSDictionary *saved=WAReadSettings();
     for (NSString *key in [self pageHookKeys]) if (WAHookSelected(saved,key)!=on) success=NO;

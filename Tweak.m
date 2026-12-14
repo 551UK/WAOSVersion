@@ -56,7 +56,7 @@ static void WAWriteStatus(void) {
             // A clear or toggle changes the generation; an older running app
             // cannot publish an accepted report after that change.
             if (!WASettingBool(current,@"StatusDiagnostics") ||
-                ![WAStatusGeneration(current) isEqual:generation]) return;
+                ![WAStatusGeneration(current) isEqual:generation] || ![current isEqualToDictionary:hookSettings]) return;
             NSMutableArray *states=[NSMutableArray arrayWithCapacity:WADiagCount];
             NSMutableArray *calls=[NSMutableArray arrayWithCapacity:WADiagCount];
             for (unsigned j=0;j<WADiagCount;j++) {
@@ -199,7 +199,8 @@ static id versionDictionary(id result,id location) {
         location=[location path];
     }
     if (![location isKindOfClass:NSString.class] ||
-        ![location isEqualToString:@"/System/Library/CoreServices/SystemVersion.plist"] ||
+        (![location isEqualToString:@"/System/Library/CoreServices/SystemVersion.plist"] &&
+         ![location isEqualToString:@"/System/Library/CoreServices//SystemVersion.plist"]) ||
         ![result[@"ProductVersion"] isKindOfClass:NSString.class] ||
         ![result[@"ProductBuildVersion"] isKindOfClass:NSString.class]) return result;
     NSMutableDictionary *pair=[NSMutableDictionary dictionaryWithDictionary:result];
@@ -367,11 +368,11 @@ static BOOL installStringGetter(Class cls, SEL selector, NSString *replacement) 
         return NO;
     }
     char type[64]; method_getReturnType(method,type,sizeof(type));
-    if (type[0]!='@') return NO;
+    if (strcmp(type,"@")) return NO;
     IMP original=method_getImplementation(method);
     IMP hook=imp_implementationWithBlock(^id(id receiver) {
         id value=((id(*)(id,SEL))original)(receiver,selector);
-        if (!enabled) return value;
+        if (!enabled || ![value isKindOfClass:NSString.class] || ![value length]) return value;
         return replacement;
     });
     class_replaceMethod(cls,selector,hook,method_getTypeEncoding(method));
@@ -418,11 +419,11 @@ static void installPayloadHooks(void) {
         SEL setter=NSSelectorFromString(setters[i]);
         Method method=reportingMethod(cls,setter,NO);
         char resultType[16]={0},argumentType[16]={0};
-        if (method) {
+        if (method && method_getNumberOfArguments(method)==3) {
             method_getReturnType(method,resultType,sizeof(resultType));
             method_getArgumentType(method,2,argumentType,sizeof(argumentType));
         }
-        if (!method || method_getNumberOfArguments(method)!=3 || resultType[0]!='v' || argumentType[0]!='@') {
+        if (!method || method_getNumberOfArguments(method)!=3 || strcmp(resultType,"v") || strcmp(argumentType,"@")) {
             WADiagSet(diagIndex,WADiagSetter);
             continue;
         }
@@ -431,14 +432,14 @@ static void installPayloadHooks(void) {
         char getterType[64]={0};
         if (getterMethod) method_getReturnType(getterMethod,getterType,sizeof(getterType));
         // Validate the complete field before modifying either accessor.
-        if (!getterMethod || method_getNumberOfArguments(getterMethod)!=2 || getterType[0]!='@') {
+        if (!getterMethod || method_getNumberOfArguments(getterMethod)!=2 || getterType[0]!='@' || getterType[1]!=0) {
             WADiagSet(diagIndex,WADiagGetter);
             continue;
         }
         IMP original=method_getImplementation(method);
         NSString *replacement=values[i];
         IMP hook=imp_implementationWithBlock(^(id receiver,id value) {
-            if (enabled) { value=replacement; WADiagSeen(diagIndex); }
+            if (enabled && [value isKindOfClass:NSString.class] && [value length]) { value=replacement; WADiagSeen(diagIndex); }
             ((void(*)(id,SEL,id))original)(receiver,setter,value);
         });
         class_replaceMethod(cls,setter,hook,method_getTypeEncoding(method));
@@ -713,6 +714,7 @@ __attribute__((constructor)) static void initialize(void) {
         if (business && !WASettingBool(settings,@"IncludeBusiness")) return;
         // Missing settings or all switches OFF must install no hooks.
         if (!settings || !anyHook) return;
+        if (!WAHasHookConfiguration(settings)) return;
         waDiagEnabled=WASettingBool(settings,@"StatusDiagnostics");
         if (!hookEnabled(@"HookPayloadVersion")) WADiagSet(WADiagVersion,WADiagOff);
         if (!hookEnabled(@"HookPayloadBuild")) WADiagSet(WADiagBuild,WADiagOff);

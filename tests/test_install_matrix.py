@@ -37,8 +37,11 @@ static void fakeHook(void *target,void *replacement,void **original) {
     [installed addObject:[NSString stringWithUTF8String:(const char *)target]]; *original=target;
 }
 static void (*hookFunction)(void *,void *,void **)=fakeHook;
+static IMP payloadGet, payloadSet;
 static IMP recordReplacement(Class cls,SEL sel,IMP imp,const char *type) {
     [installed addObject:[NSString stringWithFormat:@"%s.%@",class_getName(cls),NSStringFromSelector(sel)]];
+    if (sel==NSSelectorFromString(@"osVersion")) payloadGet=imp;
+    if (sel==NSSelectorFromString(@"setOsVersion:")) payloadSet=imp;
     if (cls==NSProcessInfo.class && sel==@selector(operatingSystemVersion)) {
         NSOperatingSystemVersion got=((NSOperatingSystemVersion(*)(id,SEL))imp)(NSProcessInfo.processInfo,sel);
         NSOperatingSystemVersion want=targetVersion;
@@ -87,6 +90,18 @@ int main(void) { @autoreleasepool {
     hookSettings=flags; runInstallers();
     NSMutableSet *all=[NSMutableSet new]; for (NSArray *values in expected.allValues) [all addObjectsFromArray:values];
     assert([installed isEqualToSet:all]);
+    WAPBClientPayload_UserAgent *agent=[WAPBClientPayload_UserAgent new];
+    id (*readOS)(id,SEL)=(void *)payloadGet;
+    void (*writeOS)(id,SEL,id)=(void *)payloadSet;
+    assert(readOS && writeOS && !readOS(agent,@selector(osVersion)));
+    writeOS(agent,@selector(setOsVersion:),@"16.3");
+    assert([agent.osVersion isEqual:version]);
+    agent.osVersion=@"16.3";
+    assert([readOS(agent,@selector(osVersion)) isEqual:version]);
+    writeOS(agent,@selector(setOsVersion:),@"");
+    assert([agent.osVersion isEqual:@""] && [readOS(agent,@selector(osVersion)) isEqual:@""]);
+    writeOS(agent,@selector(setOsVersion:),nil);
+    assert(!agent.osVersion && !readOS(agent,@selector(osVersion)));
     for (NSString *key in WAOriginalHookKeys()) {
         for (NSString *k in WAOriginalHookKeys()) flags[k]=@NO;
         flags[key]=@YES; runInstallers();
