@@ -5,7 +5,7 @@ import subprocess, tempfile
 root = Path(__file__).resolve().parents[1]
 source = (root / 'Tweak.m').read_text()
 start = source.index('static NSString *reportedHTTPUserAgent(void)')
-end = source.index('static void *deprecationImportTarget(const char *name);', start)
+end = source.index('static void *deprecationImportTarget(const char *name) {', start)
 harness = r'''
 #import <Foundation/Foundation.h>
 #import "HTTPUserAgent.h"

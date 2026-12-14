@@ -265,7 +265,15 @@ static void installHTTPUserAgent(void) {
     struct wa_rebinding binding={"WABuildHTTPUserAgentString",(void *)reportedHTTPUserAgent};
     wa_rebind_symbols(&binding,1);
 }
-static void *deprecationImportTarget(const char *name);
+static void *deprecationImportTarget(const char *name) {
+    void *target=dlsym(RTLD_DEFAULT,name);
+    Dl_info info={0};
+    if (!target || !dladdr(target,&info) || !info.dli_fname) return NULL;
+    const char *suffix="/SharedModules.framework/SharedModules";
+    size_t n=strlen(info.dli_fname), m=strlen(suffix);
+    if (n<m || strcmp(info.dli_fname+n-m,suffix)!=0) return NULL;
+    return target;
+}
 static NSString *reportedMetaVersion(void) {
     optionalSeen(1u);
     return version;
@@ -486,15 +494,6 @@ static void installInternalVersionImport(void) {
 }
 
 // Separate app import slots may remain usable when an inline target is unsupported.
-static void *deprecationImportTarget(const char *name) {
-    void *target=dlsym(RTLD_DEFAULT,name);
-    Dl_info info={0};
-    if (!target || !dladdr(target,&info) || !info.dli_fname) return NULL;
-    const char *suffix="/SharedModules.framework/SharedModules";
-    size_t n=strlen(info.dli_fname), m=strlen(suffix);
-    if (n<m || strcmp(info.dli_fname+n-m,suffix)!=0) return NULL;
-    return target;
-}
 static void installDeprecationImports(void) {
     NSString *keys[]={@"HookPlatformDeprecatedImport",@"HookDeprecationNagsImport",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffPassedImport"};
     const char *names[]={"WAIsPlatformDeprecated","WAShouldShowPlatformDeprecationNags","WADeprecatedPlatformCutOffDate","WAIsAfterDeprecatedPlatformCutoffDate"};
