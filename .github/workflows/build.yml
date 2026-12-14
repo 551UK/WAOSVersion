@@ -118,7 +118,7 @@ jobs:
           [[ "$version" == "$(awk '/^Version:/ {print $2}' control)" ]]
           dpkg-deb -x "$package" "$RUNNER_TEMP/inspect"
           binary="$RUNNER_TEMP/inspect/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
-          lipo -verify_arch arm64 "$binary"
+          lipo "$binary" -verify_arch arm64
           otool -L "$binary"
           mv "$package" "packages/551uk.waosversion_${version}_${architecture}.deb"
       - uses: actions/upload-artifact@v4
