@@ -51,9 +51,7 @@ static inline BOOL WASettingBool(NSDictionary *settings, NSString *key) {
 
 // Automatic matching is opt-in; explicit choices survive upgrades.
 static inline BOOL WADeviceMatchingEnabled(NSDictionary *settings) {
-    if (![settings isKindOfClass:NSDictionary.class]) return NO;
-    id value=settings[@"DeviceSpecificVersion"];
-    return [value isKindOfClass:NSNumber.class] && [value boolValue];
+    return [settings isKindOfClass:NSDictionary.class] && WASettingBool(settings,@"DeviceSpecificVersion");
 }
 // Exact hardware identifiers only. Unknown hardware has no automatic target.
 static inline NSDictionary *WADeviceFirmware(NSDictionary *profile, NSString *machine) {
@@ -130,7 +128,14 @@ static inline BOOL WASectionEnabled(NSDictionary *settings, NSString *section) {
 static inline BOOL WAHookSelected(NSDictionary *settings, NSString *key) {
     if (![settings isKindOfClass:NSDictionary.class]) return NO;
     id value=settings[key];
-    return [settings isKindOfClass:NSDictionary.class] && (!value ? ![WANoticeKeys() containsObject:key] && ![key isEqual:@"HookLegacyCamera"] && ![key isEqual:@"HookHideUpdateBanner"] && ![key isEqual:@"HookExpiryWarning"] && ![WAAdditionalExpiryKeys() containsObject:key] && ![[WABuildExpiryHookKeys() arrayByAddingObjectsFromArray:WADeprecationImportKeys()] containsObject:key] : ([value isKindOfClass:NSNumber.class] && [value boolValue]));
+    if (value) return [value isKindOfClass:NSNumber.class] && [value boolValue];
+    return ![WANoticeKeys() containsObject:key] &&
+           ![key isEqual:@"HookLegacyCamera"] &&
+           ![key isEqual:@"HookHideUpdateBanner"] &&
+           ![key isEqual:@"HookExpiryWarning"] &&
+           ![WAAdditionalExpiryKeys() containsObject:key] &&
+           ![WABuildExpiryHookKeys() containsObject:key] &&
+           ![WADeprecationImportKeys() containsObject:key];
 }
 // Preferences display saved choices. Installers and diagnostics use effective choices.
 static inline BOOL WAHookEnabled(NSDictionary *settings, NSString *key) {

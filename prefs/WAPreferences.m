@@ -153,7 +153,6 @@ static NSString *WAStatusResultsText(void) {
     if (!settings) return @"Settings are unreadable. Reopen WAOSVersion to retry.";
     if (!WASettingBool(settings,@"StatusDiagnostics")) return @"Diagnostics are off. Enable them, fully close and reopen WhatsApp, then return here.";
     if (!injectionEnabled()) return @"The master switch is off. Enable the tweak and relaunch WhatsApp to collect results.";
-    NSArray *names=@[@"App Payload Version",@"App Payload Build",@"System Version Numbers",@"Named OS Build"];
     NSArray *states=@[@"Not installed",@"Off",@"Class missing",@"Property mismatch",@"Setter mismatch",@"Getter mismatch",@"Installed",@"Rebinding registered (call not yet confirmed)",@"Unavailable"];
     NSArray *profiles=@[@"Not checked",@"Valid",@"No matching device firmware",@"Missing or invalid firmware",@"No reporting hooks enabled"];
     NSArray *primaryKeys=WAPrimaryHookKeys();
@@ -188,18 +187,18 @@ static NSString *WAStatusResultsText(void) {
             [NSDateFormatter localizedStringFromDate:date dateStyle:NSDateFormatterShortStyle timeStyle:NSDateFormatterMediumStyle],
             profile<profiles.count?profiles[profile]:@"Unknown"];
         [output appendString:@"\nCORE HOOKS\n"];
-        for (NSUInteger i=0;i<names.count;i++) {
+        for (NSUInteger i=0;i<[rawStates count];i++) {
             id state=rawStates[i], called=rawCalls[i];
             NSUInteger index=[state isKindOfClass:NSNumber.class] ? [state unsignedIntegerValue] : states.count;
             BOOL seen=[called isKindOfClass:NSNumber.class] && [called boolValue];
             NSString *status=index<states.count?states[index]:@"Unknown";
             if (index==7 && seen) status=@"Rebinding called";
-            [output appendFormat:@"\n%@\n%@ · Called: %@\n",names[i],status,seen?@"Yes":@"No"];
+            [output appendFormat:@"\n%@\n%@ · Called: %@\n",primaryNames[i],status,seen?@"Yes":@"No"];
         }
         id primary=report[@"primary"], expiry=report[@"expiryInstall"];
         if ([primary isKindOfClass:NSDictionary.class] && [expiry isKindOfClass:NSDictionary.class] && primaryKeys.count==primaryNames.count) {
             NSArray *sections=@[@"ADDITIONAL iOS REPORTING",@"FULL-SCREEN UPDATE POPUP",@"IN-APP UPDATE WARNINGS",@"iOS DEPRECATION CHECKS",@"REPORTING & COMPATIBILITY",@"LOCAL SYSTEM READS"];
-            for (NSUInteger i=4;i<primaryKeys.count;i++) {
+            for (NSUInteger i=[rawStates count];i<primaryKeys.count;i++) {
                 if (i==4 || i==10 || i==18 || i==21 || i==29 || i==35) {
                     NSUInteger section=i==4?0:i==10?1:i==18?2:i==21?3:i==29?4:5;
                     [output appendFormat:@"\n%@\n",sections[section]];
