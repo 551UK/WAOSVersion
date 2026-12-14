@@ -154,3 +154,12 @@ assert 'if (!main && !statusPage) {' in prefs and 'note.text=WARelaunchNote;' in
 setter=prefs.split('- (void)setPreferenceValue:',1)[1].split('- (void)saveManualFirmware:',1)[0]
 after=setter.split('if (!verified)',1)[1]
 assert 'if ([key isEqual:@"LocalEnabled"] || [key isEqual:@"ApplicationEnabled"]) {\n        [self showMessage:WARelaunchNote];' in after
+
+# The initial table width can be zero. Only measure after UIKit lays out the table.
+load=prefs.split('- (void)viewDidLoad {',1)[1].split('- (void)viewDidLayoutSubviews',1)[0]
+layout=prefs.split('- (void)viewDidLayoutSubviews {',1)[1].split('- (void)viewWillAppear:',1)[0]
+assert 'note sizeThatFits:' not in load
+assert layout.index('[super viewDidLayoutSubviews]') < layout.index('CGRectGetWidth(table.bounds)') < layout.index('width>=200') < layout.index('note sizeThatFits:')
+assert 'CGRectGetMaxY(self.versionHero.frame)+10' in layout
+assert 'CGSizeMake(width,top+height+4)' in layout
+assert 'if (changed) table.tableHeaderView=header;' in layout

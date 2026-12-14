@@ -240,6 +240,7 @@ static NSDictionary *WABundledFirmware(void) {
 - (void)resetFirmware;
 - (void)saveManualFirmware:(NSDictionary *)pair;
 @property(nonatomic,strong) UIView *versionHero;
+@property(nonatomic,strong) UILabel *relaunchNote;
 @property(nonatomic,strong) CAGradientLayer *heroGradient;
 - (void)showMessage:(NSString *)message;
 @end
@@ -271,7 +272,7 @@ static NSDictionary *WABundledFirmware(void) {
     table.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
 
     UIView *header = [[UIView alloc] initWithFrame:CGRectMake(
-        0, 0, CGRectGetWidth(table.bounds), 145)];
+        0, 0, MAX(280,CGRectGetWidth(table.bounds)), 145)];
     header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     UIView *hero = [UIView new];
     hero.frame = CGRectMake(16, 16, MAX(0, CGRectGetWidth(header.bounds) - 32), 110);
@@ -347,20 +348,35 @@ static NSDictionary *WABundledFirmware(void) {
         note.font=[UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
         note.textColor=UIColor.secondaryLabelColor;
         note.numberOfLines=0;
-        CGFloat width=MAX(1,CGRectGetWidth(header.bounds)-48);
-        CGFloat height=ceil([note sizeThatFits:CGSizeMake(width,CGFLOAT_MAX)].height);
-        note.frame=CGRectMake(24,138,width,height);
-        note.autoresizingMask=UIViewAutoresizingFlexibleWidth;
+        note.adjustsFontForContentSizeCategory=YES;
+        self.relaunchNote=note;
         [header addSubview:note];
-        CGRect frame=header.frame;
-        frame.size.height=146+height;
-        header.frame=frame;
     }
     table.tableHeaderView = header;
 }
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
+    UITableView *table=self.table;
+    UIView *header=table.tableHeaderView;
+    UILabel *note=self.relaunchNote;
+    CGFloat width=CGRectGetWidth(table.bounds);
+    // Preferences can load a page before its table has a usable width.
+    // Measure again after rotation, split-view resizing and Dynamic Type changes.
+    if (note && header && note.superview==header && width>=200) {
+        CGFloat textWidth=width-48;
+        CGFloat height=ceil([note sizeThatFits:CGSizeMake(textWidth,CGFLOAT_MAX)].height);
+        CGFloat top=CGRectGetMaxY(self.versionHero.frame)+10;
+        CGSize size=CGSizeMake(width,top+height+4);
+        BOOL changed=!CGSizeEqualToSize(header.frame.size,size);
+        if (changed) {
+            CGRect frame=header.frame;
+            frame.size=size;
+            header.frame=frame;
+        }
+        note.frame=CGRectMake(24,top,textWidth,height);
+        if (changed) table.tableHeaderView=header;
+    }
     self.heroGradient.frame = self.versionHero.bounds;
 }
 
