@@ -1,4 +1,4 @@
-"""Validate exact opt-in gates and preserve the real runtime availability checks."""
+"""Validate individual gates and preserve the real runtime availability checks."""
 from pathlib import Path
 import plistlib
 r=Path(__file__).resolve().parents[1]
@@ -18,4 +18,4 @@ assert 'SharedModules.framework/SharedModules' in b
 assert 'installInternalVersionImport();' in s
 assert 'isOperatingSystemAtLeastVersion:' in s
 assert 'os_upgrade_required' not in s
-print('Opt-in reporting controls, exact import, runtime compatibility: PASS')
+print('Default-on reporting controls, exact import, runtime compatibility: PASS')

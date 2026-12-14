@@ -152,6 +152,80 @@ static void installByName(void) {
     int result=wa_rebind_symbols(&binding,1);
     if (namedBuildEnabled) WADiagSet(WADiagNamed,result==0 ? WADiagRegistered : WADiagUnavailable);
 }
+// Match only resolved, read-only kernel queries from app import slots.
+typedef struct {
+    int path[CTL_MAXNAME];
+    size_t count;
+    const char *value;
+} VersionQuery;
+static VersionQuery queries[3];
+static int (*systemQuery)(int *,unsigned,void *,size_t *,void *,size_t);
+static int queryVersion(int *path,unsigned count,void *out,size_t *size,void *input,size_t length) {
+    if (path && count && count<=CTL_MAXNAME && !input && !length) {
+        for (unsigned i=0;i<3;i++) {
+            const VersionQuery *q=&queries[i];
+            if (q->count==count && !memcmp(q->path,path,count*sizeof(int)))
+                return respond(q->value,out,size);
+        }
+    }
+    if (systemQuery) return systemQuery(path,count,out,size,input,length);
+    errno=ENOSYS;
+    return -1;
+}
+
+static void installVersionQueries(void) {
+    if (!hookEnabled(@"HookNumericVersion")) return;
+    const char *names[]={"kern.osproductversion","kern.iossupportversion","kern.osversion"};
+    systemQuery=dlsym(RTLD_NEXT,"sysctl");
+    if (!systemQuery || systemQuery==queryVersion) return;
+    BOOL found=NO;
+    for (unsigned i=0;i<3;i++) {
+        size_t count=CTL_MAXNAME;
+        if (sysctlnametomib(names[i],queries[i].path,&count) || !count || count>CTL_MAXNAME) continue;
+        queries[i].value=i==2 ? selectedBuildC : selectedVersionC;
+        queries[i].count=count;
+        found=YES;
+    }
+    if (found) {
+        struct wa_rebinding binding={"sysctl",(void *)queryVersion};
+        wa_rebind_symbols(&binding,1);
+    }
+}
+
+// Only change the returned dictionary. No disk writes or system-wide parsers.
+static id versionDictionary(id result,id location) {
+    if (!enabled || ![result isKindOfClass:NSDictionary.class]) return result;
+    if ([location isKindOfClass:NSURL.class]) {
+        if (![location isFileURL] || [[location host] length]) return result;
+        location=[location path];
+    }
+    if (![location isKindOfClass:NSString.class] ||
+        ![location isEqualToString:@"/System/Library/CoreServices/SystemVersion.plist"] ||
+        ![result[@"ProductVersion"] isKindOfClass:NSString.class] ||
+        ![result[@"ProductBuildVersion"] isKindOfClass:NSString.class]) return result;
+    NSMutableDictionary *pair=[NSMutableDictionary dictionaryWithDictionary:result];
+    pair[@"ProductVersion"]=version;
+    pair[@"ProductBuildVersion"]=build;
+    return [result isKindOfClass:NSMutableDictionary.class] ? pair : [NSDictionary dictionaryWithDictionary:pair];
+}
+
+static void installVersionDictionary(Class cls,SEL sel) {
+    Class meta=object_getClass(cls);
+    Method m=class_getInstanceMethod(meta,sel);
+    if (!m || method_getNumberOfArguments(m)!=3) return;
+    char type[32]={0};
+    method_getReturnType(m,type,sizeof(type));
+    if (strcmp(type,"@")) return;
+    method_getArgumentType(m,2,type,sizeof(type));
+    if (strcmp(type,"@")) return;
+    IMP original=method_getImplementation(m);
+    IMP replacement=imp_implementationWithBlock(^id(id receiver,id location) {
+        id result=((id(*)(id,SEL,id))original)(receiver,sel,location);
+        return versionDictionary(result,location);
+    });
+    class_replaceMethod(meta,sel,replacement,method_getTypeEncoding(m));
+}
+
 static BOOL useLegacyCamera(id receiver, SEL selector) {
     optionalSeen(1u<<18);
     return NO;
@@ -692,6 +766,9 @@ __attribute__((constructor)) static void initialize(void) {
         installInternalVersionImport();
         installHTTPUserAgent();
         installFunction("WASystemVersion",(void *)reportedWASystemVersion,(void **)&originalWASystemVersion);
+        installVersionQueries();
+        if (hookEnabled(@"HookVersionFile")) installVersionDictionary(NSDictionary.class,NSSelectorFromString(@"dictionaryWithContentsOfFile:"));
+        if (hookEnabled(@"HookVersionURL")) installVersionDictionary(NSDictionary.class,NSSelectorFromString(@"dictionaryWithContentsOfURL:"));
         installByName();
         installOptionalReporting();
     }

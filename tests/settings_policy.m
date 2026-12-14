@@ -62,11 +62,31 @@ int main(void) {
         for (NSString *key in WAHookKeys()) {
             assert(!WAHookEnabled(nil,key));
             assert(!WAHookEnabled(off,key));
-            assert(WAHookEnabled(@{},key)==(![WANoticeKeys() containsObject:key] && ![key isEqual:@"HookLegacyCamera"] && ![key isEqual:@"HookHideUpdateBanner"] && ![key isEqual:@"HookExpiryWarning"] && ![WAAdditionalExpiryKeys() containsObject:key] && ![[[WAExperimentalReportingKeys() arrayByAddingObjectsFromArray:WABuildExpiryHookKeys()] arrayByAddingObjectsFromArray:WADeprecationImportKeys()] containsObject:key]));
+            assert(WAHookEnabled(@{},key)==(![WANoticeKeys() containsObject:key] && ![key isEqual:@"HookLegacyCamera"] && ![key isEqual:@"HookHideUpdateBanner"] && ![key isEqual:@"HookExpiryWarning"] && ![WAAdditionalExpiryKeys() containsObject:key] && ![[WABuildExpiryHookKeys() arrayByAddingObjectsFromArray:WADeprecationImportKeys()] containsObject:key]));
             assert(WAHookEnabled(@{key:@YES},key));
             assert(!WAHookEnabled(@{key:@"invalid"},key));
         }
-        assert(WAPrimaryHookKeys().count==57 && WAHookKeys().count==57);
+        assert(WAPrimaryHookKeys().count==60 && WAHookKeys().count==60);
+        assert(WALocalKeys().count==8);
+        assert(WASectionEnabled(@{},@"LocalEnabled") && WASectionEnabled(@{},@"ApplicationEnabled"));
+        assert(!WASectionEnabled(@{@"LocalEnabled":@"bad"},@"LocalEnabled"));
+        for (unsigned mask=0;mask<4;mask++) {
+            NSMutableDictionary *mixed=[@{@"LocalEnabled":@((mask&1)!=0),@"ApplicationEnabled":@((mask&2)!=0)} mutableCopy];
+            for (NSString *key in WAHookKeys()) mixed[key]=@YES;
+            NSDictionary *saved=WAActiveSettings(mixed);
+            assert([mixed isEqual:saved]);
+            unsigned count=0;
+            for (NSString *key in WAHookKeys()) {
+                assert(WAHookSelected(saved,key));
+                BOOL allowed=[WALocalKeys() containsObject:key] ? (mask&1)!=0 : (mask&2)!=0;
+                assert(WAHookEnabled(saved,key)==allowed);
+                count+=WAHookEnabled(saved,key);
+                mixed[key]=@NO;
+                assert(!WAHookEnabled(mixed,key));
+                mixed[key]=@YES;
+            }
+            assert(count==((mask&1)?8:0)+((mask&2)?52:0));
+        }
         NSMutableDictionary *choices=[NSMutableDictionary dictionary];
         for (NSString *key in WAHookKeys()) choices[key]=@NO;
         choices[@"HookPayloadVersion"]=@YES;
