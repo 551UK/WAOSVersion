@@ -146,3 +146,11 @@ for index,key in enumerate(optional[2:14],2):
     line=next(line for line in s.splitlines() if key in line)
     assert line.endswith(f',1u<<{index});')
 assert '[self pageHookKeys].count' in prefs
+
+for key in ('LocalEnabled','ApplicationEnabled'):
+    index=next(i for i,row in enumerate(main) if row.get('key')==key)
+    assert 'footerText' not in main[index-1]
+assert 'if (!main && !statusPage) {' in prefs and 'note.text=WARelaunchNote;' in prefs
+setter=prefs.split('- (void)setPreferenceValue:',1)[1].split('- (void)saveManualFirmware:',1)[0]
+after=setter.split('if (!verified)',1)[1]
+assert 'if ([key isEqual:@"LocalEnabled"] || [key isEqual:@"ApplicationEnabled"]) {\n        [self showMessage:WARelaunchNote];' in after

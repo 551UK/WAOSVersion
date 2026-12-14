@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>Application-Level OS Reporting (Network &amp; Compatibility)</string>
 			<key>footerText</key>
-			<string>Turn off Local to keep system API reads unchanged. Server acceptance is unverified. Reopen WhatsApp after changes.</string>
+			<string>Turn off Local to keep system API reads unchanged. Server acceptance is unverified.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -938,7 +938,7 @@
 			<key>label</key>
 			<string>QUICK CONTROLS</string>
 			<key>footerText</key>
-			<string>Applies only to the switches on this page. Reopen WhatsApp after changes.</string>
+			<string>Applies only to the switches on this page.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
