@@ -70,6 +70,9 @@ int main(void) {
         assert(WALocalKeys().count==8);
         assert(WASectionEnabled(@{},@"LocalEnabled") && WASectionEnabled(@{},@"ApplicationEnabled"));
         assert(!WASectionEnabled(@{@"LocalEnabled":@"bad"},@"LocalEnabled"));
+        assert(WAApplicationKeys().count==51);
+        assert(![WAApplicationKeys() containsObject:@"HookLegacyCamera"]);
+        for (NSString *key in WALocalKeys()) assert(![WAApplicationKeys() containsObject:key]);
         for (unsigned mask=0;mask<4;mask++) {
             NSMutableDictionary *mixed=[@{@"LocalEnabled":@((mask&1)!=0),@"ApplicationEnabled":@((mask&2)!=0)} mutableCopy];
             for (NSString *key in WAHookKeys()) mixed[key]=@YES;
@@ -78,14 +81,14 @@ int main(void) {
             unsigned count=0;
             for (NSString *key in WAHookKeys()) {
                 assert(WAHookSelected(saved,key));
-                BOOL allowed=[WALocalKeys() containsObject:key] ? (mask&1)!=0 : (mask&2)!=0;
+                BOOL allowed=[key isEqual:@"HookLegacyCamera"] || ([WALocalKeys() containsObject:key] ? (mask&1)!=0 : (mask&2)!=0);
                 assert(WAHookEnabled(saved,key)==allowed);
                 count+=WAHookEnabled(saved,key);
                 mixed[key]=@NO;
                 assert(!WAHookEnabled(mixed,key));
                 mixed[key]=@YES;
             }
-            assert(count==((mask&1)?8:0)+((mask&2)?52:0));
+            assert(count==((mask&1)?8:0)+((mask&2)?51:0)+1);
         }
         NSMutableDictionary *choices=[NSMutableDictionary dictionary];
         for (NSString *key in WAHookKeys()) choices[key]=@NO;

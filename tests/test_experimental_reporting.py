@@ -6,6 +6,7 @@ s=(r/'Tweak.m').read_text()
 h=(r/'WASettings.h').read_text()
 keys=["HookNamedProductVersion","HookNamedOSBuild","HookNamedSupportVersion","HookInternalVersionImport"]
 rows=plistlib.loads((r/'prefs/Resources/Hooks.plist').read_bytes())['items']
+rows+=plistlib.loads((r/'prefs/Resources/LocalHooks.plist').read_bytes())['items']
 for k in keys:
     assert next(x for x in rows if x.get('key')==k)['default'] is True
     assert k in h and k in s

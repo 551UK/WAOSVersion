@@ -3,12 +3,20 @@ from pathlib import Path
 import plistlib, re
 root=Path(__file__).resolve().parents[1]
 s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
-items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
-sections_ui=[x for x in items if x.get('key') in ('LocalEnabled','ApplicationEnabled')]
-assert [x['key'] for x in sections_ui]==['LocalEnabled','ApplicationEnabled']
-assert all(x['cell']=='PSSwitchCell' and x['default'] for x in sections_ui)
-assert all(items[items.index(x)-1]['cell']=='PSGroupCell' for x in sections_ui)
-items=[x for x in items if x not in sections_ui]
+def page(name):
+    return plistlib.loads((root/'prefs/Resources'/name).read_bytes())['items']
+local=page('LocalHooks.plist')
+app=page('Hooks.plist')
+main=page('Root.plist')
+for rows,count in ((local,8),(app,51)):
+    assert sum(x['cell']=='PSSwitchCell' for x in rows)==count
+    assert {x['action'] for x in rows if x['cell']=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
+camera=next(x for x in main if x.get('key')=='HookLegacyCamera')
+assert not camera['default']
+for key,detail in [('LocalEnabled','WALocalHooks'),('ApplicationEnabled','WAHooks')]:
+    i=next(i for i,x in enumerate(main) if x.get('key')==key)
+    assert main[i]['default'] and main[i-1]['cell']=='PSGroupCell' and main[i+1]['detail']==detail
+items=[camera]+local+app
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
 assert len(switches)==60
 defaults=plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
@@ -36,6 +44,8 @@ assert 'wa_rebind_symbols(&binding,1)' in s
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
 assert len(ordered)==len(set(ordered))==60
 grouped={}
+group='standalone'
+grouped[group]=[]
 for item in items:
     if item.get('cell')=='PSGroupCell':
         group=item['label']; grouped[group]=[]
@@ -44,9 +54,9 @@ for item in items:
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
-assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','IncludeBusiness','DeviceSpecificVersion'}
+assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','IncludeBusiness','DeviceSpecificVersion','HookLegacyCamera','LocalEnabled','ApplicationEnabled'}
 assert not any(x.get('cellClass')=='WABrandCell' for x in root_items)
-assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WAHooks','WAStatusPage'}
+assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WALocalHooks','WAHooks','WAStatusPage'}
 prefs=(root/'prefs/WAPreferences.m').read_text()
 assert 'table.tableHeaderView = header;' in prefs and 'CAGradientLayer' in prefs
 assert 'UITableViewStyleInsetGrouped' in prefs and 'Cold Bar' not in prefs
@@ -67,7 +77,7 @@ for item in root_items:
     elif current:
         sections[current].append(item)
 assert [x.get('action') for x in sections['MANUAL FIRMWARE']]==['editFirmware','checkLatestFirmware','resetFirmware']
-assert [x.get('key') for x in sections['DEVICE COMPATIBILITY']]==['DeviceSpecificVersion']
+assert [x.get('key') for x in sections['DEVICE COMPATIBILITY']]==['DeviceSpecificVersion','HookLegacyCamera']
 assert sections['DEVICE COMPATIBILITY'][0]['default'] is False
 assert 'edit.text=@"Edit ›";' in prefs and 'cell.accessoryView=edit;' in prefs
 assert 'NSDictionary *pair=WAManualFirmware(WAReadSettings(),WABundledFirmware());' in prefs
@@ -75,8 +85,8 @@ assert 'NSDictionary *pair=WAManualFirmware(WAReadSettings(),WABundledFirmware()
 assert 'requireRealMatch' not in s
 assert 'WAVisibleFirmware' not in prefs
 
-assert next(x for x in root_items if x.get('detail')=='WAHooks')['label']=='Hook Configuration'
-assert plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['title']=='Hook Configuration'
+assert next(x for x in root_items if x.get('detail')=='WAHooks')['label']=='Application Hooks'
+assert plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['title']=='Application Hooks'
 
 # Keep the two system query rows visually consistent and use one section footer.
 query_rows = {x['key']: x for x in items if x.get('key') in ('HookNamedProductVersion', 'HookNamedOSBuild', 'HookNamedSupportVersion')}
@@ -88,7 +98,7 @@ assert 'HookCFStream' not in h
 
 main_keys=[x.get('key') for x in root_items]
 assert main_keys.index('IncludeBusiness')==main_keys.index('Enabled')+1
-assert list(sections)==['GENERAL','MANUAL FIRMWARE','HOOKS','DEVICE COMPATIBILITY','DIAGNOSTICS']
+assert list(sections)==['GENERAL','MANUAL FIRMWARE','System-Level OS Spoofing (Local)','Application-Level OS Reporting (Network & Compatibility)','DEVICE COMPATIBILITY','DIAGNOSTICS']
 assert [x.get('key') for x in sections['GENERAL']]==['Enabled','IncludeBusiness']
 assert sections['GENERAL'][1]['default'] is True
 assert plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())['IncludeBusiness'] is True
@@ -121,10 +131,11 @@ import sys, subprocess
 if sys.platform == 'darwin':
     subprocess.run([sys.executable, str(root/'tests/test_banner.py')], check=True)
 
-assert list(grouped)==['System-Level OS Spoofing (Local)','Application-Level OS Reporting (Network & Compatibility)','QUICK CONTROLS']
+assert grouped['standalone']==['HookLegacyCamera']
 assert set(grouped['System-Level OS Spoofing (Local)'])=={'HookNumericVersion','HookVersionFile','HookVersionURL','HookProcessVersion','HookDeviceVersion','HookNamedOSBuild','HookNamedSupportVersion','HookNamedProductVersion'}
-assert len(grouped['Application-Level OS Reporting (Network & Compatibility)'])==52
-assert len(sections['HOOKS'])==1 and sections['HOOKS'][0]['detail']=='WAHooks'
+assert len(grouped['Application-Level OS Reporting (Network & Compatibility)'])==51
+assert 'loadSpecifiersFromPlistName:@"LocalHooks"' in prefs
+assert prefs.count('for (NSString *key in [self pageHookKeys])')==2
 assert 'SecondaryHooks' not in prefs+h
 assert ordered[-19:]==recommended[10:29]
 assert len(re.findall(r'installAgentMethod\(@"',s))==12
@@ -134,4 +145,4 @@ assert optional[:2]==['HookMetaVersion','HookVersionFormatter'] and optional[14:
 for index,key in enumerate(optional[2:14],2):
     line=next(line for line in s.splitlines() if key in line)
     assert line.endswith(f',1u<<{index});')
-assert 'WAHookKeys().count' in prefs
+assert '[self pageHookKeys].count' in prefs
