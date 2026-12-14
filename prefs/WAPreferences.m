@@ -205,9 +205,13 @@ static NSString *WAStatusResultsText(void) {
                 }
                 NSString *key=primaryKeys[i];
                 id configured=primary[key], state=expiry[key];
+                id observed=report[@"optionalCalls"];
+                id called=[observed isKindOfClass:NSDictionary.class] ? observed[key] : nil;
                 NSString *summary=@"Unknown";
                 if ([configured isKindOfClass:NSNumber.class]) {
                     if (![configured boolValue]) summary=@"Off";
+                    else if ([called isKindOfClass:NSNumber.class])
+                        summary=[called boolValue] ? @"Called" : @"Enabled · No call observed";
                     else if ([state isKindOfClass:NSNumber.class] && [state unsignedIntegerValue]<expiryStates.count)
                         summary=expiryStates[[state unsignedIntegerValue]];
                     else summary=@"Enabled (installation not measured)";
@@ -306,7 +310,7 @@ static NSDictionary *WABundledFirmware(void) {
 
     UILabel *tagline = [UILabel new];
     tagline.translatesAutoresizingMaskIntoConstraints = NO;
-    tagline.text = main ? @"iOS spoofing for WhatsApp" : (statusPage ? @"On-device hook status" : @"45 configurable controls");
+    tagline.text = main ? @"iOS spoofing for WhatsApp" : (statusPage ? @"On-device hook status" : [NSString stringWithFormat:@"%lu configurable controls",(unsigned long)WAHookKeys().count]);
     tagline.font = [UIFont systemFontOfSize:13 weight:UIFontWeightMedium];
     tagline.textColor = [UIColor colorWithWhite:1 alpha:0.70];
     [hero addSubview:tagline];

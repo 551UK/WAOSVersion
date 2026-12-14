@@ -36,7 +36,7 @@
 			<key>label</key>
 			<string>RESULTS</string>
 			<key>footerText</key>
-			<string>Shows the app version, four core hooks, full-screen hook installation status, other switch states and firmware profile status. A called hook does not prove server acceptance. No messages, account data or payload values are saved.</string>
+			<string>Shows the app version, four core hooks, full-screen hook installation status, optional reporting calls and other switch states and firmware profile status. A called hook does not prove server acceptance. No messages, account data or payload values are saved.</string>
 		</dict>
 		<dict>
 			<key>cell</key>

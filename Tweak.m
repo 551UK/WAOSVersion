@@ -38,6 +38,11 @@ static BOOL hookEnabled(NSString *key) {
 // Small local snapshots. Never perform file I/O in a hook callback.
 enum WAProfileStatus { WAProfilePending, WAProfileValid, WAProfileNoMatch, WAProfileInvalid, WAProfileNoHooks };
 static _Atomic unsigned waProfileStatus;
+static _Atomic unsigned optionalCalls;
+static void optionalSeen(unsigned bit) {
+    if (waDiagEnabled && !waDiagWriting)
+        atomic_fetch_or_explicit(&optionalCalls,bit,memory_order_relaxed);
+}
 static void WAWriteStatus(void) {
     if (!waDiagEnabled) return;
     @autoreleasepool {
@@ -64,9 +69,16 @@ static void WAWriteStatus(void) {
                 expiry[expiryKeys[i]]=@(atomic_load_explicit(&waExpiryInstallState[i],memory_order_relaxed));
             id appVersion=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
             if (![appVersion isKindOfClass:NSString.class] || [appVersion length]>64) appVersion=@"Unknown";
+            NSMutableDictionary *observed=[NSMutableDictionary dictionary];
+            unsigned mask=atomic_load_explicit(&optionalCalls,memory_order_relaxed);
+            unsigned bit=1;
+            for (NSString *key in WAOptionalKeys()) {
+                observed[key]=@((mask & bit)!=0);
+                bit<<=1;
+            }
             NSDictionary *report=@{@"schema":@1,@"generation":generation,
                 @"captured":[NSDate date],@"profile":@(atomic_load(&waProfileStatus)),
-                @"states":states,@"calls":calls,@"primary":primary,@"expiryInstall":expiry,@"appVersion":appVersion};
+                @"optionalCalls":observed,@"states":states,@"calls":calls,@"primary":primary,@"expiryInstall":expiry,@"appVersion":appVersion};
             NSString *path=WAStatusPathForDocuments(documents);
             if (path.length) [report writeToFile:path atomically:YES];
         } @finally {
@@ -254,9 +266,13 @@ static void installHTTPUserAgent(void) {
     wa_rebind_symbols(&binding,1);
 }
 static void *deprecationImportTarget(const char *name);
-static NSString *reportedVersionImport(void);
+static NSString *reportedMetaVersion(void) {
+    optionalSeen(1u);
+    return version;
+}
 static NSString *(*originalFormatter)(NSOperatingSystemVersion);
 static NSString *formatInstalledVersion(NSOperatingSystemVersion input) {
+    optionalSeen(2u);
     if (enabled && input.majorVersion==actual.majorVersion &&
         input.minorVersion==actual.minorVersion && input.patchVersion==actual.patchVersion)
         return version;
@@ -284,6 +300,7 @@ static void installPromotionVersion(void) {
     }
     IMP original=method_getImplementation(m);
     IMP replacement=imp_implementationWithBlock(^BOOL(id receiver,id minimum,id current) {
+        optionalSeen(1u<<14);
         if (enabled && matchesInstalledOS(current)) current=version;
         return ((BOOL(*)(id,SEL,id,id))original)(receiver,sel,minimum,current);
     });
@@ -305,7 +322,7 @@ static id adjustedAgent(id agent) {
     return [text stringByReplacingCharactersInRange:field withString:version];
 }
 
-static void installAgentMethod(NSString *name, NSString *methodName, BOOL classMethod) {
+static void installAgentMethod(NSString *name, NSString *methodName, BOOL classMethod, unsigned bit) {
     Class cls=NSClassFromString(name);
     if (!cls) return;
     if (classMethod) cls=object_getClass(cls);
@@ -323,21 +340,24 @@ static void installAgentMethod(NSString *name, NSString *methodName, BOOL classM
         method_getArgumentType(method,2,type,sizeof(type));
         if (strcmp(type,"@")) return;
         replacement=imp_implementationWithBlock(^id(id receiver,id argument) {
+            optionalSeen(bit);
             return adjustedAgent(((id(*)(id,SEL,id))original)(receiver,sel,argument));
         });
     } else {
         replacement=imp_implementationWithBlock(^id(id receiver) {
+            optionalSeen(bit);
             return adjustedAgent(((id(*)(id,SEL))original)(receiver,sel));
         });
     }
     class_replaceMethod(cls,sel,replacement,method_getTypeEncoding(method));
 }
 
+// Bit positions follow WAOptionalKeys() and are checked by test_hook_switches.py.
 static void installOptionalReporting(void) {
     if (!enabled || !version.length) return;
     if (hookEnabled(@"HookPromotionVersion")) installPromotionVersion();
     if (hookEnabled(@"HookMetaVersion") && deprecationImportTarget("METAOSGetVersionString")) {
-        struct wa_rebinding binding={"METAOSGetVersionString",(void *)reportedVersionImport};
+        struct wa_rebinding binding={"METAOSGetVersionString",(void *)reportedMetaVersion};
         wa_rebind_symbols(&binding,1);
     }
     if (hookEnabled(@"HookVersionFormatter")) {
@@ -347,18 +367,18 @@ static void installOptionalReporting(void) {
             wa_rebind_symbols(&binding,1);
         }
     }
-    if (hookEnabled(@"HookFOALoggedOut")) installAgentMethod(@"WAFOASessionStatelessAdapterImpl",@"httpLoggedOutUserAgent",NO);
-    if (hookEnabled(@"HookFOAProperties")) installAgentMethod(@"WAFOASessionStatelessAdapterImpl",@"httpUserAgentForABProperties:",NO);
-    if (hookEnabled(@"HookHelperFacebook")) installAgentMethod(@"WAGraphQLHelpers",@"facebookStyleUserAgent:",YES);
-    if (hookEnabled(@"HookHelperLanguage")) installAgentMethod(@"WAGraphQLHelpers",@"facebookStyleUserAgentWithUnprocessedLanguage:",YES);
-    if (hookEnabled(@"HookHelperWaffle")) installAgentMethod(@"WAGraphQLHelpers",@"waffleStyleUserAgent:",YES);
-    if (hookEnabled(@"HookHelperSupport")) installAgentMethod(@"WAGraphQLHelpers",@"inAppSupportStyleUserAgent:",YES);
-    if (hookEnabled(@"HookHelperPita")) installAgentMethod(@"WAGraphQLHelpers",@"pitaStyleUserAgent:",YES);
-    if (hookEnabled(@"HookGraphFacebook")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"facebookStyleUserAgentWithAbProperties:",YES);
-    if (hookEnabled(@"HookGraphLanguage")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"facebookStyleUserAgentWithUnprocessedLanguageWithAbProperties:",YES);
-    if (hookEnabled(@"HookGraphWaffle")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"waffleStyleUserAgentWithAbProperties:",YES);
-    if (hookEnabled(@"HookGraphSupport")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"inAppSupportStyleUserAgentWithAbProperties:",YES);
-    if (hookEnabled(@"HookGraphPita")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"pitaStyleUserAgentWithAbProperties:",YES);
+    if (hookEnabled(@"HookFOALoggedOut")) installAgentMethod(@"WAFOASessionStatelessAdapterImpl",@"httpLoggedOutUserAgent",NO,1u<<2);
+    if (hookEnabled(@"HookFOAProperties")) installAgentMethod(@"WAFOASessionStatelessAdapterImpl",@"httpUserAgentForABProperties:",NO,1u<<3);
+    if (hookEnabled(@"HookHelperFacebook")) installAgentMethod(@"WAGraphQLHelpers",@"facebookStyleUserAgent:",YES,1u<<4);
+    if (hookEnabled(@"HookHelperLanguage")) installAgentMethod(@"WAGraphQLHelpers",@"facebookStyleUserAgentWithUnprocessedLanguage:",YES,1u<<5);
+    if (hookEnabled(@"HookHelperWaffle")) installAgentMethod(@"WAGraphQLHelpers",@"waffleStyleUserAgent:",YES,1u<<6);
+    if (hookEnabled(@"HookHelperSupport")) installAgentMethod(@"WAGraphQLHelpers",@"inAppSupportStyleUserAgent:",YES,1u<<7);
+    if (hookEnabled(@"HookHelperPita")) installAgentMethod(@"WAGraphQLHelpers",@"pitaStyleUserAgent:",YES,1u<<8);
+    if (hookEnabled(@"HookGraphFacebook")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"facebookStyleUserAgentWithAbProperties:",YES,1u<<9);
+    if (hookEnabled(@"HookGraphLanguage")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"facebookStyleUserAgentWithUnprocessedLanguageWithAbProperties:",YES,1u<<10);
+    if (hookEnabled(@"HookGraphWaffle")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"waffleStyleUserAgentWithAbProperties:",YES,1u<<11);
+    if (hookEnabled(@"HookGraphSupport")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"inAppSupportStyleUserAgentWithAbProperties:",YES,1u<<12);
+    if (hookEnabled(@"HookGraphPita")) installAgentMethod(@"WAGraphQLHTTPUserAgent",@"pitaStyleUserAgentWithAbProperties:",YES,1u<<13);
 }
 
 // Dedicated OS-deprecation functions observed in SharedModules (26.32.75).

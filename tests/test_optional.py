@@ -8,6 +8,8 @@ program=r'''
 #import "HTTPUserAgent.h"
 #import <objc/runtime.h>
 #include <assert.h>
+static unsigned calls;
+static void optionalSeen(unsigned bit) { calls|=bit; }
 static BOOL enabled=YES;
 static NSString *version=@"27.2.1";
 static NSOperatingSystemVersion actual={16,3,1};
@@ -33,10 +35,10 @@ int main(void) { @autoreleasepool {
     originalFormatter=fallback;
     assert([formatInstalledVersion(actual) isEqual:version]);
     assert([formatInstalledVersion((NSOperatingSystemVersion){16,4,0}) isEqual:@"other"]);
-    installAgentMethod(@"Fixture",@"agent:",YES);
-    installAgentMethod(@"Fixture",@"agent",NO);
-    installAgentMethod(@"Fixture",@"number",NO);
-    installAgentMethod(@"UnknownFixture",@"agent",NO);
+    installAgentMethod(@"Fixture",@"agent:",YES,4u);
+    installAgentMethod(@"Fixture",@"agent",NO,4u);
+    installAgentMethod(@"Fixture",@"number",NO,4u);
+    installAgentMethod(@"UnknownFixture",@"agent",NO,4u);
     assert([[Fixture new] number]==7);
     assert([[[Fixture new] agent] isEqual:@"WhatsApp/2 iOS/27.2.1 Device/iPhone"]);
     assert([[Fixture agent:@"[FBAN/WA;FBSV/16.3;X/2]"] isEqual:@"[FBAN/WA;FBSV/27.2.1;X/2]"]);
@@ -48,6 +50,7 @@ int main(void) { @autoreleasepool {
     QPWhatsAppOSVersionFilter *filter=[QPWhatsAppOSVersionFilter new];
     assert([filter version:version isSmallerThanOrEqualTo:@"16.3"]);
     assert(![filter version:version isSmallerThanOrEqualTo:@"15.2"]);
+    assert(calls==(2u|4u|(1u<<14)));
     enabled=NO;
     assert(![filter version:version isSmallerThanOrEqualTo:@"16.3"]);
     assert([[[Fixture new] agent] isEqual:@"WhatsApp/2 iOS/16.3 Device/iPhone"]);

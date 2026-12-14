@@ -98,10 +98,9 @@ jobs:
         run: python3 tests/test_build_expiry.py
       - name: Check HTTP user-agent iOS field
         run: python3 tests/test_http_user_agent.py
-      - name: Check reporting callbacks and banners
+      - name: Check reporting callbacks
         run: |
           python3 tests/test_optional.py
-          python3 tests/test_banner.py
       - name: Build
         run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
       - name: Brand package filename

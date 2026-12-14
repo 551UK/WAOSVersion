@@ -124,3 +124,9 @@ assert 'SecondaryHooks' not in prefs+h
 assert ordered[-19:]==recommended[10:]
 assert len(re.findall(r'installAgentMethod\(@"',s))==12
 print('44 hook switches, groups and defaults: PASS')
+optional=re.findall(r'@"(Hook\w+)"',h.split('WAOptionalKeys(void) {')[1].split('}')[0])
+assert optional[:2]==['HookMetaVersion','HookVersionFormatter'] and optional[14:]==['HookPromotionVersion']
+for index,key in enumerate(optional[2:14],2):
+    line=next(line for line in s.splitlines() if key in line)
+    assert line.endswith(f',1u<<{index});')
+assert 'WAHookKeys().count' in prefs
