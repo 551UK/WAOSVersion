@@ -67,41 +67,41 @@
 	<key>HookDeprecationNags</key>
 	<true/>
 	<key>HookMetaVersion</key>
-	<false/>
+	<true/>
 	<key>HookVersionFormatter</key>
-	<false/>
+	<true/>
 	<key>HookFOALoggedOut</key>
-	<false/>
+	<true/>
 	<key>HookFOAProperties</key>
-	<false/>
+	<true/>
 	<key>HookHelperFacebook</key>
-	<false/>
+	<true/>
 	<key>HookHelperLanguage</key>
-	<false/>
+	<true/>
 	<key>HookHelperWaffle</key>
-	<false/>
+	<true/>
 	<key>HookHelperSupport</key>
-	<false/>
+	<true/>
 	<key>HookHelperPita</key>
-	<false/>
+	<true/>
 	<key>HookGraphFacebook</key>
-	<false/>
+	<true/>
 	<key>HookGraphLanguage</key>
-	<false/>
+	<true/>
 	<key>HookGraphWaffle</key>
-	<false/>
+	<true/>
 	<key>HookGraphSupport</key>
-	<false/>
+	<true/>
 	<key>HookGraphPita</key>
-	<false/>
+	<true/>
 	<key>HookPromotionVersion</key>
-	<false/>
+	<true/>
 	<key>HookReportOS</key>
-	<false/>
+	<true/>
 	<key>HookReportNextRead</key>
-	<false/>
+	<true/>
 	<key>HookReportNextWrite</key>
-	<false/>
+	<true/>
 	<key>HookLegacyCamera</key>
 	<false/>
 	<key>HookPriorityList</key>
@@ -121,6 +121,16 @@
 	<key>HookExpiryScreen</key>
 	<false/>
 	<key>HookFacebookHTTP</key>
-	<false/>
+	<true/>
+	<key>LocalEnabled</key>
+	<true/>
+	<key>ApplicationEnabled</key>
+	<true/>
+	<key>HookNumericVersion</key>
+	<true/>
+	<key>HookVersionFile</key>
+	<true/>
+	<key>HookVersionURL</key>
+	<true/>
 </dict>
 </plist>

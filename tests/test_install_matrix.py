@@ -82,6 +82,7 @@ int main(void) { @autoreleasepool {
     installed=[NSMutableSet new];
     NSDictionary *expected=EXPECTED;
     NSMutableDictionary *flags=[NSMutableDictionary new];
+    for (NSString *key in WAHookKeys()) flags[key]=@NO;
     for (NSString *key in WAOriginalHookKeys()) flags[key]=@YES;
     hookSettings=flags; runInstallers();
     NSMutableSet *all=[NSMutableSet new]; for (NSArray *values in expected.allValues) [all addObjectsFromArray:values];

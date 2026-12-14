@@ -10,9 +10,27 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>LOCAL OS SPOOFING</string>
+			<string>System-Level OS Spoofing (Local)</string>
 			<key>footerText</key>
 			<string>Uses your selected firmware for local version queries. Availability checks use the installed OS.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>LocalEnabled</string>
+			<key>label</key>
+			<string>Enable Local Spoofing</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>System APIs</string>
+			<key>waDescription</key>
+			<string>Controls local version reads without changing your individual switches.</string>
+			<key>height</key>
+			<integer>94</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -106,11 +124,83 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookNumericVersion</string>
+			<key>label</key>
+			<string>Numeric OS Query</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>sysctl · app imports</string>
+			<key>waDescription</key>
+			<string>Reports the target iOS version and build for matching numeric queries.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookVersionFile</string>
+			<key>label</key>
+			<string>System Version File</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>NSDictionary · file path</string>
+			<key>waDescription</key>
+			<string>Uses the target iOS version and build for SystemVersion.plist file reads.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookVersionURL</string>
+			<key>label</key>
+			<string>System Version URL</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>NSDictionary · file URL</string>
+			<key>waDescription</key>
+			<string>Uses the target iOS version and build for SystemVersion.plist URL reads.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>TARGETED REPORTING &amp; COMPATIBILITY</string>
+			<string>Application-Level OS Reporting (Network &amp; Compatibility)</string>
 			<key>footerText</key>
-			<string>Additional reporting methods are optional. Server acceptance and the effect on the iOS update popup are unconfirmed.</string>
+			<string>Turn off Local to keep system API reads unchanged. Server acceptance is unverified. Reopen WhatsApp after changes.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>ApplicationEnabled</string>
+			<key>label</key>
+			<string>Enable Application Reporting</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>Network &amp; compatibility</string>
+			<key>waDescription</key>
+			<string>Controls app reporting, expiry, warnings and the camera fix. Keeps saved choices.</string>
+			<key>height</key>
+			<integer>94</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -212,7 +302,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>WABuildHTTPUserAgentString · FBSV</string>
 			<key>waDescription</key>
@@ -230,7 +320,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>METAOSGetVersionString</string>
 			<key>waDescription</key>
@@ -248,7 +338,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>WASystemVersionFromOSVersion</string>
 			<key>waDescription</key>
@@ -266,7 +356,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>httpLoggedOutUserAgent</string>
 			<key>waDescription</key>
@@ -284,7 +374,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>httpUserAgentForABProperties:</string>
 			<key>waDescription</key>
@@ -302,7 +392,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>facebookStyleUserAgent:</string>
 			<key>waDescription</key>
@@ -320,7 +410,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>facebookStyleUserAgentWithUnprocessedLanguage:</string>
 			<key>waDescription</key>
@@ -338,7 +428,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>waffleStyleUserAgent:</string>
 			<key>waDescription</key>
@@ -356,7 +446,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>inAppSupportStyleUserAgent:</string>
 			<key>waDescription</key>
@@ -374,7 +464,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>pitaStyleUserAgent:</string>
 			<key>waDescription</key>
@@ -392,7 +482,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>facebookStyleUserAgentWithAbProperties:</string>
 			<key>waDescription</key>
@@ -410,7 +500,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>facebookStyleUserAgentWithUnprocessedLanguageWithAbProperties:</string>
 			<key>waDescription</key>
@@ -428,7 +518,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>waffleStyleUserAgentWithAbProperties:</string>
 			<key>waDescription</key>
@@ -446,7 +536,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>inAppSupportStyleUserAgentWithAbProperties:</string>
 			<key>waDescription</key>
@@ -464,7 +554,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>pitaStyleUserAgentWithAbProperties:</string>
 			<key>waDescription</key>
@@ -482,7 +572,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>QPWhatsAppOSVersionFilter</string>
 			<key>waDescription</key>
@@ -500,7 +590,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>osVersion</string>
 			<key>waDescription</key>
@@ -518,7 +608,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>nextOSVersion</string>
 			<key>waDescription</key>
@@ -536,7 +626,7 @@
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
-			<false/>
+			<true/>
 			<key>waSubtitle</key>
 			<string>setNextOSVersion:</string>
 			<key>waDescription</key>
@@ -1054,7 +1144,7 @@
 			<key>label</key>
 			<string>QUICK CONTROLS</string>
 			<key>footerText</key>
-			<string>Existing switch choices are preserved on upgrade. Relaunch WhatsApp after changes.</string>
+			<string>Quick controls change individual switches only. Section switches keep their current state.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
