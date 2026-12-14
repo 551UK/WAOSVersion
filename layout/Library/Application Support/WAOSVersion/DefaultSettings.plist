@@ -96,5 +96,13 @@
 	<false/>
 	<key>HookPromotionVersion</key>
 	<false/>
+	<key>HookReportOS</key>
+	<false/>
+	<key>HookReportNextRead</key>
+	<false/>
+	<key>HookReportNextWrite</key>
+	<false/>
+	<key>HookLegacyCamera</key>
+	<false/>
 </dict>
 </plist>

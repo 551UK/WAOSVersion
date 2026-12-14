@@ -476,6 +476,78 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
+			<string>HookReportOS</string>
+			<key>label</key>
+			<string>Report OS Version</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>osVersion</string>
+			<key>waDescription</key>
+			<string>Uses the target iOS version when a termination report reads the installed OS.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookReportNextRead</string>
+			<key>label</key>
+			<string>Report Next OS Read</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>nextOSVersion</string>
+			<key>waDescription</key>
+			<string>Uses the target iOS version when the next reported OS matches this device.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookReportNextWrite</string>
+			<key>label</key>
+			<string>Report Next OS Write</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>setNextOSVersion:</string>
+			<key>waDescription</key>
+			<string>Writes the target iOS version only for a matching OS in termination reports.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookLegacyCamera</string>
+			<key>label</key>
+			<string>Fix Legacy Camera</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>enable_calling_optic_camera_ios</string>
+			<key>waDescription</key>
+			<string>Disables the Optic video call camera on iOS 15 and 16. May help with upside-down video.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
 			<string>HookInitializationBuildExpired</string>
 			<key>label</key>
 			<string>Startup App Build Expiry</string>
