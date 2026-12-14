@@ -57,12 +57,6 @@ static BOOL hookEnabled(NSString *key) { return cameraOn && [key isEqual:@"HookL
 - (id)agent { return @"WhatsApp/2 iOS/16.3 Device/iPhone"; }
 - (NSInteger)number { return 7; }
 @end
-@interface QPWhatsAppOSVersionFilter:NSObject
-- (BOOL)version:(id)minimum isSmallerThanOrEqualTo:(id)current;
-@end
-@implementation QPWhatsAppOSVersionFilter
-- (BOOL)version:(id)minimum isSmallerThanOrEqualTo:(id)current { return [minimum isEqual:current]; }
-@end
 ''' + callbacks + r'''
 int main(void) { @autoreleasepool {
     for (NSDictionary *entry in GRAPH_METHODS)
@@ -93,19 +87,15 @@ int main(void) { @autoreleasepool {
     for (id value in @[@"[FBAN/WA;FBSV/16.4]",@"[FBAN/WA;FBSV/16.3;FBSV/16.3]",@"unknown",@7])
         assert([Fixture agent:value]==value);
     assert(![Fixture agent:nil]);
-    installPromotionVersion();
-    QPWhatsAppOSVersionFilter *filter=[QPWhatsAppOSVersionFilter new];
-    assert([filter version:version isSmallerThanOrEqualTo:@"16.3"]);
-    assert(![filter version:version isSmallerThanOrEqualTo:@"15.2"]);
-    assert(calls==(2u|4u|(1u<<14)));
+    assert(calls==(2u|4u));
     assert([[Fixture agent:@"prefix [FBAN/WA;FBSV/16.3]"] isEqual:@"prefix [FBAN/WA;FBSV/27.2.1]"]);
     version=@"18.7.2";
     assert([[[Fixture new] agent] isEqual:@"WhatsApp/2 iOS/18.7.2 Device/iPhone"]);
     WamEventDaily *report=[WamEventDaily new];
     report.os_build_number=@"20D47";
-    installReportField(@"os_build_number",1u<<15,NO);
+    installReportField(@"os_build_number",1u<<14,NO);
     assert([report.os_build_number isEqual:build]);
-    installReportField(@"setOs_build_number:",1u<<16,YES);
+    installReportField(@"setOs_build_number:",1u<<15,YES);
     report.os_build_number=@"20D47";
     enabled=NO;
     assert([report.os_build_number isEqual:build]);
@@ -120,8 +110,7 @@ int main(void) { @autoreleasepool {
     installLegacyCamera(16);
     assert(![props enable_calling_optic_camera_ios]);
     assert([[CameraBase new] enable_calling_optic_camera_ios]);
-    assert((calls & (7u<<15))==(7u<<15));
-    assert(![filter version:version isSmallerThanOrEqualTo:@"16.3"]);
+    assert((calls & (7u<<14))==(7u<<14));
     assert([[[Fixture new] agent] isEqual:@"WhatsApp/2 iOS/16.3 Device/iPhone"]);
 } return 0; }
 '''

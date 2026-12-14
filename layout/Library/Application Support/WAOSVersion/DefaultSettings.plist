@@ -94,23 +94,7 @@
 	<true/>
 	<key>HookGraphPita</key>
 	<true/>
-	<key>HookPromotionVersion</key>
-	<true/>
 	<key>HookLegacyCamera</key>
-	<false/>
-	<key>HookPriorityList</key>
-	<false/>
-	<key>HookBestPromotion</key>
-	<false/>
-	<key>HookOrderedPromotion</key>
-	<false/>
-	<key>HookEligibleList</key>
-	<false/>
-	<key>HookBannerCell</key>
-	<false/>
-	<key>HookBannerCopy</key>
-	<false/>
-	<key>HookBannerLayout</key>
 	<false/>
 	<key>HookExpiryScreen</key>
 	<false/>

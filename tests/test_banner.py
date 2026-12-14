@@ -78,51 +78,7 @@ checks = r'''
 @implementation WAExpiredBuildViewController @end
 @interface WADeviceNotSupportedViewController:UIViewController @end
 @implementation WADeviceNotSupportedViewController @end
-@interface PromoFixture:NSObject
-@property(strong) id qpCreative;
-@property(copy) NSString *title;
-@end
-@implementation PromoFixture @end
-@interface WAQuickPromotionsManager:NSObject
-- (id)pick:(id)s trigger:(id)t list:(NSArray *)items;
-@end
-@implementation WAQuickPromotionsManager
-- (id)pick:(id)s trigger:(id)t list:(NSArray *)items { return items.firstObject; }
-@end
-@interface WABannersManager:NSObject
-@property(strong) id eligibleBannerCell;
-@end
-@implementation WABannersManager @end
-@interface WDSBanner:UIView
-- (void)layoutSubviews;
-@end
-@implementation WDSBanner
-- (void)layoutSubviews {}
-@end
 int main(void) { @autoreleasepool {
-    PromoFixture *promo=[PromoFixture new], *creative=[PromoFixture new];
-    promo.qpCreative=creative;
-    creative.title=@"iOS update required";
-    NSObject *ordinary=[NSObject new];
-    NSArray *items=@[promo,ordinary];
-    assert([filteredList(items) count]==1 && items.count==2);
-    WAInstallPromotionFilter(@"pick:trigger:list:",NO,YES);
-    assert([[WAQuickPromotionsManager new] pick:nil trigger:nil list:items]==ordinary);
-    creative.title=@"Backup available";
-    assert(filteredList(items)==items);
-    WAInstallBannerCellFilter(@"eligibleBannerCell");
-    WABannersManager *manager=[WABannersManager new];
-    UITableViewCell *noticeCell=[UITableViewCell new];
-    UILabel *message=[UILabel new];
-    noticeCell.subviews=@[message]; manager.eligibleBannerCell=noticeCell;
-    message.text=@"iOS update required";
-    assert(!manager.eligibleBannerCell);
-    WAInstallBannerLayoutFilter();
-    WDSBanner *layout=[WDSBanner new];
-    layout.subviews=@[message]; [layout layoutSubviews]; assert(layout.hidden);
-    message.text=@"Backup available";
-    [layout layoutSubviews]; assert(!layout.hidden);
-    assert(manager.eligibleBannerCell==noticeCell);
     WADeprecationBanner *banner=[WADeprecationBanner new];
     WARootViewController *root=[WARootViewController new];
     assert(banner.isEligible);

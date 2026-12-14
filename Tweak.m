@@ -18,9 +18,6 @@
 #include "StatusDiagnostics.h"
 #include <dispatch/dispatch.h>
 
-extern void WAInstallPromotionFilter(NSString *, BOOL, BOOL);
-extern void WAInstallBannerCellFilter(NSString *);
-extern void WAInstallBannerLayoutFilter(void);
 extern void WAInstallChatListBannerFilter(void);
 extern void WAInstallExpiryWarningFilter(void);
 extern void WAInstallUpdateAlertFilter(BOOL,BOOL);
@@ -269,7 +266,7 @@ static FILE *versionRead(const char *path,const char *mode) {
         size_t *cursor=calloc(1,sizeof(*cursor));
         if (cursor) {
             FILE *reader=funopen(cursor,readVersionBytes,NULL,seekVersionBytes,closeVersionBytes);
-            if (reader) { optionalSeen(1u<<18); return reader; }
+            if (reader) { optionalSeen(1u<<17); return reader; }
             free(cursor);
         }
     }
@@ -293,7 +290,7 @@ static CFReadStreamRef scopedVersionStream(CFAllocatorRef allocator,CFURLRef url
     if (url && systemVersionURL && plistBytes && CFEqual(url,systemVersionURL)) {
         CFReadStreamRef reader=CFReadStreamCreateWithBytesNoCopy(allocator,plistBytes,(CFIndex)plistSize,kCFAllocatorNull);
         if (reader) {
-            optionalSeen(1u<<19);
+            optionalSeen(1u<<18);
             return reader;
         }
     }
@@ -331,7 +328,7 @@ static void installVersionReaders(void) {
 }
 
 static BOOL useLegacyCamera(id receiver, SEL selector) {
-    optionalSeen(1u<<17);
+    optionalSeen(1u<<16);
     return NO;
 }
 
@@ -539,27 +536,6 @@ static void installReportField(NSString *name, unsigned bit, BOOL setter) {
     class_replaceMethod(cls,sel,replacement,method_getTypeEncoding(m));
 }
 
-static void installPromotionVersion(void) {
-    Class cls=NSClassFromString(@"QPWhatsAppOSVersionFilter");
-    SEL sel=NSSelectorFromString(@"version:isSmallerThanOrEqualTo:");
-    Method m=class_getInstanceMethod(cls,sel);
-    if (!m || method_getNumberOfArguments(m)!=4) return;
-    char type[32]={0};
-    method_getReturnType(m,type,sizeof(type));
-    if (strcmp(type,@encode(BOOL))) return;
-    for (unsigned i=2;i<4;i++) {
-        method_getArgumentType(m,i,type,sizeof(type));
-        if (strcmp(type,"@")) return;
-    }
-    IMP original=method_getImplementation(m);
-    IMP replacement=imp_implementationWithBlock(^BOOL(id receiver,id minimum,id current) {
-        optionalSeen(1u<<14);
-        if (enabled && matchesInstalledOS(current)) current=version;
-        return ((BOOL(*)(id,SEL,id,id))original)(receiver,sel,minimum,current);
-    });
-    class_replaceMethod(cls,sel,replacement,method_getTypeEncoding(m));
-}
-
 static id adjustedFields(id agent, BOOL whatsapp, BOOL facebook) {
     if (!enabled || ![agent isKindOfClass:NSString.class] || [agent length]>4096) return agent;
     NSString *text=whatsapp ? WAHTTPUserAgentWithVersion(agent,version) : agent;
@@ -626,9 +602,8 @@ static void installAgentMethod(NSString *name, NSString *methodName, BOOL classM
 // Bit positions follow WAOptionalKeys() and are checked by test_hook_switches.py.
 static void installOptionalReporting(void) {
     if (!enabled || !version.length) return;
-    if (hookEnabled(@"HookDailyBuildRead")) installReportField(@"os_build_number",1u<<15,NO);
-    if (hookEnabled(@"HookDailyBuildWrite")) installReportField(@"setOs_build_number:",1u<<16,YES);
-    if (hookEnabled(@"HookPromotionVersion")) installPromotionVersion();
+    if (hookEnabled(@"HookDailyBuildRead")) installReportField(@"os_build_number",1u<<14,NO);
+    if (hookEnabled(@"HookDailyBuildWrite")) installReportField(@"setOs_build_number:",1u<<15,YES);
     if (hookEnabled(@"HookMetaVersion") && deprecationImportTarget("METAOSGetVersionString")) {
         struct wa_rebinding binding={"METAOSGetVersionString",(void *)reportedMetaVersion};
         wa_rebind_symbols(&binding,1);
@@ -829,13 +804,6 @@ __attribute__((constructor)) static void initialize(void) {
         } else if (hookEnabled(@"HookAppExpiryDate")) WAExpiryDiagSet(7,WAExpiryUnavailable);
         WAInstallUpdateAlertFilter(hookEnabled(@"HookUpdateAlert"),hookEnabled(@"HookExpiryScreen"));
         if (hookEnabled(@"HookHideUpdateBanner")) WAInstallChatListBannerFilter();
-        if (hookEnabled(@"HookPriorityList")) WAInstallPromotionFilter(@"getPromotionsOrderedByPriorityForSurfaceID:triggerID:",YES,NO);
-        if (hookEnabled(@"HookBestPromotion")) WAInstallPromotionFilter(@"chooseBestPromotionForSurfaceID:triggerID:",NO,NO);
-        if (hookEnabled(@"HookOrderedPromotion")) WAInstallPromotionFilter(@"chooseBestPromotionForSurfaceID:triggerID:orderedPromotions:",NO,YES);
-        if (hookEnabled(@"HookEligibleList")) WAInstallPromotionFilter(@"getAllEligiblePromotionsForSurfaceID:triggerID:",YES,NO);
-        if (hookEnabled(@"HookBannerCell")) WAInstallBannerCellFilter(@"eligibleBannerCell");
-        if (hookEnabled(@"HookBannerCopy")) WAInstallBannerCellFilter(@"eligibleBannerCellCopy");
-        if (hookEnabled(@"HookBannerLayout")) WAInstallBannerLayoutFilter();
         if (hookEnabled(@"HookExpiryWarning")) WAInstallExpiryWarningFilter();
         BOOL anyLegacyHook=NO;
         for (NSString *key in WALegacyHookKeys()) if (WAHookEnabled(settings,key)) anyLegacyHook=YES;
