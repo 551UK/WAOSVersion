@@ -104,5 +104,19 @@
 	<false/>
 	<key>HookLegacyCamera</key>
 	<false/>
+	<key>HookPriorityList</key>
+	<false/>
+	<key>HookBestPromotion</key>
+	<false/>
+	<key>HookOrderedPromotion</key>
+	<false/>
+	<key>HookEligibleList</key>
+	<false/>
+	<key>HookBannerCell</key>
+	<false/>
+	<key>HookBannerCopy</key>
+	<false/>
+	<key>HookBannerLayout</key>
+	<false/>
 </dict>
 </plist>

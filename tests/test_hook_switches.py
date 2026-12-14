@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 s=(root/'Tweak.m').read_text(); h=(root/'WASettings.h').read_text()
 items=plistlib.loads((root/'prefs/Resources/Hooks.plist').read_bytes())['items']
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
-assert len(switches)==48
+assert len(switches)==55
 defaults=plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
 ui_defaults={item['key']:item['default'] for item in items if item.get('cell')=='PSSwitchCell'}
 assert ui_defaults=={key:value for key,value in defaults.items() if key.startswith('Hook')}
@@ -29,7 +29,7 @@ assert 'wa_rebind_symbols(&binding,1)' in s
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert len(ordered)==len(set(ordered))==48
+assert len(ordered)==len(set(ordered))==55
 grouped={}
 for item in items:
     if item.get('cell')=='PSGroupCell':
@@ -101,11 +101,11 @@ assert query_rows['HookNamedSupportVersion']['waSubtitle']=='sysctlbyname · ker
 
 assert 'propertyForKey:@"waDescription"' in prefs
 assert 'title.numberOfLines=description.length ? 5 : 2;' in prefs
-assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==48
+assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==55
 
 # Every version-reporting description identifies the configured target firmware.
 assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==28
-non_reporting = {"HookLegacyCamera", "HookInitializationBuildExpired", "HookRootBuildExpired", "HookInitializationServerExpiry", "HookDelegateServerExpiry", "HookPlatformDeprecated", "HookDeprecationCutoffPassed", "HookDeprecationCutoffDate", "HookDeprecationNags"}
+non_reporting = {"HookPriorityList","HookBestPromotion","HookOrderedPromotion","HookEligibleList","HookBannerCell","HookBannerCopy","HookBannerLayout", "HookLegacyCamera", "HookInitializationBuildExpired", "HookRootBuildExpired", "HookInitializationServerExpiry", "HookDelegateServerExpiry", "HookPlatformDeprecated", "HookDeprecationCutoffPassed", "HookDeprecationCutoffDate", "HookDeprecationNags"}
 non_reporting.update({"HookHideUpdateBanner","HookExpiryWarning","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookUpdateAlert","HookPlatformDeprecatedImport", "HookDeprecationNagsImport", "HookDeprecationCutoffDateImport", "HookDeprecationCutoffPassedImport"})
 assert all(('target iOS' in x['waDescription']) == (x['key'] not in non_reporting) for x in items if x.get('cell')=='PSSwitchCell')
 
@@ -118,12 +118,12 @@ if sys.platform == 'darwin':
 
 assert list(grouped)==['LOCAL OS SPOOFING','TARGETED REPORTING & COMPATIBILITY','QUICK CONTROLS']
 assert set(grouped['LOCAL OS SPOOFING'])=={'HookProcessVersion','HookDeviceVersion','HookNamedOSBuild','HookNamedSupportVersion','HookNamedProductVersion'}
-assert len(grouped['TARGETED REPORTING & COMPATIBILITY'])==43
+assert len(grouped['TARGETED REPORTING & COMPATIBILITY'])==50
 assert len(sections['HOOKS'])==1 and sections['HOOKS'][0]['detail']=='WAHooks'
 assert 'SecondaryHooks' not in prefs+h
 assert ordered[-19:]==recommended[10:]
 assert len(re.findall(r'installAgentMethod\(@"',s))==12
-print('48 hook switches, groups and defaults: PASS')
+print('55 hook switches, groups and defaults: PASS')
 optional=re.findall(r'@"(Hook\w+)"',h.split('WAOptionalKeys(void) {')[1].split('}')[0])
 assert optional[:2]==['HookMetaVersion','HookVersionFormatter'] and optional[14:]==['HookPromotionVersion','HookReportOS','HookReportNextRead','HookReportNextWrite']
 for index,key in enumerate(optional[2:14],2):

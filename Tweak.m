@@ -16,6 +16,9 @@
 #include "StatusDiagnostics.h"
 #include <dispatch/dispatch.h>
 
+extern void WAInstallPromotionFilter(NSString *, BOOL, BOOL);
+extern void WAInstallBannerCellFilter(NSString *);
+extern void WAInstallBannerLayoutFilter(void);
 extern void WAInstallChatListBannerFilter(void);
 extern void WAInstallExpiryWarningFilter(void);
 extern void WAInstallUpdateAlertFilter(void);
@@ -614,6 +617,13 @@ __attribute__((constructor)) static void initialize(void) {
         } else if (hookEnabled(@"HookAppExpiryDate")) WAExpiryDiagSet(7,WAExpiryUnavailable);
         if (hookEnabled(@"HookUpdateAlert")) WAInstallUpdateAlertFilter();
         if (hookEnabled(@"HookHideUpdateBanner")) WAInstallChatListBannerFilter();
+        if (hookEnabled(@"HookPriorityList")) WAInstallPromotionFilter(@"getPromotionsOrderedByPriorityForSurfaceID:triggerID:",YES,NO);
+        if (hookEnabled(@"HookBestPromotion")) WAInstallPromotionFilter(@"chooseBestPromotionForSurfaceID:triggerID:",NO,NO);
+        if (hookEnabled(@"HookOrderedPromotion")) WAInstallPromotionFilter(@"chooseBestPromotionForSurfaceID:triggerID:orderedPromotions:",NO,YES);
+        if (hookEnabled(@"HookEligibleList")) WAInstallPromotionFilter(@"getAllEligiblePromotionsForSurfaceID:triggerID:",YES,NO);
+        if (hookEnabled(@"HookBannerCell")) WAInstallBannerCellFilter(@"eligibleBannerCell");
+        if (hookEnabled(@"HookBannerCopy")) WAInstallBannerCellFilter(@"eligibleBannerCellCopy");
+        if (hookEnabled(@"HookBannerLayout")) WAInstallBannerLayoutFilter();
         if (hookEnabled(@"HookExpiryWarning")) WAInstallExpiryWarningFilter();
         BOOL anyLegacyHook=NO;
         for (NSString *key in WALegacyHookKeys()) if (WAHookEnabled(settings,key)) anyLegacyHook=YES;

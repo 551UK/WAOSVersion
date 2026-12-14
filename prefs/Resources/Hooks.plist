@@ -548,6 +548,132 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
+			<string>HookPriorityList</string>
+			<key>label</key>
+			<string>Priority Promotions</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>getPromotionsOrderedByPriorityForSurfaceID:triggerID:</string>
+			<key>waDescription</key>
+			<string>Removes iOS update notices from the priority list.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookBestPromotion</string>
+			<key>label</key>
+			<string>Top Promotion</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>chooseBestPromotionForSurfaceID:triggerID:</string>
+			<key>waDescription</key>
+			<string>Skips a selected promotion if it asks for an iOS update.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookOrderedPromotion</string>
+			<key>label</key>
+			<string>Ordered Selection</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>chooseBestPromotionForSurfaceID:triggerID:orderedPromotions:</string>
+			<key>waDescription</key>
+			<string>Filters iOS update requests before choosing from an ordered list.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookEligibleList</string>
+			<key>label</key>
+			<string>Eligible Promotions</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>getAllEligiblePromotionsForSurfaceID:triggerID:</string>
+			<key>waDescription</key>
+			<string>Removes iOS update requests from eligible promotions.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookBannerCell</string>
+			<key>label</key>
+			<string>Banner Cell</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>eligibleBannerCell</string>
+			<key>waDescription</key>
+			<string>Skips a banner cell containing an iOS update warning.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookBannerCopy</string>
+			<key>label</key>
+			<string>Alternate Banner Cell</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>eligibleBannerCellCopy</string>
+			<key>waDescription</key>
+			<string>Checks the alternate banner cell for an iOS update warning.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookBannerLayout</string>
+			<key>label</key>
+			<string>Banner Layout</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>WDSBanner.layoutSubviews</string>
+			<key>waDescription</key>
+			<string>Hides an iOS update notice when its banner is laid out.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
 			<string>HookInitializationBuildExpired</string>
 			<key>label</key>
 			<string>Startup App Build Expiry</string>
