@@ -4,6 +4,7 @@ import subprocess,tempfile
 root=Path(__file__).resolve().parents[1]
 source=(root/'Tweak.m').read_text()
 callbacks=source[source.index('static NSString *(*originalFormatter)'):source.index('static void installOptionalReporting')]
+callbacks=source[source.index('static Method reportingMethod'):source.index('static void installPayloadHooks')]+callbacks
 callbacks+=source[source.index('static BOOL useLegacyCamera('):source.index('static BOOL installFunction(')]
 program=r'''
 #import "HTTPUserAgent.h"

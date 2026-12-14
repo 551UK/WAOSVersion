@@ -380,6 +380,20 @@ static BOOL installStringGetter(Class cls, SEL selector, NSString *replacement) 
 }
 // Optional adapter: accept supported runtime metadata, never an app-version number.
 // Core OS hooks remain active if this private class or either field changes.
+static Method reportingMethod(Class cls, SEL selector, BOOL classMethod) {
+    if (!cls) return NULL;
+    Class target=classMethod ? object_getClass(cls) : cls;
+    Method found=class_getInstanceMethod(target,selector);
+    if (found) return found;
+    SEL resolver=classMethod ? @selector(resolveClassMethod:) : @selector(resolveInstanceMethod:);
+    if (!class_respondsToSelector(object_getClass(cls),resolver)) return NULL;
+    @try {
+        if (classMethod) [cls resolveClassMethod:selector];
+        else [cls resolveInstanceMethod:selector];
+    } @catch (NSException *exception) { return NULL; }
+    return class_getInstanceMethod(target,selector);
+}
+
 static void installPayloadHooks(void) {
     if (!WAHookEnabled(hookSettings,@"HookPayloadVersion") && !WAHookEnabled(hookSettings,@"HookPayloadBuild")) {
         return;
@@ -403,8 +417,7 @@ static void installPayloadHooks(void) {
             continue;
         }
         SEL setter=NSSelectorFromString(setters[i]);
-        Method method=class_getInstanceMethod(cls,setter);
-        if (!method && [cls resolveInstanceMethod:setter]) method=class_getInstanceMethod(cls,setter);
+        Method method=reportingMethod(cls,setter,NO);
         char resultType[16]={0},argumentType[16]={0};
         if (method) {
             method_getReturnType(method,resultType,sizeof(resultType));
@@ -415,8 +428,7 @@ static void installPayloadHooks(void) {
             continue;
         }
         SEL getter=NSSelectorFromString(fields[i]);
-        Method getterMethod=class_getInstanceMethod(cls,getter);
-        if (!getterMethod && [cls resolveInstanceMethod:getter]) getterMethod=class_getInstanceMethod(cls,getter);
+        Method getterMethod=reportingMethod(cls,getter,NO);
         char getterType[64]={0};
         if (getterMethod) method_getReturnType(getterMethod,getterType,sizeof(getterType));
         // Validate the complete field before modifying either accessor.
@@ -499,7 +511,7 @@ static BOOL matchesInstalledOS(id current) {
 static void installReportField(NSString *name, unsigned bit, BOOL setter) {
     Class cls=NSClassFromString(@"WamEventDaily");
     SEL sel=NSSelectorFromString(name);
-    Method m=class_getInstanceMethod(cls,sel);
+    Method m=reportingMethod(cls,sel,NO);
     if (!m || method_getNumberOfArguments(m)!=(setter?3:2)) return;
     char type[32]={0};
     method_getReturnType(m,type,sizeof(type));
@@ -552,7 +564,7 @@ static id adjustedAgent(id agent) {
     NSString *text=agent;
     NSRange marker=[text rangeOfString:@"FBSV/"];
     if (marker.location==NSNotFound) return WAHTTPUserAgentWithVersion(text,version);
-    if ([text containsString:@" iOS/"] || [text rangeOfString:@"[FB"].location==NSNotFound || ![text hasSuffix:@"]"] ||
+    if ([text rangeOfString:@" iOS/" options:NSCaseInsensitiveSearch].location!=NSNotFound || [text rangeOfString:@"[FB"].location==NSNotFound || ![text hasSuffix:@"]"] ||
         marker.location!=[text rangeOfString:@"FBSV/" options:NSBackwardsSearch].location) return text;
     NSRange field=[text rangeOfString:@"(?<=;FBSV/)[0-9]+(\\.[0-9]+){1,2}(?=;|\\])"
                               options:NSRegularExpressionSearch];
@@ -565,9 +577,9 @@ static id adjustedAgent(id agent) {
 static void installAgentMethod(NSString *name, NSString *methodName, BOOL classMethod, unsigned bit) {
     Class cls=NSClassFromString(name);
     if (!cls) return;
-    if (classMethod) cls=object_getClass(cls);
     SEL sel=NSSelectorFromString(methodName);
-    Method method=class_getInstanceMethod(cls,sel);
+    Method method=reportingMethod(cls,sel,classMethod);
+    if (classMethod) cls=object_getClass(cls);
     BOOL takesObject=[methodName hasSuffix:@":"];
     if (!method || method_getNumberOfArguments(method)!=(takesObject?3:2)) return;
     char type[64]={0};

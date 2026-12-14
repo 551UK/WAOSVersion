@@ -12,7 +12,7 @@ def body(marker):
             depth-=1
             if depth==0:return source[start:i+1]
     raise AssertionError(marker)
-functions=[body(m) for m in ['static BOOL hookEnabled(', 'static BOOL installFunction(', 'static BOOL installStringGetter(', 'static void installPayloadHooks(', 'static void installByName(']]
+functions=[body(m) for m in ['static BOOL hookEnabled(', 'static BOOL installFunction(', 'static BOOL installStringGetter(', 'static Method reportingMethod(', 'static void installPayloadHooks(', 'static void installByName(']]
 start=source.index('        if (hookEnabled(@"HookDeviceVersion"))')
 end=source.index('        // Never enumerate the runtime class list:',start)
 core='static void installCore(void) {\n'+source[start:end]+'\n}'
