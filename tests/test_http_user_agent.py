@@ -38,7 +38,7 @@ int wa_rebind_symbols(struct wa_rebinding *b, size_t n) {
 }
 '''
 harness += source[source.index('static BOOL matchesInstalledOS'):source.index('static void installReportField')]
-harness += source[source.index('static id adjustedAgent(id agent) {'):source.index('static void installAgentMethod')]
+harness += source[source.index('static id adjustedFields(id agent, BOOL whatsapp, BOOL facebook) {'):source.index('static void installAgentMethod')]
 harness += source[start:end]
 harness += r'''
 static void check(NSString *input, NSString *want) {
@@ -86,6 +86,12 @@ int main(void) { @autoreleasepool {
     assert([reportedHTTPUserAgent() isEqual:@"[FBAN/WA;FBSV/18.7.2]"]);
     sample=@"WhatsApp/2 iOS/16.3 Device/iPhone";
     assert(reportedHTTPUserAgent()==sample);
+    sample=@"WhatsApp/2.25 IOS/16.3 Device/iPhone [FBAN/WA;FBSV/16.3;FBLC/en_GB]";
+    assert([reportedHTTPUserAgent() isEqual:@"WhatsApp/2.25 IOS/16.3 Device/iPhone [FBAN/WA;FBSV/18.7.2;FBLC/en_GB]"]);
+    selected=YES; facebook=NO; installHTTPUserAgent();
+    assert([reportedHTTPUserAgent() isEqual:@"WhatsApp/2.25 IOS/18.7.2 Device/iPhone [FBAN/WA;FBSV/16.3;FBLC/en_GB]"]);
+    facebook=YES; installHTTPUserAgent();
+    assert([reportedHTTPUserAgent() isEqual:@"WhatsApp/2.25 IOS/18.7.2 Device/iPhone [FBAN/WA;FBSV/18.7.2;FBLC/en_GB]"]);
     originalHTTPUserAgent=NULL; assert(reportedHTTPUserAgent()==nil);
     puts("HTTP user-agent OS-only formatting, passthrough and installation gates: PASS");
 } }

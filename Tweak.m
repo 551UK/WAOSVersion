@@ -312,12 +312,14 @@ static void installVersionReaders(void) {
     memcpy(bytes,data.bytes,data.length);
     plistSize=data.length;
     plistBytes=bytes;
-    struct wa_rebinding bindings[2];
+    struct wa_rebinding bindings[3];
     size_t count=0;
     if (file) {
         originalVersionRead=dlsym(RTLD_NEXT,"fopen");
-        if (originalVersionRead && originalVersionRead!=versionRead)
+        if (originalVersionRead && originalVersionRead!=versionRead) {
             bindings[count++]=(struct wa_rebinding){"fopen",(void *)versionRead,""};
+            bindings[count++]=(struct wa_rebinding){"fopen",(void *)versionRead,"/SharedModules.framework/SharedModules"};
+        }
     }
     if (stream) {
         originalVersionStream=dlsym(RTLD_NEXT,"CFReadStreamCreateWithFile");
@@ -456,13 +458,12 @@ static NSString *reportedWASystemVersion(void) {
 }
 // Verified in SharedModules 26.46.74: no arguments, autoreleased NSString *.
 // Rebind imported calls, retaining the original export for construction.
-static id adjustedAgent(id agent);
+static id adjustedFields(id agent, BOOL whatsapp, BOOL facebook);
 static BOOL useWhatsAppAgent, useFacebookAgent;
 static NSString *reportedHTTPUserAgent(void) {
     NSString *agent=originalHTTPUserAgent ? originalHTTPUserAgent() : nil;
     if (!enabled || ![agent isKindOfClass:NSString.class] || agent.length>4096) return agent;
-    if ([agent containsString:@"FBSV/"]) return useFacebookAgent ? adjustedAgent(agent) : agent;
-    return useWhatsAppAgent ? WAHTTPUserAgentWithVersion(agent,version) : agent;
+    return adjustedFields(agent,useWhatsAppAgent,useFacebookAgent);
 }
 static void installHTTPUserAgent(void) {
     useWhatsAppAgent=hookEnabled(@"HookHTTPUserAgent");
@@ -559,12 +560,13 @@ static void installPromotionVersion(void) {
     class_replaceMethod(cls,sel,replacement,method_getTypeEncoding(m));
 }
 
-static id adjustedAgent(id agent) {
+static id adjustedFields(id agent, BOOL whatsapp, BOOL facebook) {
     if (!enabled || ![agent isKindOfClass:NSString.class] || [agent length]>4096) return agent;
-    NSString *text=agent;
+    NSString *text=whatsapp ? WAHTTPUserAgentWithVersion(agent,version) : agent;
+    if (!facebook) return text;
     NSRange marker=[text rangeOfString:@"FBSV/"];
-    if (marker.location==NSNotFound) return WAHTTPUserAgentWithVersion(text,version);
-    if ([text rangeOfString:@" iOS/" options:NSCaseInsensitiveSearch].location!=NSNotFound || [text rangeOfString:@"[FB"].location==NSNotFound || ![text hasSuffix:@"]"] ||
+    if (marker.location==NSNotFound) return text;
+    if ([text rangeOfString:@"[FB"].location==NSNotFound || ![text hasSuffix:@"]"] ||
         marker.location!=[text rangeOfString:@"FBSV/" options:NSBackwardsSearch].location) return text;
     NSRange field=[text rangeOfString:@"(?<=;FBSV/)[0-9]+(\\.[0-9]+){1,2}(?=;|\\])"
                               options:NSRegularExpressionSearch];
@@ -574,11 +576,28 @@ static id adjustedAgent(id agent) {
     return [text stringByReplacingCharactersInRange:field withString:version];
 }
 
+static id adjustedAgent(id agent) { return adjustedFields(agent,YES,YES); }
+
 static void installAgentMethod(NSString *name, NSString *methodName, BOOL classMethod, unsigned bit) {
     Class cls=NSClassFromString(name);
     if (!cls) return;
     SEL sel=NSSelectorFromString(methodName);
     Method method=reportingMethod(cls,sel,classMethod);
+    // 25.1.80 uses zero-argument and locale variants. Install one signature per switch.
+    if (!method && classMethod && ([name isEqual:@"WAGraphQLHelpers"] || [name isEqual:@"WAGraphQLHTTPUserAgent"])) {
+        NSDictionary *legacy=@{
+            @"facebookStyleUserAgentWithUnprocessedLanguage:":@"facebookStyleUserAgentWithUnprocessedLanguage",
+            @"facebookStyleUserAgentWithUnprocessedLanguageWithAbProperties:":@"facebookStyleUserAgentWithUnprocessedLanguage",
+            @"pitaStyleUserAgent:":@"pitaStyleUserAgent",
+            @"pitaStyleUserAgentWithAbProperties:":@"pitaStyleUserAgent",
+            @"inAppSupportStyleUserAgent:":@"inAppSupportStyleUserAgentWith:",
+            @"inAppSupportStyleUserAgentWithAbProperties:":@"inAppSupportStyleUserAgentWithLocale:"
+        };
+        methodName=legacy[methodName];
+        if (!methodName) return;
+        sel=NSSelectorFromString(methodName);
+        method=reportingMethod(cls,sel,YES);
+    }
     if (classMethod) cls=object_getClass(cls);
     BOOL takesObject=[methodName hasSuffix:@":"];
     if (!method || method_getNumberOfArguments(method)!=(takesObject?3:2)) return;

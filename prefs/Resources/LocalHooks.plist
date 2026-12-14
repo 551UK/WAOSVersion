@@ -172,7 +172,7 @@
 			<key>waSubtitle</key>
 			<string>fopen · SystemVersion.plist</string>
 			<key>waDescription</key>
-			<string>Uses the target iOS version and build for read-only file requests in the app executable.</string>
+			<string>Uses the target iOS version and build for read-only file requests in the app and SharedModules.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
