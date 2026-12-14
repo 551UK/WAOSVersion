@@ -12,7 +12,7 @@ harness = r'''
 #include "Rebind.h"
 #include <assert.h>
 #include <string.h>
-static BOOL enabled=YES, selected=YES, facebook=NO;
+static BOOL enabled=YES, selected=YES;
 static NSOperatingSystemVersion actual={16,3,0};
 static NSString *version=@"27.2.1";
 static NSString *sample=@"WhatsApp/2.26.46.74 iOS/16.3 Device/iPhone_14_Pro_Max";
@@ -23,7 +23,6 @@ static void *target=(void *)original;
 typedef struct { const char *dli_fname; } Dl_info;
 static const char *image="/App/Frameworks/SharedModules.framework/SharedModules";
 static BOOL hookEnabled(NSString *key) {
-    if ([key isEqual:@"HookFacebookHTTP"]) return facebook;
     assert([key isEqualToString:@"HookHTTPUserAgent"]); return selected;
 }
 #define RTLD_DEFAULT NULL
@@ -37,8 +36,6 @@ int wa_rebind_symbols(struct wa_rebinding *b, size_t n) {
     replacement=b[0].replacement; bindings++; return 0;
 }
 '''
-harness += source[source.index('static BOOL matchesInstalledOS'):source.index('static void installReportField')]
-harness += source[source.index('static id adjustedFields(id agent, BOOL whatsapp, BOOL facebook) {'):source.index('static void installAgentMethod')]
 harness += source[start:end]
 harness += r'''
 static void check(NSString *input, NSString *want) {
@@ -82,16 +79,8 @@ int main(void) { @autoreleasepool {
     enabled=YES; version=@"18.7.2";
     sample=@"[FBAN/WA;FBSV/16.3]";
     assert(reportedHTTPUserAgent()==sample);
-    selected=NO; facebook=YES; installHTTPUserAgent();
-    assert([reportedHTTPUserAgent() isEqual:@"[FBAN/WA;FBSV/18.7.2]"]);
-    sample=@"WhatsApp/2 iOS/16.3 Device/iPhone";
-    assert(reportedHTTPUserAgent()==sample);
     sample=@"WhatsApp/2.25 IOS/16.3 Device/iPhone [FBAN/WA;FBSV/16.3;FBLC/en_GB]";
-    assert([reportedHTTPUserAgent() isEqual:@"WhatsApp/2.25 IOS/16.3 Device/iPhone [FBAN/WA;FBSV/18.7.2;FBLC/en_GB]"]);
-    selected=YES; facebook=NO; installHTTPUserAgent();
     assert([reportedHTTPUserAgent() isEqual:@"WhatsApp/2.25 IOS/18.7.2 Device/iPhone [FBAN/WA;FBSV/16.3;FBLC/en_GB]"]);
-    facebook=YES; installHTTPUserAgent();
-    assert([reportedHTTPUserAgent() isEqual:@"WhatsApp/2.25 IOS/18.7.2 Device/iPhone [FBAN/WA;FBSV/18.7.2;FBLC/en_GB]"]);
     originalHTTPUserAgent=NULL; assert(reportedHTTPUserAgent()==nil);
     puts("HTTP user-agent OS-only formatting, passthrough and installation gates: PASS");
 } }

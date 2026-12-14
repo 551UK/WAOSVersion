@@ -266,7 +266,7 @@ static FILE *versionRead(const char *path,const char *mode) {
         size_t *cursor=calloc(1,sizeof(*cursor));
         if (cursor) {
             FILE *reader=funopen(cursor,readVersionBytes,NULL,seekVersionBytes,closeVersionBytes);
-            if (reader) { optionalSeen(1u<<17); return reader; }
+            if (reader) { optionalSeen(1u<<15); return reader; }
             free(cursor);
         }
     }
@@ -290,7 +290,7 @@ static CFReadStreamRef scopedVersionStream(CFAllocatorRef allocator,CFURLRef url
     if (url && systemVersionURL && plistBytes && CFEqual(url,systemVersionURL)) {
         CFReadStreamRef reader=CFReadStreamCreateWithBytesNoCopy(allocator,plistBytes,(CFIndex)plistSize,kCFAllocatorNull);
         if (reader) {
-            optionalSeen(1u<<18);
+            optionalSeen(1u<<16);
             return reader;
         }
     }
@@ -328,7 +328,7 @@ static void installVersionReaders(void) {
 }
 
 static BOOL useLegacyCamera(id receiver, SEL selector) {
-    optionalSeen(1u<<16);
+    optionalSeen(1u<<14);
     return NO;
 }
 
@@ -456,16 +456,15 @@ static NSString *reportedWASystemVersion(void) {
 // Verified in SharedModules 26.46.74: no arguments, autoreleased NSString *.
 // Rebind imported calls, retaining the original export for construction.
 static id adjustedFields(id agent, BOOL whatsapp, BOOL facebook);
-static BOOL useWhatsAppAgent, useFacebookAgent;
+static BOOL useWhatsAppAgent;
 static NSString *reportedHTTPUserAgent(void) {
     NSString *agent=originalHTTPUserAgent ? originalHTTPUserAgent() : nil;
     if (!enabled || ![agent isKindOfClass:NSString.class] || agent.length>4096) return agent;
-    return adjustedFields(agent,useWhatsAppAgent,useFacebookAgent);
+    return useWhatsAppAgent ? WAHTTPUserAgentWithVersion(agent,version) : agent;
 }
 static void installHTTPUserAgent(void) {
     useWhatsAppAgent=hookEnabled(@"HookHTTPUserAgent");
-    useFacebookAgent=hookEnabled(@"HookFacebookHTTP");
-    if ((!useWhatsAppAgent && !useFacebookAgent) || !enabled || !version.length) return;
+    if (!useWhatsAppAgent || !enabled || !version.length) return;
     void *target=dlsym(RTLD_DEFAULT,"WABuildHTTPUserAgentString");
     Dl_info info={0};
     if (!target || target==(void *)reportedHTTPUserAgent ||
@@ -504,36 +503,6 @@ static BOOL matchesInstalledOS(id current) {
     NSString *shortOS=[NSString stringWithFormat:@"%ld.%ld",(long)actual.majorVersion,(long)actual.minorVersion];
     NSString *fullOS=[shortOS stringByAppendingFormat:@".%ld",(long)actual.patchVersion];
     return [current isEqual:shortOS] || [current isEqual:fullOS];
-}
-
-static void installReportField(NSString *name, unsigned bit, BOOL setter) {
-    Class cls=NSClassFromString(@"WamEventDaily");
-    SEL sel=NSSelectorFromString(name);
-    Method m=reportingMethod(cls,sel,NO);
-    if (!m || method_getNumberOfArguments(m)!=(setter?3:2)) return;
-    char type[32]={0};
-    method_getReturnType(m,type,sizeof(type));
-    IMP original=method_getImplementation(m);
-    if (!original) return;
-    IMP replacement;
-    if (setter) {
-        if (strcmp(type,"v")) return;
-        method_getArgumentType(m,2,type,sizeof(type));
-        if (strcmp(type,"@")) return;
-        replacement=imp_implementationWithBlock(^(id receiver,id value) {
-            optionalSeen(bit);
-            if (enabled && [value isKindOfClass:NSString.class] && [value length]) value=build;
-            ((void(*)(id,SEL,id))original)(receiver,sel,value);
-        });
-    } else {
-        if (strcmp(type,"@")) return;
-        replacement=imp_implementationWithBlock(^id(id receiver) {
-            optionalSeen(bit);
-            id value=((id(*)(id,SEL))original)(receiver,sel);
-            return enabled && [value isKindOfClass:NSString.class] && [value length] ? build : value;
-        });
-    }
-    class_replaceMethod(cls,sel,replacement,method_getTypeEncoding(m));
 }
 
 static id adjustedFields(id agent, BOOL whatsapp, BOOL facebook) {
@@ -602,8 +571,6 @@ static void installAgentMethod(NSString *name, NSString *methodName, BOOL classM
 // Bit positions follow WAOptionalKeys() and are checked by test_hook_switches.py.
 static void installOptionalReporting(void) {
     if (!enabled || !version.length) return;
-    if (hookEnabled(@"HookDailyBuildRead")) installReportField(@"os_build_number",1u<<14,NO);
-    if (hookEnabled(@"HookDailyBuildWrite")) installReportField(@"setOs_build_number:",1u<<15,YES);
     if (hookEnabled(@"HookMetaVersion") && deprecationImportTarget("METAOSGetVersionString")) {
         struct wa_rebinding binding={"METAOSGetVersionString",(void *)reportedMetaVersion};
         wa_rebind_symbols(&binding,1);

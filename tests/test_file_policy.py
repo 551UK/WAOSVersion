@@ -79,7 +79,7 @@ int main(void) { @autoreleasepool {
             assert(n==0 && [copy isEqual:data]);
             CFReadStreamClose(stream); CFRelease(stream);
         }
-        assert(seen==((1u<<17)|(1u<<18)));
+        assert(seen==((1u<<15)|(1u<<16)));
         assert(fallbackCalls==1);
         assert(versionRead(path.UTF8String,"r+")==stderr);
         assert(versionRead(path.UTF8String,"w")==stderr);

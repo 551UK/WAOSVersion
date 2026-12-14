@@ -108,24 +108,6 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
-			<string>HookFacebookHTTP</string>
-			<key>label</key>
-			<string>Facebook HTTP OS</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>WABuildHTTPUserAgentString · FBSV</string>
-			<key>waDescription</key>
-			<string>Uses the target iOS version for a matching Facebook-style OS field.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
 			<string>HookMetaVersion</string>
 			<key>label</key>
 			<string>Meta OS Version</string>
@@ -371,42 +353,6 @@
 			<string>pitaStyleUserAgentWithAbProperties:</string>
 			<key>waDescription</key>
 			<string>Sets the target iOS field in the GraphQL Pita user agent.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDailyBuildRead</string>
-			<key>label</key>
-			<string>Daily Build Read</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>WamEventDaily.os_build_number</string>
-			<key>waDescription</key>
-			<string>Reports the target iOS build when WhatsApp reads its daily OS build field.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookDailyBuildWrite</string>
-			<key>label</key>
-			<string>Daily Build Write</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>WamEventDaily.setOs_build_number:</string>
-			<key>waDescription</key>
-			<string>Uses the target iOS build when WhatsApp sets its daily OS build field.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>

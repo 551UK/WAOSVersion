@@ -98,8 +98,6 @@
 	<false/>
 	<key>HookExpiryScreen</key>
 	<false/>
-	<key>HookFacebookHTTP</key>
-	<true/>
 	<key>LocalEnabled</key>
 	<true/>
 	<key>ApplicationEnabled</key>
@@ -113,10 +111,6 @@
 	<key>HookVersionFopen</key>
 	<true/>
 	<key>HookVersionStream</key>
-	<true/>
-	<key>HookDailyBuildRead</key>
-	<true/>
-	<key>HookDailyBuildWrite</key>
 	<true/>
 </dict>
 </plist>

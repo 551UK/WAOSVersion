@@ -27,10 +27,6 @@ static BOOL hookEnabled(NSString *key) { return cameraOn && [key isEqual:@"HookL
 @end
 @interface WAABProperties:CameraBase @end
 @implementation WAABProperties @end
-@interface WamEventDaily:NSObject
-@property(copy) NSString *os_build_number;
-@end
-@implementation WamEventDaily @end
 @interface WAGraphQLHelpers:NSObject @end
 @implementation WAGraphQLHelpers
 + (id)facebookStyleUserAgent:(id)value { assert([value isEqual:@"locale"]); return @"[FBAN/WA;FBSV/16.3]"; }
@@ -91,16 +87,7 @@ int main(void) { @autoreleasepool {
     assert([[Fixture agent:@"prefix [FBAN/WA;FBSV/16.3]"] isEqual:@"prefix [FBAN/WA;FBSV/27.2.1]"]);
     version=@"18.7.2";
     assert([[[Fixture new] agent] isEqual:@"WhatsApp/2 iOS/18.7.2 Device/iPhone"]);
-    WamEventDaily *report=[WamEventDaily new];
-    report.os_build_number=@"20D47";
-    installReportField(@"os_build_number",1u<<14,NO);
-    assert([report.os_build_number isEqual:build]);
-    installReportField(@"setOs_build_number:",1u<<15,YES);
-    report.os_build_number=@"20D47";
     enabled=NO;
-    assert([report.os_build_number isEqual:build]);
-    report.os_build_number=nil;
-    assert(!report.os_build_number);
     WAABProperties *props=[WAABProperties new];
     installLegacyCamera(16);
     assert([props enable_calling_optic_camera_ios]);
@@ -110,7 +97,7 @@ int main(void) { @autoreleasepool {
     installLegacyCamera(16);
     assert(![props enable_calling_optic_camera_ios]);
     assert([[CameraBase new] enable_calling_optic_camera_ios]);
-    assert((calls & (7u<<14))==(7u<<14));
+    assert((calls & (1u<<14))==(1u<<14));
     assert([[[Fixture new] agent] isEqual:@"WhatsApp/2 iOS/16.3 Device/iPhone"]);
 } return 0; }
 '''
