@@ -200,7 +200,7 @@ static NSString *WAStatusResultsText(void) {
         if ([primary isKindOfClass:NSDictionary.class] && [expiry isKindOfClass:NSDictionary.class] && primaryKeys.count==primaryNames.count) {
             NSArray *sections=@[@"ADDITIONAL iOS REPORTING",@"FULL-SCREEN UPDATE POPUP",@"IN-APP UPDATE WARNINGS",@"iOS DEPRECATION CHECKS",@"REPORTING & COMPATIBILITY",@"LOCAL SYSTEM READS"];
             for (NSUInteger i=4;i<primaryKeys.count;i++) {
-                if (i==4 || i==10 || i==18 || i==21 || i==29 || i==56) {
+                if (i==4 || i==10 || i==18 || i==21 || i==29 || i==35) {
                     NSUInteger section=i==4?0:i==10?1:i==18?2:i==21?3:i==29?4:5;
                     [output appendFormat:@"\n%@\n",sections[section]];
                 }

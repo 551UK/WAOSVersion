@@ -79,6 +79,59 @@ checks = r'''
 @interface WADeviceNotSupportedViewController:UIViewController @end
 @implementation WADeviceNotSupportedViewController @end
 int main(void) { @autoreleasepool {
+    assert(isUpdateText(@"iOS update required")); // English
+    assert(isUpdateText(@"iOS अपडेट करना ज़रूरी है")); // Hindi
+    assert(isUpdateText(@"Se requiere una actualización de iOS")); // Spanish
+    assert(isUpdateText(@"Mise à jour d’iOS requise")); // French
+    assert(isUpdateText(@"iOS-Update erforderlich")); // German
+    assert(isUpdateText(@"Aggiornamento di iOS richiesto")); // Italian
+    assert(isUpdateText(@"Atualização do iOS necessária")); // Portuguese
+    assert(isUpdateText(@"iOS-update vereist")); // Dutch
+    assert(isUpdateText(@"Wymagana aktualizacja iOS")); // Polish
+    assert(isUpdateText(@"Требуется обновление iOS")); // Russian
+    assert(isUpdateText(@"Потрібне оновлення iOS")); // Ukrainian
+    assert(isUpdateText(@"iOS güncellemesi gerekiyor")); // Turkish
+    assert(isUpdateText(@"يلزم تحديث iOS")); // Arabic
+    assert(isUpdateText(@"iOS اپ ڈیٹ درکار ہے")); // Urdu
+    assert(isUpdateText(@"iOS আপডেট করা প্রয়োজন")); // Bengali
+    assert(isUpdateText(@"به‌روزرسانی iOS لازم است")); // Persian
+    assert(isUpdateText(@"Pembaruan iOS diperlukan")); // Indonesian
+    assert(isUpdateText(@"Kemas kini iOS diperlukan")); // Malay
+    assert(isUpdateText(@"Cần cập nhật iOS")); // Vietnamese
+    assert(isUpdateText(@"จำเป็นต้องอัปเดต iOS")); // Thai
+    assert(isUpdateText(@"需要更新iOS")); // Chinese simplified
+    assert(isUpdateText(@"需要更新iOS")); // Chinese traditional
+    assert(isUpdateText(@"iOSのアップデートが必要")); // Japanese
+    assert(isUpdateText(@"iOS 업데이트 필요")); // Korean
+    assert(isUpdateText(@"iOS-uppdatering krävs")); // Swedish
+    assert(isUpdateText(@"iOS-oppdatering kreves")); // Norwegian
+    assert(isUpdateText(@"iOS-opdatering påkrævet")); // Danish
+    assert(isUpdateText(@"iOS-päivitys vaaditaan")); // Finnish
+    assert(isUpdateText(@"Απαιτείται ενημέρωση iOS")); // Greek
+    assert(isUpdateText(@"Este necesară actualizarea iOS")); // Romanian
+    assert(isUpdateText(@"Je vyžadována aktualizace iOS")); // Czech
+    assert(isUpdateText(@"נדרש עדכון iOS")); // Hebrew
+    assert(isUpdateText(@"iOS புதுப்பிப்பு தேவை")); // Tamil
+    assert(isUpdateText(@"iOS అప్‌డేట్ అవసరం")); // Telugu
+    assert(isUpdateText(@"iOS अपडेट करणे आवश्यक आहे")); // Marathi
+    assert(isUpdateText(@"iOS અપડેટ જરૂરી છે")); // Gujarati
+    assert(isUpdateText(@"iOS ਅੱਪਡੇਟ ਦੀ ਲੋੜ ਹੈ")); // Punjabi
+    assert(isUpdateText(@"iOS ಅಪ್‌ಡೇಟ್ ಅಗತ್ಯವಿದೆ")); // Kannada
+    assert(isUpdateText(@"iOS അപ്‌ഡേറ്റ് ആവശ്യമാണ്")); // Malayalam
+    assert(isUpdateText(@"Sasisho la iOS linahitajika")); // Swahili
+    assert(isUpdateText(@"Kailangan ang update ng iOS")); // Filipino
+    assert(!isUpdateText(@"iOS version 16.3"));
+    assert(!isUpdateText(@"Update WhatsApp"));
+    assert(!isUpdateText(@"Your backup is ready"));
+    assert(!isUpdateText(@"Actualiza WhatsApp"));
+    assert(!isUpdateText(@"Mettre à jour WhatsApp"));
+    assert(!isUpdateText(@"WhatsApp aktualisieren"));
+    assert(!isUpdateText(@"WhatsApp अपडेट करें"));
+    assert(!isUpdateText(@"iOSのバージョン"));
+    assert(!isUpdateText(@"تحديث واتساب"));
+    assert(!isUpdateText(@"iOS 版本"));
+    assert(!isAcknowledgement(@"Update") && !isAcknowledgement(@"Continue"));
+    assert(isAcknowledgement(@"ठीक है") && isAcknowledgement(@"Aceptar"));
     WADeprecationBanner *banner=[WADeprecationBanner new];
     WARootViewController *root=[WARootViewController new];
     assert(banner.isEligible);
@@ -119,6 +172,12 @@ int main(void) { @autoreleasepool {
     __block BOOL completed=NO;
     [chats presentViewController:alert animated:NO completion:^{ completed=YES; }];
     assert(completed && presentations==0);
+    ok.title=@"Aceptar"; alert.message=@"Se requiere una actualización de iOS";
+    [chats presentViewController:alert animated:NO completion:nil]; assert(presentations==0);
+    label.text=@"iOS अपडेट करना ज़रूरी है";
+    [chats viewDidLayoutSubviews]; assert(notice.hidden);
+    label.text=@"Your backup is ready";
+    [chats viewDidLayoutSubviews]; assert(!notice.hidden);
     ok.title=@"Continue"; [chats presentViewController:alert animated:NO completion:nil];
     assert(presentations==1);
     notice.hidden=NO;

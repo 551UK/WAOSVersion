@@ -11,14 +11,124 @@ static BOOL skipContent(UIView *view) {
            [view isKindOfClass:UITabBar.class];
 }
 
+// One shared matcher for the existing chat-list and acknowledgement-alert paths.
+// Language-independent OS eligibility remains unchanged. Localized phrases
+// are conservative candidates, not an exhaustive extraction from every IPA.
 static BOOL isUpdateText(NSString *text) {
-    if (!text.length) return NO;
-    for (NSString *phrase in @[@"iOS update required", @"update your software to protect your account",
-                               @"stop supporting this version of iOS", @"update your phone’s software",
-                               @"update your phone to a newer version of iOS", @"update your phone's software", @"stop supporting your version of iOS",
-                               @"update to the latest version of iOS", @"unsupported version of iOS"]) {
-        if ([text localizedCaseInsensitiveContainsString:phrase]) return YES;
+    if (![text isKindOfClass:NSString.class] || !text.length) return NO;
+    NSString *normalized=[[text precomposedStringWithCanonicalMapping]
+        stringByReplacingOccurrencesOfString:@"\u00a0" withString:@" "];
+    normalized=[normalized stringByReplacingOccurrencesOfString:@"\u2019" withString:@"'"];
+    // Match the OS-specific Hindi account-safety wording already used in rootful.
+    BOOL accountSafety=[normalized containsString:@"सुरक्षित रखने के लिए"];
+    if (accountSafety) {
+        for (NSString *phrase in @[@"सॉफ़्टवेयर अपडेट", @"सॉफ्टवेयर अपडेट",
+                                   @"सॉफ़्टवेयर को अपडेट", @"सॉफ्टवेयर को अपडेट"])
+            if ([normalized containsString:phrase]) return YES;
     }
+    for (NSString *phrase in @[
+        // English
+        @"iOS update required", @"update your software to protect your account", @"stop supporting this version of iOS", @"update your phone’s software", @"update your phone's software", @"update your phone to a newer version of iOS", @"stop supporting your version of iOS", @"update to the latest version of iOS", @"unsupported version of iOS",
+        // Hindi
+        @"iOS अपडेट करना ज़रूरी है", @"iOS अपडेट करना जरूरी है", @"आईओएस अपडेट करना ज़रूरी है", @"आईओएस अपडेट करना जरूरी है", @"अब iOS के पुराने वर्शन को सपोर्ट नहीं करता है", @"अपने फ़ोन को iOS के नए वर्शन पर अपडेट करें", @"अपने फ़ोन को नए iOS वर्शन से अपडेट करें", @"iOS के इस वर्शन को सपोर्ट करना बंद कर देगा",
+        // Spanish
+        @"Se requiere una actualización de iOS", @"Actualización de iOS necesaria", @"Actualiza tu teléfono a una versión más reciente de iOS", @"dejará de ser compatible con esta versión de iOS",
+        // French
+        @"Mise à jour d’iOS requise", @"Mise à jour d'iOS requise", @"Mise à jour iOS nécessaire", @"ne prendra plus en charge cette version d’iOS", @"mettez à jour votre téléphone vers une version plus récente d’iOS",
+        // German
+        @"iOS-Update erforderlich", @"iOS muss aktualisiert werden", @"aktualisiere dein Telefon auf eine neuere iOS-Version", @"diese iOS-Version nicht mehr unterstützen",
+        // Italian
+        @"Aggiornamento di iOS richiesto", @"È necessario aggiornare iOS", @"aggiorna il telefono a una versione più recente di iOS", @"non supporterà più questa versione di iOS",
+        // Portuguese
+        @"Atualização do iOS necessária", @"É necessário atualizar o iOS", @"atualize seu celular para uma versão mais recente do iOS", @"deixará de oferecer suporte a esta versão do iOS", @"deixará de suportar esta versão do iOS",
+        // Dutch
+        @"iOS-update vereist", @"iOS moet worden bijgewerkt", @"deze versie van iOS niet meer ondersteunen",
+        // Polish
+        @"Wymagana aktualizacja iOS", @"Zaktualizuj system iOS do nowszej wersji", @"przestanie obsługiwać tę wersję iOS",
+        // Russian
+        @"Требуется обновление iOS", @"Необходимо обновить iOS", @"перестанет поддерживать эту версию iOS",
+        // Ukrainian
+        @"Потрібне оновлення iOS", @"Необхідно оновити iOS", @"припинить підтримку цієї версії iOS",
+        // Turkish
+        @"iOS güncellemesi gerekiyor", @"iOS güncellemesi gerekli", @"bu iOS sürümünü desteklemeyi bırakacak",
+        // Arabic
+        @"يلزم تحديث iOS", @"تحديث iOS مطلوب", @"يجب تحديث iOS", @"سيتوقف عن دعم هذا الإصدار من iOS",
+        // Urdu
+        @"iOS اپ ڈیٹ درکار ہے", @"iOS کو اپ ڈیٹ کرنا ضروری ہے", @"iOS کے اس ورژن کو سپورٹ کرنا بند",
+        // Bengali
+        @"iOS আপডেট করা প্রয়োজন", @"iOS আপডেট করা প্রয়োজন", @"iOS আপডেট প্রয়োজন", @"iOS-এর এই সংস্করণটি আর সমর্থন করবে না",
+        // Persian
+        @"به‌روزرسانی iOS لازم است", @"به‌روزرسانی iOS ضروری است", @"این نسخه از iOS را دیگر پشتیبانی نخواهد کرد",
+        // Indonesian
+        @"Pembaruan iOS diperlukan", @"iOS perlu diperbarui", @"berhenti mendukung versi iOS ini",
+        // Malay
+        @"Kemas kini iOS diperlukan", @"iOS perlu dikemas kini", @"berhenti menyokong versi iOS ini",
+        // Vietnamese
+        @"Cần cập nhật iOS", @"Yêu cầu cập nhật iOS", @"ngừng hỗ trợ phiên bản iOS này",
+        // Thai
+        @"จำเป็นต้องอัปเดต iOS", @"ต้องอัปเดต iOS", @"จะหยุดรองรับ iOS เวอร์ชันนี้",
+        // Chinese simplified
+        @"需要更新iOS", @"需要更新 iOS", @"需要升级 iOS", @"不再支持此版本的 iOS", @"不再支持此 iOS 版本",
+        // Chinese traditional
+        @"需要更新iOS", @"需要更新 iOS", @"需要升級 iOS", @"不再支援此版本的 iOS", @"不再支援此 iOS 版本",
+        // Japanese
+        @"iOSのアップデートが必要", @"iOS のアップデートが必要", @"iOSをアップデートする必要があります", @"このバージョンのiOSのサポートを終了",
+        // Korean
+        @"iOS 업데이트 필요", @"iOS를 업데이트해야 합니다", @"이 iOS 버전에 대한 지원을 중단",
+        // Swedish
+        @"iOS-uppdatering krävs", @"Du måste uppdatera iOS", @"slutar stödja den här versionen av iOS",
+        // Norwegian
+        @"iOS-oppdatering kreves", @"Du må oppdatere iOS", @"slutter å støtte denne versjonen av iOS",
+        // Danish
+        @"iOS-opdatering påkrævet", @"Du skal opdatere iOS", @"stopper med at understøtte denne version af iOS",
+        // Finnish
+        @"iOS-päivitys vaaditaan", @"iOS on päivitettävä", @"lopettaa tämän iOS-version tukemisen",
+        // Greek
+        @"Απαιτείται ενημέρωση iOS", @"Πρέπει να ενημερώσετε το iOS", @"θα σταματήσει να υποστηρίζει αυτήν την έκδοση του iOS",
+        // Romanian
+        @"Este necesară actualizarea iOS", @"Actualizare iOS necesară", @"nu va mai accepta această versiune de iOS",
+        // Czech
+        @"Je vyžadována aktualizace iOS", @"Je nutné aktualizovat iOS", @"přestane podporovat tuto verzi iOS",
+        // Hebrew
+        @"נדרש עדכון iOS", @"יש לעדכן את iOS", @"יפסיק לתמוך בגרסה זו של iOS",
+        // Tamil
+        @"iOS புதுப்பிப்பு தேவை", @"iOS ஐப் புதுப்பிக்க வேண்டும்",
+        // Telugu
+        @"iOS అప్‌డేట్ అవసరం", @"iOSను అప్‌డేట్ చేయాలి",
+        // Marathi
+        @"iOS अपडेट करणे आवश्यक आहे", @"iOS अपडेट आवश्यक आहे",
+        // Gujarati
+        @"iOS અપડેટ જરૂરી છે", @"iOS અપડેટ કરવું જરૂરી છે",
+        // Punjabi
+        @"iOS ਅੱਪਡੇਟ ਦੀ ਲੋੜ ਹੈ", @"iOS ਨੂੰ ਅੱਪਡੇਟ ਕਰਨਾ ਜ਼ਰੂਰੀ ਹੈ",
+        // Kannada
+        @"iOS ಅಪ್‌ಡೇಟ್ ಅಗತ್ಯವಿದೆ", @"iOS ಅನ್ನು ಅಪ್‌ಡೇಟ್ ಮಾಡಬೇಕು",
+        // Malayalam
+        @"iOS അപ്‌ഡേറ്റ് ആവശ്യമാണ്", @"iOS അപ്‌ഡേറ്റ് ചെയ്യേണ്ടതുണ്ട്",
+        // Swahili
+        @"Sasisho la iOS linahitajika", @"iOS inahitaji kusasishwa",
+        // Filipino
+        @"Kailangan ang update ng iOS", @"Kailangang i-update ang iOS"
+    ]) {
+        NSString *candidate=[[phrase precomposedStringWithCanonicalMapping]
+            stringByReplacingOccurrencesOfString:@"\u2019" withString:@"'"];
+        if ([normalized rangeOfString:candidate options:NSCaseInsensitiveSearch|NSDiacriticInsensitiveSearch].location!=NSNotFound)
+            return YES;
+    }
+    return NO;
+}
+
+static BOOL isAcknowledgement(NSString *title) {
+    if (!title.length) return NO;
+    NSString *candidate=[title stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    for (NSString *label in @[@"OK", @"Dismiss", @"Okay", @"ठीक है", @"Aceptar", @"Entendido",
+        @"D'accord", @"Fermer", @"Schließen", @"Verstanden", @"Va bene", @"Fechar", @"Entendi",
+        @"Sluiten", @"Zamknij", @"Закрыть", @"Понятно", @"Закрити", @"Tamam", @"حسنًا", @"موافق",
+        @"ٹھیک ہے", @"ঠিক আছে", @"باشه", @"Tutup", @"Đã hiểu", @"ตกลง", @"确定", @"確認",
+        @"確定", @"好", @"閉じる", @"了解", @"확인", @"Stäng", @"Lukk", @"Luk", @"Sulje",
+        @"Εντάξει", @"Închide", @"Zavřít", @"אישור", @"சரி", @"సరే", @"ठीक आहे", @"બરાબર",
+        @"ਠੀਕ ਹੈ", @"ಸರಿ", @"ശരി", @"Sawa", @"Sige"])
+        if ([candidate caseInsensitiveCompare:label]==NSOrderedSame) return YES;
     return NO;
 }
 
@@ -133,7 +243,7 @@ void WAInstallUpdateAlertFilter(BOOL alerts, BOOL screens) {
             UIAlertController *alert=(UIAlertController *)target;
             UIAlertAction *button=alert.actions.firstObject;
             if (alert.preferredStyle==UIAlertControllerStyleAlert && alert.actions.count==1 &&
-                !alert.textFields.count && ([button.title isEqualToString:@"OK"] || [button.title isEqualToString:@"Dismiss"]) &&
+                !alert.textFields.count && isAcknowledgement(button.title) &&
                 (isUpdateText(alert.title) || isUpdateText(alert.message))) {
                 if (completion) completion();
                 return;
