@@ -160,6 +160,42 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookVersionFopen</string>
+			<key>label</key>
+			<string>System File Reader</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>fopen · SystemVersion.plist</string>
+			<key>waDescription</key>
+			<string>Uses the target iOS version and build for read-only file requests in the app executable.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookVersionStream</string>
+			<key>label</key>
+			<string>System Stream Reader</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>CFReadStreamCreateWithFile</string>
+			<key>waDescription</key>
+			<string>Returns the target iOS version and build to SharedModules for SystemVersion.plist.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>QUICK CONTROLS</string>

@@ -40,7 +40,7 @@ static void perform_rebinding_with_section(struct rebindings_entry *rebindings,
                                            intptr_t slide,
                                            const struct nlist_64 *symtab,
                                            const char *strtab,
-                                           const uint32_t *indirect_symtab) {
+                                           const uint32_t *indirect_symtab, const char *image, int mainImage) {
     uint32_t *indirect_symbol_indices = (uint32_t *)(indirect_symtab + section->reserved1);
     void **indirect_symbol_bindings = (void **)((uintptr_t)slide + section->addr);
 
@@ -62,6 +62,12 @@ static void perform_rebinding_with_section(struct rebindings_entry *rebindings,
         while (cur) {
             for (size_t j = 0; j < cur->rebindings_nel; j++) {
                 if (strcmp(&symbol_name[1], cur->rebindings[j].name) == 0) {
+                    const char *scope=cur->rebindings[j].image;
+                    if (scope) {
+                        if (!*scope && !mainImage) continue;
+                        size_t length=strlen(image), suffix=strlen(scope);
+                        if (suffix && (length<suffix || strcmp(image+length-suffix,scope))) continue;
+                    }
                     if (indirect_symbol_bindings[i] == cur->rebindings[j].replacement) goto symbol_loop;
                     vm_address_t page = trunc_page((vm_address_t)&indirect_symbol_bindings[i]);
                     vm_address_t region=page; vm_size_t regionSize=0;
@@ -141,7 +147,7 @@ static void rebind_symbols_for_image(struct rebindings_entry *rebindings,
                     (const struct section_64 *)(cur + sizeof(struct segment_command_64)) + j;
                 uint32_t type = sect->flags & SECTION_TYPE;
                 if (type == S_LAZY_SYMBOL_POINTERS || type == S_NON_LAZY_SYMBOL_POINTERS) {
-                    perform_rebinding_with_section(rebindings, sect, slide, symtab, strtab, indirect_symtab);
+                    perform_rebinding_with_section(rebindings, sect, slide, symtab, strtab, indirect_symtab, info.dli_fname, header==_dyld_get_image_header(0));
                 }
             }
         }

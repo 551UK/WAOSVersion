@@ -12,6 +12,7 @@ program=r'''
 static unsigned calls;
 static void optionalSeen(unsigned bit) { calls|=bit; }
 static BOOL enabled=YES;
+static NSString *build=@"22H123";
 static NSString *version=@"27.2.1";
 static NSOperatingSystemVersion actual={16,3,1};
 static NSString *fallback(NSOperatingSystemVersion input) { return @"other"; }
@@ -25,13 +26,10 @@ static BOOL hookEnabled(NSString *key) { return cameraOn && [key isEqual:@"HookL
 @end
 @interface WAABProperties:CameraBase @end
 @implementation WAABProperties @end
-@interface METATerminationReporterTerminationReportMetricData:NSObject
-@property(copy) NSString *nextOSVersion;
-- (NSString *)osVersion;
+@interface WamEventDaily:NSObject
+@property(copy) NSString *os_build_number;
 @end
-@implementation METATerminationReporterTerminationReportMetricData
-- (NSString *)osVersion { return @"16.3.1"; }
-@end
+@implementation WamEventDaily @end
 @interface Fixture:NSObject
 + (id)agent:(id)value;
 - (id)agent;
@@ -72,18 +70,16 @@ int main(void) { @autoreleasepool {
     assert([[Fixture agent:@"prefix [FBAN/WA;FBSV/16.3]"] isEqual:@"prefix [FBAN/WA;FBSV/27.2.1]"]);
     version=@"18.7.2";
     assert([[[Fixture new] agent] isEqual:@"WhatsApp/2 iOS/18.7.2 Device/iPhone"]);
-    METATerminationReporterTerminationReportMetricData *report=[METATerminationReporterTerminationReportMetricData new];
-    installReportField(@"osVersion",1u<<15,NO);
-    installReportField(@"setNextOSVersion:",1u<<17,YES);
-    assert([report.osVersion isEqual:version]);
-    report.nextOSVersion=@"16.3";
-    assert([report.nextOSVersion isEqual:version]);
-    report.nextOSVersion=@"18.1";
-    installReportField(@"nextOSVersion",1u<<16,NO);
-    assert([report.nextOSVersion isEqual:@"18.1"]);
-    report.nextOSVersion=nil;
-    assert(!report.nextOSVersion);
+    WamEventDaily *report=[WamEventDaily new];
+    report.os_build_number=@"20D47";
+    installReportField(@"os_build_number",1u<<15,NO);
+    assert([report.os_build_number isEqual:build]);
+    installReportField(@"setOs_build_number:",1u<<16,YES);
+    report.os_build_number=@"20D47";
     enabled=NO;
+    assert([report.os_build_number isEqual:build]);
+    report.os_build_number=nil;
+    assert(!report.os_build_number);
     WAABProperties *props=[WAABProperties new];
     installLegacyCamera(16);
     assert([props enable_calling_optic_camera_ios]);
@@ -93,7 +89,7 @@ int main(void) { @autoreleasepool {
     installLegacyCamera(16);
     assert(![props enable_calling_optic_camera_ios]);
     assert([[CameraBase new] enable_calling_optic_camera_ios]);
-    assert((calls & (15u<<15))==(15u<<15));
+    assert((calls & (7u<<15))==(7u<<15));
     assert(![filter version:version isSmallerThanOrEqualTo:@"16.3"]);
     assert([[[Fixture new] agent] isEqual:@"WhatsApp/2 iOS/16.3 Device/iPhone"]);
 } return 0; }
