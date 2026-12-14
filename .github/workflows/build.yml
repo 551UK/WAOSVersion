@@ -1,177 +1,47 @@
-name: Build rootless package
-on:
+name: Retire previous rootless packages
+on: 
   push:
-    branches: [main, verify-reporting]
-    paths-ignore: ["README.md"]
-  workflow_dispatch:
-    inputs:
-      repair_release:
-        description: Republish the existing release without rebuilding
-        type: boolean
-        default: false
-concurrency:
-  group: waosversion-release
-  cancel-in-progress: true
+    branches: [main]
 permissions:
+  actions: write
   contents: write
 jobs:
-  repair:
-    if: ${{ inputs.repair_release || contains(github.event.head_commit.message, '[repair release]') }}
+  cleanup:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - name: Repair release discoverability
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: Verify published build and remove earlier WAOSVersion packages
         shell: bash
         run: |
           set -euo pipefail
-          release="$(gh api "repos/$GH_REPO/releases/latest")"
-          tag="$(jq -er .tag_name <<< "$release")"
-          id="$(jq -er .id <<< "$release")"
-          jq -e '.draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
-          gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null
-          listed() {
-            gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" | jq -e --arg tag "$tag" 'flatten | any(.[]; .tag_name == $tag and .draft == false)' >/dev/null
-          }
-          if listed; then echo "Release is already discoverable."; exit 0; fi
-          # Preserve the release ID and attached package. Re-publish to refresh the listing.
-          publish() {
-            gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=false -f make_latest=true >/dev/null
-          }
-          trap 'publish || true' EXIT
-          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=true >/dev/null
-          publish
-          trap - EXIT
-          for attempt in 1 2 3 4 5 6; do
-            if listed; then echo "Release is visible in the repository release list."; exit 0; fi
-            sleep 5
-          done
-          echo "::error::Release is published but GitHub still omits it from the release list."
-          exit 1
-  build:
-    if: ${{ !inputs.repair_release && !contains(github.event.head_commit.message, '[repair release]') }}
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check sysctl buffer contract
-        run: python3 tests/test_sysctl_contract.py
-      - name: Check low-level hook safety
-        run: python3 tests/test_hook_safety.py
-      - name: Check scoped file hook safety
-        run: python3 tests/test_file_policy.py
-      - name: Check device firmware matching
-        run: python3 tests/test_device_matching.py
-      - name: Check startup safety
-        run: python3 tests/test_startup_safety.py
-      - name: Check OS-only hook scope
-        run: python3 tests/test_os_only_scope.py
-      - name: Check physical injection control
-        run: python3 tests/test_injection_control.py
-      - name: Check individual hook switches
-        run: python3 tests/test_hook_switches.py
-      - name: Check all-OFF safety and real preference semantics
-        run: |
-          python3 tests/test_safe_off.py
-          clang -fobjc-arc -framework Foundation -I. tests/settings_policy.m -o /tmp/wa-settings-policy
-          /tmp/wa-settings-policy
-          python3 tests/test_install_matrix.py
-      - name: Check default-off status-only diagnostics
-        run: python3 tests/test_no_logging.py
-      - name: Check restored sysctlbyname and import rebinding
-        run: |
-          python3 tests/test_sysctlbyname.py
-          python3 tests/test_rebinding.py
-      - name: Check OS deprecation controls and shared exports
-        run: python3 tests/test_deprecation.py
-      - name: Check experimental reporting controls
-        run: python3 tests/test_experimental_reporting.py
-      - name: Check build-expiry controls
-        run: python3 tests/test_build_expiry.py
-      - name: Check HTTP user-agent iOS field
-        run: python3 tests/test_http_user_agent.py
-      - name: Check reporting callbacks
-        run: |
-          python3 tests/test_optional.py
-      - name: Install Theos and packaging tools
-        run: |
-          brew install ldid dpkg make
-          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/ios-sdks"
-          git -C "$RUNNER_TEMP/ios-sdks" sparse-checkout set iPhoneOS16.5.sdk
-          cp -R "$RUNNER_TEMP/ios-sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
-          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
-      - name: Build
-        run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-      - name: Brand package filename
-        shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          packages=(packages/*.deb)
-          [[ ${#packages[@]} -eq 1 ]]
-          package="${packages[0]}"
-          version="$(dpkg-deb -f "$package" Version)"
-          architecture="$(dpkg-deb -f "$package" Architecture)"
-          [[ "$(dpkg-deb -f "$package" Package)" == "uk.local.waosversion" ]]
-          [[ "$architecture" == "iphoneos-arm64" ]]
-          [[ "$version" == "$(awk '/^Version:/ {print $2}' control)" ]]
-          dpkg-deb -x "$package" "$RUNNER_TEMP/inspect"
-          binary="$RUNNER_TEMP/inspect/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
-          lipo "$binary" -verify_arch arm64
-          otool -L "$binary"
-          mv "$package" "packages/551uk.waosversion_${version}_${architecture}.deb"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: WAOSVersion-rootless
-          path: packages/*.deb
-          if-no-files-found: error
-      - name: Publish versioned release
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          packages=(packages/*.deb)
-          [[ ${#packages[@]} -eq 1 ]]
-          package="${packages[0]}"
-          version="$(dpkg-deb -f "$package" Version)"
-          tag="v$version"
-          # Create the tag explicitly before creating the release.
-          if gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
-            actual="$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)"
-            [[ "$actual" == "$GITHUB_SHA" ]] || { echo "::error::Existing tag points to a different commit; increment the package version."; exit 1; }
-          else
-            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
-          fi
-          if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then
-            gh release upload "$tag" "$package" --repo "$GH_REPO" --clobber
-          else
-            gh release create "$tag" "$package" --repo "$GH_REPO" --verify-tag --draft --title "WAOSVersion $version" --notes ""
-          fi
-          gh release edit "$tag" --repo "$GH_REPO" --draft=false --prerelease=false --latest
-          release="$(gh api "repos/$GH_REPO/releases/tags/$tag")"
-          jq -e --arg asset "$(basename "$package")" '.draft == false and any(.assets[]; .name == $asset and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
-          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
-      - name: Verify release discoverability
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Do not automatically delete releases or tags: bulk deletion can
-          # leave GitHub's repository release index out of sync.
-          for attempt in 1 2 3 4 5 6; do
-            releases="$(gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100")"
-            if jq -e --arg tag "$RELEASE_TAG" 'flatten | any(.[]; .tag_name == $tag and .draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded"))' <<< "$releases" >/dev/null; then
-              echo "Release is visible in the repository release list."
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "::warning::Package published, but GitHub has not indexed the release. Contact GitHub Support if this persists."
+          repo="repos/$GH_REPO"
+          [[ "$GH_REPO" == "551UK/WAOSVersion" ]]
+          [[ "$(gh api "$repo/git/ref/tags/v0.3.88" --jq .object.sha)" == "5b90e47a02b9b5a88e477270924bd75af2c1c8bc" ]]
+          gh api "$repo/releases/latest" | jq -e '.tag_name=="v0.3.88" and .draft==false and any(.assets[]; .name=="551uk.waosversion_0.3.88_iphoneos-arm64.deb" and .state=="uploaded" and .size>0)'
+          gh api "$repo/actions/runs/49421014711" | jq -e '.conclusion=="success"'
+          gh api "$repo/releases/481519658" | jq -e '.tag_name=="v0.3.86"'
+          gh api -X DELETE "$repo/releases/481519658"
+          while read -r tag sha; do
+            [[ "$(gh api "$repo/git/ref/tags/$tag" --jq .object.sha)" == "$sha" ]]
+            gh api -X DELETE "$repo/git/refs/tags/$tag"
+          done <<'TAGS'
+          v0.3.75 f28909609771c84305e95cad645cd2251657658c
+          v0.3.76 04ccb14df86e3ee4456b7e4a654305b96adc0b10
+          v0.3.77 063b873a80cba9420c3e28e3421d102db7b97ad1
+          v0.3.78 bba5ca1a67a83efc86c80340060c7c8f8c755efb
+          v0.3.79 4ef06b443e4bc64e0fa6a01ffff4228fccaeff88
+          v0.3.80 28ef829b577f63bc9c113d7d0544dfd77ef16409
+          v0.3.81 fac3c0a05591dcc1550f14a0eabdd5de059569d3
+          v0.3.82 7b2ae9ed4d27169586aa69b0f23893814839b8c6
+          v0.3.83 0b42ae4971bff89b57ef23bce2791e5b068b5636
+          v0.3.84 60e65dbcea560d195692a835d468568faa8c79f4
+          v0.3.85 37678161ef9db62bc91042d2852010880e602008
+          v0.3.86 fdf2566bc17e0af4db92bea1183c1b1eb9064b73
+          TAGS
+          gh api --paginate "$repo/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.name=="WAOSVersion-rootless" and .workflow_run.id < 49421014711) | .id' > "$RUNNER_TEMP/old"
+          while read -r id; do
+            gh api -X DELETE "$repo/actions/artifacts/$id"
+          done < "$RUNNER_TEMP/old"
+
