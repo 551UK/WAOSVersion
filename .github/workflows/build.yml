@@ -1,7 +1,7 @@
 name: Build rootless package
 on:
   push:
-    branches: [main]
+    branches: [main, verify-reporting]
     paths-ignore: ["README.md"]
   workflow_dispatch:
     inputs:
@@ -51,17 +51,9 @@ jobs:
           exit 1
   build:
     if: ${{ !inputs.repair_release && !contains(github.event.head_commit.message, '[repair release]') }}
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
-      - name: Install Theos and packaging tools
-        run: |
-          brew install ldid dpkg make
-          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/ios-sdks"
-          git -C "$RUNNER_TEMP/ios-sdks" sparse-checkout set iPhoneOS16.5.sdk
-          cp -R "$RUNNER_TEMP/ios-sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
-          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
       - name: Check sysctl buffer contract
         run: python3 tests/test_sysctl_contract.py
       - name: Check low-level hook safety
@@ -98,6 +90,17 @@ jobs:
         run: python3 tests/test_build_expiry.py
       - name: Check HTTP user-agent iOS field
         run: python3 tests/test_http_user_agent.py
+      - name: Check reporting callbacks
+        run: |
+          python3 tests/test_optional.py
+      - name: Install Theos and packaging tools
+        run: |
+          brew install ldid dpkg make
+          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/ios-sdks"
+          git -C "$RUNNER_TEMP/ios-sdks" sparse-checkout set iPhoneOS16.5.sdk
+          cp -R "$RUNNER_TEMP/ios-sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
       - name: Build
         run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
       - name: Brand package filename
@@ -111,6 +114,12 @@ jobs:
           version="$(dpkg-deb -f "$package" Version)"
           architecture="$(dpkg-deb -f "$package" Architecture)"
           [[ "$(dpkg-deb -f "$package" Package)" == "uk.local.waosversion" ]]
+          [[ "$architecture" == "iphoneos-arm64" ]]
+          [[ "$version" == "$(awk '/^Version:/ {print $2}' control)" ]]
+          dpkg-deb -x "$package" "$RUNNER_TEMP/inspect"
+          binary="$RUNNER_TEMP/inspect/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
+          lipo "$binary" -verify_arch arm64
+          otool -L "$binary"
           mv "$package" "packages/551uk.waosversion_${version}_${architecture}.deb"
       - uses: actions/upload-artifact@v4
         with:
@@ -118,6 +127,7 @@ jobs:
           path: packages/*.deb
           if-no-files-found: error
       - name: Publish versioned release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -147,6 +157,7 @@ jobs:
           jq -e --arg asset "$(basename "$package")" '.draft == false and any(.assets[]; .name == $asset and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
           echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
       - name: Verify release discoverability
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

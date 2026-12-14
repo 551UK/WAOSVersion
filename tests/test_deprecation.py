@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory() as d:
 import_keys=["HookPlatformDeprecatedImport","HookDeprecationNagsImport","HookDeprecationCutoffDateImport","HookDeprecationCutoffPassedImport"]
 assert all(next(i for i in items if i.get('key')==k)['waSubtitle']==n+" · app import" for k,n in zip(import_keys,names))
 assert ctor.index('if (!settings || !anyHook) return;') < ctor.index('installDeprecationImports();') < ctor.index('installDeprecationHooks();')
-resolver=s[s.index('static void *deprecationImportTarget('):s.index('static void installDeprecationImports(')]
+resolver=s.split('static void *deprecationImportTarget(const char *name) {',1)[1].split('\n}',1)[0]
 assert 'dladdr(' in resolver and '/SharedModules.framework/SharedModules' in resolver
 assert 'WAHookTargetSupported' not in resolver
 installer=s[s.index('static void installDeprecationImports('):s.index('__attribute__((constructor))')]

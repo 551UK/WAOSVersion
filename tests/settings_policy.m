@@ -66,37 +66,31 @@ int main(void) {
             assert(WAHookEnabled(@{key:@YES},key));
             assert(!WAHookEnabled(@{key:@"invalid"},key));
         }
-        assert(WAPrimaryHookKeys().count==29 && WASecondaryHookKeys().count==17);
+        assert(WAPrimaryHookKeys().count==44 && WAHookKeys().count==44);
         NSMutableDictionary *choices=[NSMutableDictionary dictionary];
         for (NSString *key in WAHookKeys()) choices[key]=@NO;
         choices[@"HookPayloadVersion"]=@YES;
         choices[@"IncludeBusiness"]=@YES;
-        assert(WASecondaryEnabledCount(choices)==0);
-        for (NSString *key in WASecondaryHookKeys()) choices[key]=@YES;
-        assert(WASecondaryEnabledCount(choices)==17);
+        assert(![WAActiveSettings(@{@"HookSysctl":@YES}) count]);
+        assert([[NSSet setWithArray:WAHookKeys()] isEqualToSet:[NSSet setWithArray:WAPrimaryHookKeys()]]);
         assert(![WAHookKeys() containsObject:@"HookSysctlByName"]);
         assert(![WAActiveSettings(@{@"HookSysctlByName":@YES}) objectForKey:@"HookSysctlByName"]);
         assert(WAHookEnabled(choices,@"HookPayloadVersion"));
         assert(!WAHookEnabled(choices,@"HookPayloadBuild"));
-        choices[@"HookSysctl"]=@NO;
-        assert(WASecondaryEnabledCount(choices)==16);
         for (NSString *key in WADeprecationImportKeys()) {
             assert(!WAHookEnabled(@{},key));
             assert([WAPrimaryHookKeys() containsObject:key]);
             assert(!WAHookEnabled(choices,key));
         }
         assert(!WAHookEnabled(choices,@"HookRootBuildExpired"));
-        for (NSString *key in WASecondaryHookKeys()) choices[key]=@NO;
-        assert(WASecondaryEnabledCount(choices)==0);
         assert(WAHookEnabled(choices,@"HookPayloadVersion"));
         assert([choices[@"IncludeBusiness"] boolValue]);
         assert([WAPrimaryHookKeys() containsObject:@"HookNamedSupportVersion"]);
         for (NSString *key in WABuildExpiryHookKeys()) {
             assert([WAPrimaryHookKeys() containsObject:key]);
-            assert(![WASecondaryHookKeys() containsObject:key]);
             assert(!WAHookEnabled(choices,key));
         }
-        puts("Real Objective-C preference semantics and secondary group: PASS");
+        puts("Real Objective-C preference semantics and retired settings: PASS");
     }
     return 0;
 }

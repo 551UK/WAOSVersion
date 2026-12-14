@@ -16,9 +16,9 @@ assert 'CFBundleShortVersionString' not in source.replace(version_read,'')
 assert 'CFBundleVersion' not in source
 assert 'installStringGetter(NSBundle' not in source
 assert set(re.findall(r'installFunction\("([^"\n]+)"',source)) == {
-    'WASystemVersion','sysctl','CFPropertyListCreateWithData','open','open$NOCANCEL','openat','fopen'
+    'WASystemVersion'
 }
-assert set(re.findall(r'NSClassFromString\(@"([^"\n]+)"',source)) == {'WAPBClientPayload_UserAgent','WamEventDaily'}
+assert set(re.findall(r'NSClassFromString\(@"([^"\n]+)"',source)) == {'WAPBClientPayload_UserAgent','QPWhatsAppOSVersionFilter'}
 adapter=source.split('static void installPayloadHooks(void) {',1)[1].split('static NSString *reportedWASystemVersion(void)',1)[0]
 assert not re.search(r'\b\d+\.\d+\.\d+\b',adapter), 'Adapter must not gate on a WhatsApp version'
 assert adapter.index('getterType[0]') < adapter.index('class_replaceMethod')

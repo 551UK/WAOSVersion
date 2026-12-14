@@ -106,25 +106,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
-			<string>SECONDARY HOOKS</string>
+			<string>HOOKS</string>
 			<key>footerText</key>
-			<string>These cover less common ways of reading the iOS version, including system files. Reopen WhatsApp after changing hooks.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>SecondaryHooks</string>
-			<key>label</key>
-			<string>Enable All Secondary Hooks</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>height</key>
-			<integer>52</integer>
-			<key>waSubtitle</key>
-			<string>Off</string>
+			<string>Fully close and reopen WhatsApp after changing hooks.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -138,7 +122,7 @@
 			<key>waIcon</key>
 			<string>slider.horizontal.3</string>
 			<key>waSubtitle</key>
-			<string>Choose which of the 45 hooks to use.</string>
+			<string>Choose individual local and reporting hooks.</string>
 			<key>height</key>
 			<integer>56</integer>
 		</dict>
