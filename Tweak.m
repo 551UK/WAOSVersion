@@ -21,7 +21,7 @@ extern void WAInstallBannerCellFilter(NSString *);
 extern void WAInstallBannerLayoutFilter(void);
 extern void WAInstallChatListBannerFilter(void);
 extern void WAInstallExpiryWarningFilter(void);
-extern void WAInstallUpdateAlertFilter(void);
+extern void WAInstallUpdateAlertFilter(BOOL,BOOL);
 
 // One profile drives every replacement. An unverified profile is never enabled.
 static NSString *version, *build;
@@ -268,12 +268,18 @@ static NSString *reportedWASystemVersion(void) {
 }
 // Verified in SharedModules 26.46.74: no arguments, autoreleased NSString *.
 // Rebind imported calls, retaining the original export for construction.
+static id adjustedAgent(id agent);
+static BOOL useWhatsAppAgent, useFacebookAgent;
 static NSString *reportedHTTPUserAgent(void) {
     NSString *agent=originalHTTPUserAgent ? originalHTTPUserAgent() : nil;
-    return enabled ? WAHTTPUserAgentWithVersion(agent,version) : agent;
+    if (!enabled || ![agent isKindOfClass:NSString.class] || agent.length>4096) return agent;
+    if ([agent containsString:@"FBSV/"]) return useFacebookAgent ? adjustedAgent(agent) : agent;
+    return useWhatsAppAgent ? WAHTTPUserAgentWithVersion(agent,version) : agent;
 }
 static void installHTTPUserAgent(void) {
-    if (!hookEnabled(@"HookHTTPUserAgent") || !enabled || !version.length) return;
+    useWhatsAppAgent=hookEnabled(@"HookHTTPUserAgent");
+    useFacebookAgent=hookEnabled(@"HookFacebookHTTP");
+    if ((!useWhatsAppAgent && !useFacebookAgent) || !enabled || !version.length) return;
     void *target=dlsym(RTLD_DEFAULT,"WABuildHTTPUserAgentString");
     Dl_info info={0};
     if (!target || target==(void *)reportedHTTPUserAgent ||
@@ -615,7 +621,7 @@ __attribute__((constructor)) static void initialize(void) {
                 WAExpiryDiagSet(7,WAExpiryRequested);
             } else WAExpiryDiagSet(7,WAExpiryUnavailable);
         } else if (hookEnabled(@"HookAppExpiryDate")) WAExpiryDiagSet(7,WAExpiryUnavailable);
-        if (hookEnabled(@"HookUpdateAlert")) WAInstallUpdateAlertFilter();
+        WAInstallUpdateAlertFilter(hookEnabled(@"HookUpdateAlert"),hookEnabled(@"HookExpiryScreen"));
         if (hookEnabled(@"HookHideUpdateBanner")) WAInstallChatListBannerFilter();
         if (hookEnabled(@"HookPriorityList")) WAInstallPromotionFilter(@"getPromotionsOrderedByPriorityForSurfaceID:triggerID:",YES,NO);
         if (hookEnabled(@"HookBestPromotion")) WAInstallPromotionFilter(@"chooseBestPromotionForSurfaceID:triggerID:",NO,NO);

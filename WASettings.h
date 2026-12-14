@@ -102,7 +102,7 @@ static inline NSArray *WAOptionalKeys(void) {
     return @[@"HookMetaVersion",@"HookVersionFormatter",@"HookFOALoggedOut",@"HookFOAProperties",@"HookHelperFacebook",@"HookHelperLanguage",@"HookHelperWaffle",@"HookHelperSupport",@"HookHelperPita",@"HookGraphFacebook",@"HookGraphLanguage",@"HookGraphWaffle",@"HookGraphSupport",@"HookGraphPita",@"HookPromotionVersion",@"HookReportOS",@"HookReportNextRead",@"HookReportNextWrite"];
 }
 static inline NSArray *WAExperimentalReportingKeys(void) {
-    return [@[@"HookNamedProductVersion",@"HookNamedOSBuild",@"HookNamedSupportVersion",@"HookInternalVersionImport"] arrayByAddingObjectsFromArray:WAOptionalKeys()];
+    return [@[@"HookNamedProductVersion",@"HookNamedOSBuild",@"HookNamedSupportVersion",@"HookInternalVersionImport",@"HookFacebookHTTP"] arrayByAddingObjectsFromArray:WAOptionalKeys()];
 }
 static inline NSArray *WABuildExpiryHookKeys(void) {
     return @[@"HookDelegateServerExpiry",@"HookInitializationServerExpiry",@"HookInitializationBuildExpired",@"HookRootBuildExpired"];
@@ -114,7 +114,7 @@ static inline NSArray *WAAdditionalExpiryKeys(void) {
     return @[@"HookStoredExpiryDate",@"HookAppExpiryDate",@"HookDelegateExpiredRead",@"HookRootExpireAction",@"HookUpdateAlert"];
 }
 static inline NSArray *WANoticeKeys(void) {
-    return @[@"HookPriorityList",@"HookBestPromotion",@"HookOrderedPromotion",@"HookEligibleList",@"HookBannerCell",@"HookBannerCopy",@"HookBannerLayout"];
+    return @[@"HookPriorityList",@"HookBestPromotion",@"HookOrderedPromotion",@"HookEligibleList",@"HookBannerCell",@"HookBannerCopy",@"HookBannerLayout",@"HookExpiryScreen"];
 }
 static inline BOOL WAHookEnabled(NSDictionary *settings, NSString *key) {
     id value=settings[key];
@@ -137,7 +137,7 @@ static inline NSArray *WAHookKeys(void) {
 // Fresh-install defaults are explicit in DefaultSettings.plist. Keep the legacy
 // missing-key policy above so upgrades preserve existing effective choices.
 static inline NSArray *WAPrimaryHookKeys(void) {
-    return [[[@[@"HookPayloadVersion",@"HookPayloadBuild",@"HookProcessVersion",@"HookNamedOSBuild",@"HookNamedSupportVersion",@"HookNamedProductVersion",@"HookInternalVersionImport",@"HookWAInternalVersion",@"HookDeviceVersion",@"HookHTTPUserAgent",@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookInitializationServerExpiry",@"HookDelegateServerExpiry",@"HookStoredExpiryDate",@"HookAppExpiryDate",@"HookDelegateExpiredRead",@"HookRootExpireAction",@"HookHideUpdateBanner",@"HookExpiryWarning",@"HookUpdateAlert",@"HookPlatformDeprecatedImport",@"HookPlatformDeprecated",@"HookDeprecationCutoffPassedImport",@"HookDeprecationCutoffPassed",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffDate",@"HookDeprecationNagsImport",@"HookDeprecationNags"] arrayByAddingObjectsFromArray:WAOptionalKeys()] arrayByAddingObject:@"HookLegacyCamera"] arrayByAddingObjectsFromArray:WANoticeKeys()];
+    return [[[@[@"HookPayloadVersion",@"HookPayloadBuild",@"HookProcessVersion",@"HookNamedOSBuild",@"HookNamedSupportVersion",@"HookNamedProductVersion",@"HookInternalVersionImport",@"HookWAInternalVersion",@"HookDeviceVersion",@"HookHTTPUserAgent",@"HookInitializationBuildExpired",@"HookRootBuildExpired",@"HookInitializationServerExpiry",@"HookDelegateServerExpiry",@"HookStoredExpiryDate",@"HookAppExpiryDate",@"HookDelegateExpiredRead",@"HookRootExpireAction",@"HookHideUpdateBanner",@"HookExpiryWarning",@"HookUpdateAlert",@"HookPlatformDeprecatedImport",@"HookPlatformDeprecated",@"HookDeprecationCutoffPassedImport",@"HookDeprecationCutoffPassed",@"HookDeprecationCutoffDateImport",@"HookDeprecationCutoffDate",@"HookDeprecationNagsImport",@"HookDeprecationNags",@"HookFacebookHTTP"] arrayByAddingObjectsFromArray:WAOptionalKeys()] arrayByAddingObject:@"HookLegacyCamera"] arrayByAddingObjectsFromArray:WANoticeKeys()];
 }
 // Persist only currently supported controls; preserve explicit values and fail-closed validation.
 static inline NSDictionary *WAActiveSettings(NSDictionary *settings) {

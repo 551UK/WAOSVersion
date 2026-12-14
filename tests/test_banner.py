@@ -74,6 +74,10 @@ enum { UIAlertControllerStyleAlert=1 };
 @implementation WAChatListController @end
 '''
 checks = r'''
+@interface WAExpiredBuildViewController:UIViewController @end
+@implementation WAExpiredBuildViewController @end
+@interface WADeviceNotSupportedViewController:UIViewController @end
+@implementation WADeviceNotSupportedViewController @end
 @interface PromoFixture:NSObject
 @property(strong) id qpCreative;
 @property(copy) NSString *title;
@@ -147,7 +151,12 @@ int main(void) { @autoreleasepool {
     notice.hidden=NO; notice.nextResponder=chats; notice.window=notice;
     label.text=@"Update to the latest version of iOS";
     [notice didMoveToWindow]; assert(notice.hidden);
-    WAInstallUpdateAlertFilter();
+    WAInstallUpdateAlertFilter(YES,YES);
+    [chats presentViewController:[WADeviceNotSupportedViewController new] animated:NO completion:nil];
+    assert(presentations==1);
+    presentations=0;
+    [chats presentViewController:[WAExpiredBuildViewController new] animated:NO completion:nil];
+    assert(presentations==0);
     UIAlertController *alert=[UIAlertController new]; alert.preferredStyle=UIAlertControllerStyleAlert;
     UIAlertAction *ok=[UIAlertAction new]; ok.title=@"OK"; alert.actions=@[ok];
     alert.message=label.text;

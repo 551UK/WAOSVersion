@@ -118,5 +118,9 @@
 	<false/>
 	<key>HookBannerLayout</key>
 	<false/>
+	<key>HookExpiryScreen</key>
+	<false/>
+	<key>HookFacebookHTTP</key>
+	<false/>
 </dict>
 </plist>

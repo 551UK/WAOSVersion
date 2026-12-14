@@ -206,6 +206,24 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
+			<string>HookFacebookHTTP</string>
+			<key>label</key>
+			<string>Facebook HTTP OS</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>WABuildHTTPUserAgentString · FBSV</string>
+			<key>waDescription</key>
+			<string>Uses the target iOS version for a matching Facebook-style OS field.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
 			<string>HookMetaVersion</string>
 			<key>label</key>
 			<string>Meta OS Version</string>
@@ -667,6 +685,24 @@
 			<string>WDSBanner.layoutSubviews</string>
 			<key>waDescription</key>
 			<string>Hides an iOS update notice when its banner is laid out.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookExpiryScreen</string>
+			<key>label</key>
+			<string>Expiry Screens</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>presentViewController:animated:completion:</string>
+			<key>waDescription</key>
+			<string>Skips known expiry and unsupported OS screens. Does not change server acceptance.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>

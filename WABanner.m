@@ -114,12 +114,22 @@ void WAInstallChatListBannerFilter(void) {
     method_setImplementation(method,replacement);
 }
 
-void WAInstallUpdateAlertFilter(void) {
+void WAInstallUpdateAlertFilter(BOOL alerts, BOOL screens) {
+    if (!alerts && !screens) return;
     SEL present=@selector(presentViewController:animated:completion:);
     Method method=class_getInstanceMethod(UIViewController.class,present);
     IMP original=method_getImplementation(method);
     method_setImplementation(method,imp_implementationWithBlock(^(UIViewController *sender, UIViewController *target, BOOL animated, void (^completion)(void)) {
-        if ([target isKindOfClass:UIAlertController.class]) {
+        if (screens && target) {
+            NSString *name=NSStringFromClass(object_getClass(target));
+            if ([@[@"WAExpiredBuildViewController",@"WABuildExpiredViewController",
+                   @"WAOSDeprecatedViewController",@"WAPlatformDeprecatedViewController",
+                   @"WAUnsupportedOSViewController"] containsObject:name]) {
+                if (completion) completion();
+                return;
+            }
+        }
+        if (alerts && [target isKindOfClass:UIAlertController.class]) {
             UIAlertController *alert=(UIAlertController *)target;
             UIAlertAction *button=alert.actions.firstObject;
             if (alert.preferredStyle==UIAlertControllerStyleAlert && alert.actions.count==1 &&
