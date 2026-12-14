@@ -31,6 +31,22 @@ static BOOL hookEnabled(NSString *key) { return cameraOn && [key isEqual:@"HookL
 @property(copy) NSString *os_build_number;
 @end
 @implementation WamEventDaily @end
+@interface WAGraphQLHelpers:NSObject @end
+@implementation WAGraphQLHelpers
++ (id)facebookStyleUserAgent:(id)value { assert([value isEqual:@"locale"]); return @"[FBAN/WA;FBSV/16.3]"; }
++ (id)facebookStyleUserAgentWithUnprocessedLanguage { return @"[FBAN/WA;FBSV/16.3]"; }
++ (id)waffleStyleUserAgent:(id)value { assert([value isEqual:@"locale"]); return @"[FBAN/WA;FBSV/16.3]"; }
++ (id)inAppSupportStyleUserAgentWith:(id)value { assert([value isEqual:@"locale"]); return @"[FBAN/WA;FBSV/16.3]"; }
++ (id)pitaStyleUserAgent { return @"[FBAN/WA;FBSV/16.3]"; }
+@end
+@interface WAGraphQLHTTPUserAgent:NSObject @end
+@implementation WAGraphQLHTTPUserAgent
++ (id)facebookStyleUserAgentWithAbProperties:(id)value { assert([value isEqual:@"locale"]); return @"[FBAN/WA;FBSV/16.3]"; }
++ (id)facebookStyleUserAgentWithUnprocessedLanguage { return @"[FBAN/WA;FBSV/16.3]"; }
++ (id)pitaStyleUserAgent { return @"[FBAN/WA;FBSV/16.3]"; }
++ (id)waffleStyleUserAgentWithAbProperties:(id)value { assert([value isEqual:@"locale"]); return @"[FBAN/WA;FBSV/16.3]"; }
++ (id)inAppSupportStyleUserAgentWithLocale:(id)value { assert([value isEqual:@"locale"]); return @"[FBAN/WA;FBSV/16.3]"; }
+@end
 @interface Fixture:NSObject
 + (id)agent:(id)value;
 - (id)agent;
@@ -49,6 +65,20 @@ static BOOL hookEnabled(NSString *key) { return cameraOn && [key isEqual:@"HookL
 @end
 ''' + callbacks + r'''
 int main(void) { @autoreleasepool {
+    for (NSDictionary *entry in GRAPH_METHODS)
+        installAgentMethod(entry[@"class"],entry[@"name"],YES,[entry[@"bit"] unsignedIntValue]);
+    assert([[WAGraphQLHelpers facebookStyleUserAgent:@"locale"] isEqual:@"[FBAN/WA;FBSV/27.2.1]"]);
+    assert([[WAGraphQLHelpers facebookStyleUserAgentWithUnprocessedLanguage] isEqual:@"[FBAN/WA;FBSV/27.2.1]"]);
+    assert([[WAGraphQLHelpers waffleStyleUserAgent:@"locale"] isEqual:@"[FBAN/WA;FBSV/27.2.1]"]);
+    assert([[WAGraphQLHelpers inAppSupportStyleUserAgentWith:@"locale"] isEqual:@"[FBAN/WA;FBSV/27.2.1]"]);
+    assert([[WAGraphQLHelpers pitaStyleUserAgent] isEqual:@"[FBAN/WA;FBSV/27.2.1]"]);
+    assert([[WAGraphQLHTTPUserAgent facebookStyleUserAgentWithAbProperties:@"locale"] isEqual:@"[FBAN/WA;FBSV/27.2.1]"]);
+    assert([[WAGraphQLHTTPUserAgent facebookStyleUserAgentWithUnprocessedLanguage] isEqual:@"[FBAN/WA;FBSV/27.2.1]"]);
+    assert([[WAGraphQLHTTPUserAgent pitaStyleUserAgent] isEqual:@"[FBAN/WA;FBSV/27.2.1]"]);
+    assert([[WAGraphQLHTTPUserAgent waffleStyleUserAgentWithAbProperties:@"locale"] isEqual:@"[FBAN/WA;FBSV/27.2.1]"]);
+    assert([[WAGraphQLHTTPUserAgent inAppSupportStyleUserAgentWithLocale:@"locale"] isEqual:@"[FBAN/WA;FBSV/27.2.1]"]);
+    assert(calls==0x3ff0);
+    calls=0;
     originalFormatter=fallback;
     assert([formatInstalledVersion(actual) isEqual:version]);
     assert([formatInstalledVersion((NSOperatingSystemVersion){16,4,0}) isEqual:@"other"]);
@@ -95,6 +125,10 @@ int main(void) { @autoreleasepool {
     assert([[[Fixture new] agent] isEqual:@"WhatsApp/2 iOS/16.3 Device/iPhone"]);
 } return 0; }
 '''
+import re
+agents=re.findall(r'installAgentMethod\(@"(WAGraphQL\w+)",@"([^"]+)",YES,1u<<(\d+)\)',source)
+assert len(agents)==10
+program=program.replace('GRAPH_METHODS','@['+','.join('@{@"class":@"'+c+'",@"name":@"'+n+'",@"bit":@(1u<<'+i+')}' for c,n,i in agents)+']')
 with tempfile.TemporaryDirectory() as d:
     p=Path(d)/'optional.m'
     p.write_text(program)
