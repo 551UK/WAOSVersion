@@ -11,7 +11,9 @@ chmod 600 /var/lib/waosversion/control.lock
 chown 0:0 "$helper"
 chmod 4755 "$helper"
 # Seed explicit defaults only on a fresh installation. Never overwrite hook choices.
-mkdir -p /var/mobile/Library/Preferences
+if [ ! -d /var/mobile/Library/Preferences ]; then
+    install -d -o 501 -g 501 -m 755 /var/mobile/Library/Preferences
+fi
 settings=/var/mobile/Library/Preferences/uk.local.waosversion.settings.plist
 if [ ! -e "$settings" ] && [ ! -L "$settings" ]; then
     install -o 501 -g 501 -m 644 '/Library/Application Support/WAOSVersion/DefaultSettings.plist' "$settings"

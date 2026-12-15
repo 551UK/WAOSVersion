@@ -94,9 +94,38 @@ jobs:
             otool -L "$file"
           done
           if LC_ALL=C grep -arlF '/var/jb/' "$root"; then exit 1; fi
-          mv "$package" "packages/551uk.waosversion_${version}_${architecture}.deb"
+          mv "$package" "packages/551uk.waosversion-RootHide_${version}_${architecture}.deb"
       - uses: actions/upload-artifact@v4
         with:
           name: WAOSVersion-roothide
           path: packages/*.deb
           if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/roothide' && github.event_name == 'push' && contains(github.event.head_commit.message, '[publish roothide]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAOSVersion-roothide
+          path: packages
+      - name: Publish separate RootHide prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          deb=(packages/*RootHide*_iphoneos-arm64e.deb)
+          [[ ${#deb[@]} == 1 && -s "$deb" ]]
+          version="$(dpkg-deb -f "$deb" Version)"
+          [[ "$version" =~ ^([0-9.]+)\+roothide([0-9]+)$ ]]
+          base="${BASH_REMATCH[1]}"
+          tag="v$base-roothide.${BASH_REMATCH[2]}"
+          title="WAOSVersion $base – RootHide"
+          [[ "$(gh api "repos/$GH_REPO/commits/roothide" --jq .sha)" == "$GITHUB_SHA" ]]
+          gh release create "$tag" "$deb" --target "$GITHUB_SHA" --title "$title" --prerelease --latest=false \
+            --notes "RootHide only • iOS 15.1+ • iphoneos-arm64e. Install directly without conversion. Enable injection for Settings and WhatsApp, open Settings → WAOSVersion, then fully close and reopen WhatsApp. Respring after changing the master switch. Device testing pending."
+          gh release view "$tag" --json name,isPrerelease,assets,url | jq -e --arg title "$title" --arg file "$(basename "$deb")" 'select(.name==$title and .isPrerelease and any(.assets[]; .name==$file and .size>0)) | .url'

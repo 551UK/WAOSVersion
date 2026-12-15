@@ -2,7 +2,7 @@
 
 Experimental RootHide build for iOS 15.1 and later. The standard rootless build stays on main.
 
-Download the **WAOSVersion-roothide** artifact from [branch builds](https://github.com/551UK/WAOSVersion/actions?query=branch%3Aroothide). Extract and install the iphoneos-arm64e DEB directly. It uses the same package ID as the standard edition. Install only one edition.
+Download the [RootHide prerelease](https://github.com/551UK/WAOSVersion/releases/tag/v0.3.88-roothide.1) and install the iphoneos-arm64e DEB directly. It uses the same package ID as the standard edition. Install only one edition.
 
 Enable tweak injection for Settings and WhatsApp in your RootHide environment, including WhatsApp Business if used. Open Settings → WAOSVersion. Fully quit and reopen WhatsApp after changes. Respring after changing the master switch.
 
