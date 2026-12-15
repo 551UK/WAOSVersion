@@ -3,11 +3,12 @@
 #include <assert.h>
 int main(void) {
     @autoreleasepool {
-        assert([WASettingsPathForDocuments(WADocumentsDirectoryForContainer(@"/tmp/example")) isEqualToString:@"/tmp/example/Documents/WAOSVersion/settings.plist"]);
-        assert(!WASettingsPathForDocuments(nil));
-        assert(!WADocumentsDirectoryForContainer(@""));
+        assert([WAProcessSettingsPath() isEqual:WA_SETTINGS_PATH]);
+        assert(!WAStatusPath(nil) && !WAStatusPath(@"unknown"));
+        assert(WAStatusPath(@"net.whatsapp.WhatsApp") && WAStatusPath(@"net.whatsapp.WhatsAppSMB"));
+        assert(![WAStatusPath(@"net.whatsapp.WhatsApp") isEqual:WAStatusPath(@"net.whatsapp.WhatsAppSMB")]);
         NSString *tmp=[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
-        NSString *path=WASettingsPathForDocuments(WADocumentsDirectoryForContainer(tmp));
+        NSString *path=[tmp stringByAppendingPathComponent:@"settings.plist"];
         NSError *error=nil;
         assert(!WAReadSettingsAtPath(path,&error) && error);
         assert([NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:NULL]);
@@ -60,7 +61,6 @@ int main(void) {
         NSDictionary *session=@{@"StatusDiagnostics":@YES,@"StatusGeneration":@"session-a"};
         assert([WAActiveSettings(session) isEqual:session]);
         assert([WAStatusGeneration(session) isEqual:@"session-a"]);
-        assert([WAStatusPathForDocuments(@"/tmp/Documents") isEqual:@"/tmp/Documents/WAOSVersion/hook-status.plist"]);
         NSMutableDictionary *off=[NSMutableDictionary new];
         for (NSString *key in WAHookKeys()) off[key]=@NO;
         for (NSString *key in WAHookKeys()) {

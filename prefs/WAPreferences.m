@@ -3,7 +3,6 @@
 #import <Preferences/PSTableCell.h>
 #import <UIKit/UIKit.h>
 #import <QuartzCore/QuartzCore.h>
-#import <objc/message.h>
 #import "../WASettings.h"
 #include <spawn.h>
 #include <sys/sysctl.h>
@@ -14,11 +13,11 @@
 #include <sys/stat.h>
 #include <unistd.h>
 extern char **environ;
-#define WA_DYLIB @"/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
+#define WA_DYLIB jbroot(@"/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib")
 static NSString *const WARelaunchNote=@"Fully close and reopen WhatsApp to apply changes.";
 static BOOL injectionEnabled(void) { return [NSFileManager.defaultManager fileExistsAtPath:WA_DYLIB]; }
 static int setInjection(BOOL on) {
-    const char *exe="/var/jb/usr/libexec/waosversion-control";
+    const char *exe=jbroot("/usr/libexec/waosversion-control");
     char *args[]={(char *)exe,(char *)(on?"on":"off"),NULL};
     pid_t pid; int status=0;
     int error=posix_spawn(&pid,exe,NULL,NULL,args,environ);
@@ -28,109 +27,15 @@ static int setInjection(BOOL on) {
     return WEXITSTATUS(status);
 }
 
-static NSString *appContainer(NSString *identifier, BOOL *installed) {
-    Class cls=NSClassFromString(@"LSApplicationProxy");
-    SEL lookup=NSSelectorFromString(@"applicationProxyForIdentifier:");
-    if (![cls respondsToSelector:lookup]) return nil;
-    id proxy=((id(*)(id,SEL,id))objc_msgSend)(cls,lookup,identifier);
-    SEL installedSelector=NSSelectorFromString(@"isInstalled");
-    if (installed && [proxy respondsToSelector:installedSelector])
-        *installed=((BOOL(*)(id,SEL))objc_msgSend)(proxy,installedSelector);
-    SEL container=NSSelectorFromString(@"dataContainerURL");
-    if (![proxy respondsToSelector:container]) return nil;
-    NSURL *url=((id(*)(id,SEL))objc_msgSend)(proxy,container);
-    return [url isKindOfClass:NSURL.class] && url.isFileURL ? url.path : nil;
-}
-// Upgrade housekeeping only. Open directory components without following symlinks;
-// unlink exact retired files, never a directory tree or WhatsApp's own data.
-static BOOL removeRetiredFiles(NSString *home) {
-    int root=open(home.fileSystemRepresentation,O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
-    if (root<0) return NO;
-    BOOL success=YES;
-    const char *parents[]={"Documents","Library"};
-    for (int i=0;i<2;i++) {
-        int parent=openat(root,parents[i],O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
-        if (parent<0) { if (errno!=ENOENT) success=NO; continue; }
-        if (i==1) {
-            int caches=openat(parent,"Caches",O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
-            int savedError=errno;
-            close(parent);
-            parent=caches;
-            if (parent<0) { if (savedError!=ENOENT) success=NO; continue; }
-        }
-        int dir=openat(parent,"WAOSVersion",O_RDONLY|O_DIRECTORY|O_NOFOLLOW);
-        if (dir<0) { if (errno!=ENOENT) success=NO; }
-        else {
-            if (i==0) {
-                if (unlinkat(dir,"diagnostics.log",0)<0 && errno!=ENOENT) success=NO;
-                if (unlinkat(dir,"diagnostics.log.previous",0)<0 && errno!=ENOENT) success=NO;
-            } else {
-                if (unlinkat(dir,"SystemVersion.plist",0)<0 && errno!=ENOENT) success=NO;
-            }
-            close(dir);
-        }
-        // Remove the old cache directory only if empty; keep Documents/settings.plist.
-        if (i==1 && dir>=0) unlinkat(parent,"WAOSVersion",AT_REMOVEDIR);
-        close(parent);
-    }
-    close(root);
-    return success;
-}
-static BOOL cleanRetiredData(void) {
-    BOOL success=YES;
-    // Earlier releases stored their options in this now-unused CFPreferences domain.
-    CFStringRef domain=CFSTR("uk.local.waosversion");
-    CFArrayRef keys=CFPreferencesCopyKeyList(domain,kCFPreferencesCurrentUser,kCFPreferencesAnyHost);
-    if (keys) {
-        for (CFIndex i=0;i<CFArrayGetCount(keys);i++)
-            CFPreferencesSetValue((CFStringRef)CFArrayGetValueAtIndex(keys,i),NULL,domain,kCFPreferencesCurrentUser,kCFPreferencesAnyHost);
-        CFRelease(keys);
-        if (!CFPreferencesSynchronize(domain,kCFPreferencesCurrentUser,kCFPreferencesAnyHost)) success=NO;
-    }
-    for (NSString *identifier in @[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"]) {
-        NSString *home=appContainer(identifier,NULL);
-        if (home.length && !removeRetiredFiles(home)) success=NO;
-    }
-    return success;
-}
-// Copy only our own settings into each installed application's data container.
-// Verify the entire dictionary, not just the last switch. Preserve explicit OFFs.
+// Both processes read the same atomic plist in RootHide's mobile preferences.
 static BOOL syncSettings(NSDictionary *settings) {
-    BOOL success=YES;
-    NSDictionary *profile=[NSDictionary dictionaryWithContentsOfFile:WA_PROFILE_PATH];
-    if (!settings || !profile) return NO;
+    if (!settings || ![NSDictionary dictionaryWithContentsOfFile:WA_PROFILE_PATH]) return NO;
     NSDictionary *active=WAActiveSettings(settings);
-    if (![active isEqualToDictionary:settings]) {
-        if (![active writeToFile:WA_SETTINGS_PATH atomically:YES] ||
-            ![WAReadSettings() isEqualToDictionary:active]) return NO;
-    }
-    NSMutableDictionary *payload=[active mutableCopy];
-    payload[@"WAOSVersionProfile"]=profile;
-    BOOL foundContainer=NO;
-    for (NSString *identifier in @[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"]) {
-        BOOL installed=NO;
-        NSString *home=appContainer(identifier,&installed);
-        if (!home.length) {
-            if (installed) success=NO;
-            continue;
-        }
-        foundContainer=YES;
-        NSString *path=WASettingsPathForDocuments(WADocumentsDirectoryForContainer(home));
-        NSFileManager *fm=NSFileManager.defaultManager;
-        if (![WAReadSettingsAtPath(path,NULL) isEqualToDictionary:payload]) {
-            if (![fm createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil] ||
-                ![payload writeToFile:path atomically:YES] ||
-                ![WAReadSettingsAtPath(path,NULL) isEqualToDictionary:payload]) {
-                // Best effort remove an older copy, so failed sync does not leave old choices active.
-                [fm removeItemAtPath:path error:nil];
-                success=NO;
-            }
-        }
-    }
-    return foundContainer && success;
+    if (![active isEqualToDictionary:settings] && ![active writeToFile:WA_SETTINGS_PATH atomically:YES]) return NO;
+    return [WAReadSettingsAtPath(WAProcessSettingsPath(),NULL) isEqualToDictionary:active];
 }
-static NSDictionary *WAReadLocalStatus(NSString *home) {
-    NSString *path=WAStatusPathForDocuments(WADocumentsDirectoryForContainer(home));
+static NSDictionary *WAReadLocalStatus(NSString *identifier) {
+    NSString *path=WAStatusPath(identifier);
     if (!path.length) return nil;
     int fd=open(path.fileSystemRepresentation,O_RDONLY|O_NOFOLLOW|O_NONBLOCK);
     if (fd<0) return nil;
@@ -164,15 +69,13 @@ static NSString *WAStatusResultsText(void) {
     NSMutableString *output=[NSMutableString string];
     NSArray *identifiers=@[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"];
     for (NSUInteger app=0;app<identifiers.count;app++) {
-        NSString *home=appContainer(identifiers[app],NULL);
-        if (!home.length) continue;
         if (output.length) [output appendString:@"\n\n"];
         [output appendFormat:@"%@\n",app==0?@"WHATSAPP":@"WHATSAPP BUSINESS"];
         if (app==1 && !WASettingBool(settings,@"IncludeBusiness")) {
             [output appendString:@"WhatsApp Business support is off."];
             continue;
         }
-        NSDictionary *report=WAReadLocalStatus(home);
+        NSDictionary *report=WAReadLocalStatus(identifiers[app]);
         id rawStates=report[@"states"], rawCalls=report[@"calls"], rawProfile=report[@"profile"];
         NSDate *date=[report[@"captured"] isKindOfClass:NSDate.class] ? report[@"captured"] : nil;
         if (![report[@"schema"] isEqual:@1] || ![report[@"generation"] isEqual:WAStatusGeneration(settings)] ||
@@ -223,7 +126,6 @@ static NSString *WAStatusResultsText(void) {
             }
         } else [output appendString:@"\nRelaunch WhatsApp to generate the expanded report.\n"];
     }
-    if (!output.length) return @"No WhatsApp app container found. Open WhatsApp once and return to WAOSVersion.";
     [output appendString:@"\n\nA call confirms local activity only, not server acceptance. Payload calls count non-empty strings replaced by setters. Only “Called” confirms execution for additional hooks."];
     return output;
 }
@@ -386,12 +288,8 @@ static NSDictionary *WABundledFirmware(void) {
     [super viewWillAppear:animated];
     self.view.tintColor=UIColor.systemBlueColor;
     [self reloadSpecifiers];
-    // Migrate existing choices and remove retired files after upgrading.
-    BOOL cleaned=cleanRetiredData();
     if (!syncSettings(WAReadSettings())) {
-        dispatch_async(dispatch_get_main_queue(), ^{ [self showMessage:@"Could not sync settings to WhatsApp. Open WhatsApp once, then return to Settings. Hooks remain disabled if the app cannot read its copy."]; });
-    } else if (!cleaned) {
-        dispatch_async(dispatch_get_main_queue(), ^{ [self showMessage:@"Some files from an older WAOSVersion installation could not be removed. Reopen Settings to retry."]; });
+        dispatch_async(dispatch_get_main_queue(), ^{ [self showMessage:@"Cannot verify the RootHide settings or firmware profile. Check the installation and reopen Settings."]; });
     }
 }
 - (NSArray *)specifiers {
@@ -636,8 +534,7 @@ static NSDictionary *WABundledFirmware(void) {
     if (!saved) { [self showMessage:@"Could not sync the new diagnostic session. Reopen Settings to retry."]; return; }
     BOOL removed=YES;
     for (NSString *identifier in @[@"net.whatsapp.WhatsApp",@"net.whatsapp.WhatsAppSMB"]) {
-        NSString *home=appContainer(identifier,NULL);
-        NSString *path=WAStatusPathForDocuments(WADocumentsDirectoryForContainer(home));
+        NSString *path=WAStatusPath(identifier);
         if (path.length && unlink(path.fileSystemRepresentation)<0 && errno!=ENOENT) removed=NO;
     }
     [self showMessage:removed?@"Results cleared. Fully close and reopen WhatsApp to collect new results.":@"Old results are invalidated, but a report file could not be removed. Reopen WhatsApp to collect new results."];

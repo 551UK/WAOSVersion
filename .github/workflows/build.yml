@@ -1,56 +1,13 @@
-name: Build rootless package
+name: Build RootHide package
 on:
   push:
-    branches: [main, verify-reporting]
-    paths-ignore: ["README.md"]
+    branches: [roothide]
   workflow_dispatch:
-    inputs:
-      repair_release:
-        description: Republish the existing release without rebuilding
-        type: boolean
-        default: false
-concurrency:
-  group: waosversion-release
-  cancel-in-progress: true
 permissions:
-  contents: write
+  contents: read
 jobs:
-  repair:
-    if: ${{ inputs.repair_release || contains(github.event.head_commit.message, '[repair release]') }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Repair release discoverability
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          release="$(gh api "repos/$GH_REPO/releases/latest")"
-          tag="$(jq -er .tag_name <<< "$release")"
-          id="$(jq -er .id <<< "$release")"
-          jq -e '.draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
-          gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null
-          listed() {
-            gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" | jq -e --arg tag "$tag" 'flatten | any(.[]; .tag_name == $tag and .draft == false)' >/dev/null
-          }
-          if listed; then echo "Release is already discoverable."; exit 0; fi
-          # Preserve the release ID and attached package. Re-publish to refresh the listing.
-          publish() {
-            gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=false -f make_latest=true >/dev/null
-          }
-          trap 'publish || true' EXIT
-          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=true >/dev/null
-          publish
-          trap - EXIT
-          for attempt in 1 2 3 4 5 6; do
-            if listed; then echo "Release is visible in the repository release list."; exit 0; fi
-            sleep 5
-          done
-          echo "::error::Release is published but GitHub still omits it from the release list."
-          exit 1
   build:
-    if: ${{ !inputs.repair_release && !contains(github.event.head_commit.message, '[repair release]') }}
+    if: github.ref == 'refs/heads/roothide'
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -96,13 +53,13 @@ jobs:
       - name: Install Theos and packaging tools
         run: |
           brew install ldid dpkg make
-          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          git clone --recursive https://github.com/roothide/theos.git "$HOME/theos"
           git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/ios-sdks"
           git -C "$RUNNER_TEMP/ios-sdks" sparse-checkout set iPhoneOS16.5.sdk
           cp -R "$RUNNER_TEMP/ios-sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
       - name: Build
-        run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+        run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
       - name: Brand package filename
         shell: bash
         run: |
@@ -114,64 +71,32 @@ jobs:
           version="$(dpkg-deb -f "$package" Version)"
           architecture="$(dpkg-deb -f "$package" Architecture)"
           [[ "$(dpkg-deb -f "$package" Package)" == "uk.local.waosversion" ]]
-          [[ "$architecture" == "iphoneos-arm64" ]]
+          [[ "$architecture" == "iphoneos-arm64e" ]]
           [[ "$version" == "$(awk '/^Version:/ {print $2}' control)" ]]
           dpkg-deb -x "$package" "$RUNNER_TEMP/inspect"
-          binary="$RUNNER_TEMP/inspect/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
+          binary="$RUNNER_TEMP/inspect/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
           lipo "$binary" -verify_arch arm64
-          otool -L "$binary"
+          root="$RUNNER_TEMP/inspect"
+          dpkg-deb -e "$package" "$root/DEBIAN"
+          test ! -e "$root/var/jb"
+          for script in postinst postrm; do
+            test -x "$root/DEBIAN/$script"
+            sh -n "$root/DEBIAN/$script"
+          done
+          for data in DefaultSettings Profile; do
+            plutil -lint "$root/Library/Application Support/WAOSVersion/$data.plist"
+          done
+          prefs="$root/Library/PreferenceBundles/WAOSVersionPrefs.bundle/WAOSVersionPrefs"
+          helper="$root/usr/libexec/waosversion-control"
+          lipo "$prefs" -verify_arch arm64 arm64e
+          lipo "$helper" -verify_arch arm64
+          for file in "$binary" "$prefs" "$helper"; do
+            otool -L "$file"
+          done
+          if LC_ALL=C grep -arlF '/var/jb/' "$root"; then exit 1; fi
           mv "$package" "packages/551uk.waosversion_${version}_${architecture}.deb"
       - uses: actions/upload-artifact@v4
         with:
-          name: WAOSVersion-rootless
+          name: WAOSVersion-roothide
           path: packages/*.deb
           if-no-files-found: error
-      - name: Publish versioned release
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          packages=(packages/*.deb)
-          [[ ${#packages[@]} -eq 1 ]]
-          package="${packages[0]}"
-          version="$(dpkg-deb -f "$package" Version)"
-          tag="v$version"
-          # Create the tag explicitly before creating the release.
-          if gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
-            actual="$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)"
-            [[ "$actual" == "$GITHUB_SHA" ]] || { echo "::error::Existing tag points to a different commit; increment the package version."; exit 1; }
-          else
-            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
-          fi
-          if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then
-            gh release upload "$tag" "$package" --repo "$GH_REPO" --clobber
-          else
-            gh release create "$tag" "$package" --repo "$GH_REPO" --verify-tag --draft --title "WAOSVersion $version" --notes ""
-          fi
-          gh release edit "$tag" --repo "$GH_REPO" --draft=false --prerelease=false --latest
-          release="$(gh api "repos/$GH_REPO/releases/tags/$tag")"
-          jq -e --arg asset "$(basename "$package")" '.draft == false and any(.assets[]; .name == $asset and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
-          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
-      - name: Verify release discoverability
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Do not automatically delete releases or tags: bulk deletion can
-          # leave GitHub's repository release index out of sync.
-          for attempt in 1 2 3 4 5 6; do
-            releases="$(gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100")"
-            if jq -e --arg tag "$RELEASE_TAG" 'flatten | any(.[]; .tag_name == $tag and .draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded"))' <<< "$releases" >/dev/null; then
-              echo "Release is visible in the repository release list."
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "::warning::Package published, but GitHub has not indexed the release. Contact GitHub Support if this persists."

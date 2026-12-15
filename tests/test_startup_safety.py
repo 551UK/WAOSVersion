@@ -16,11 +16,11 @@ assert 'WAReadSettings()' in prefs
 assert 'WAReadSettings()' not in source
 assert 'WAReadSettingsAtPath(WAProcessSettingsPath(),NULL)' in constructor
 header=(root/'WASettings.h').read_text()
-assert 'WASettingsPathForDocuments(WAProcessDocumentsDirectory())' in header
-assert 'WASettingsPathForDocuments(WADocumentsDirectoryForContainer(home))' in prefs
+assert 'return WA_SETTINGS_PATH;' in header
+assert 'WAReadSettingsAtPath(WAProcessSettingsPath(),NULL)' in prefs
 assert 'NSHomeDirectory()' not in header
-assert 'payload[@"WAOSVersionProfile"]=profile' in prefs
-assert 'settings[@"WAOSVersionProfile"]' in constructor
+assert 'dictionaryWithContentsOfFile:WA_PROFILE_PATH' in prefs
+assert 'dictionaryWithContentsOfFile:WA_PROFILE_PATH' in constructor
 assert 'syncSettings(WAReadSettings())' in prefs
 assert 'syncSettings(saved)' in prefs
 assert '[saved isEqualToDictionary:settings]' in prefs

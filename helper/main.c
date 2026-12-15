@@ -5,11 +5,12 @@
 #include <stdio.h>
 #include <string.h>
 #include <errno.h>
-#ifndef WA_DIR
-#define WA_DIR "/var/jb/Library/MobileSubstrate/DynamicLibraries"
-#endif
-#ifndef WA_LOCK
-#define WA_LOCK "/var/jb/var/lib/waosversion/control.lock"
+#ifdef WA_TEST
+#define jbroot(p) (p)
+#else
+#include <roothide.h>
+#define WA_DIR "/Library/MobileSubstrate/DynamicLibraries"
+#define WA_LOCK "/var/lib/waosversion/control.lock"
 #endif
 static uid_t owner(void) {
 #ifdef WA_TEST
@@ -28,11 +29,11 @@ int main(int argc,char **argv) {
 #ifndef WA_TEST
     if (geteuid()!=0 || setgid(0) || setuid(0)) return 77;
 #endif
-    int lock=open(WA_LOCK,O_RDWR|O_NOFOLLOW);
+    int lock=open(jbroot(WA_LOCK),O_RDWR|O_NOFOLLOW);
     struct stat ls;
     if (lock<0 || fstat(lock,&ls) || !S_ISREG(ls.st_mode) || ls.st_uid!=owner() || flock(lock,LOCK_EX|LOCK_NB)) return 73;
-    const char *active=WA_DIR "/WAOSVersion.dylib";
-    const char *inactive=WA_DIR "/WAOSVersion.dylib.disabled";
+    const char *active=jbroot(WA_DIR "/WAOSVersion.dylib");
+    const char *inactive=jbroot(WA_DIR "/WAOSVersion.dylib.disabled");
     int a=regular(active), b=regular(inactive);
     if (a<0 || b<0 || a+b!=1) return 74;
     int on=!strcmp(argv[1],"on");

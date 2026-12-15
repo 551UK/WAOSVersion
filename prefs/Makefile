@@ -1,6 +1,6 @@
 TARGET := iphone:clang:16.5:15.1
 ARCHS = arm64 arm64e
-THEOS_PACKAGE_SCHEME = rootless
+THEOS_PACKAGE_SCHEME = roothide
 include $(THEOS)/makefiles/common.mk
 BUNDLE_NAME = WAOSVersionPrefs
 WAOSVersionPrefs_FILES = WAPreferences.m

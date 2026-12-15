@@ -50,8 +50,7 @@ static void WAWriteStatus(void) {
     @autoreleasepool {
         waDiagWriting=true;
         @try {
-            NSString *documents=WAProcessDocumentsDirectory();
-            NSDictionary *current=WAReadSettingsAtPath(WASettingsPathForDocuments(documents),NULL);
+            NSDictionary *current=WAReadSettingsAtPath(WAProcessSettingsPath(),NULL);
             NSString *generation=WAStatusGeneration(hookSettings);
             // A clear or toggle changes the generation; an older running app
             // cannot publish an accepted report after that change.
@@ -81,7 +80,7 @@ static void WAWriteStatus(void) {
             NSDictionary *report=@{@"schema":@1,@"generation":generation,
                 @"captured":[NSDate date],@"profile":@(atomic_load(&waProfileStatus)),
                 @"optionalCalls":observed,@"states":states,@"calls":calls,@"primary":primary,@"expiryInstall":expiry,@"appVersion":appVersion};
-            NSString *path=WAStatusPathForDocuments(documents);
+            NSString *path=WAStatusPath(NSBundle.mainBundle.bundleIdentifier);
             if (path.length) [report writeToFile:path atomically:YES];
         } @finally {
             waDiagWriting=false;
@@ -710,7 +709,7 @@ __attribute__((constructor)) static void initialize(void) {
         hookSettings=[settings copy];
         BOOL anyHook=NO;
         for (NSString *key in WAHookKeys()) if (WAHookEnabled(settings,key)) anyHook=YES;
-        if (access("/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib.disabled",F_OK)==0) return;
+        if (access(jbroot("/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib.disabled"),F_OK)==0) return;
         if (business && !WASettingBool(settings,@"IncludeBusiness")) return;
         // Missing settings or all switches OFF must install no hooks.
         if (!settings || !anyHook) return;
@@ -754,7 +753,7 @@ __attribute__((constructor)) static void initialize(void) {
         // OS deprecation controls do not depend on a valid spoofed firmware profile.
         if (!anyLegacyHook) { atomic_store(&waProfileStatus,WAProfileNoHooks); return; }
         enabled=YES;
-        id profileValue=settings[@"WAOSVersionProfile"];
+        id profileValue=[NSDictionary dictionaryWithContentsOfFile:WA_PROFILE_PATH];
         NSDictionary *profile=[profileValue isKindOfClass:NSDictionary.class] ? profileValue : nil;
         BOOL deviceMatching=WADeviceMatchingEnabled(settings);
         if (deviceMatching) {

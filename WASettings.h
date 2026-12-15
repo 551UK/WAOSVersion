@@ -1,34 +1,31 @@
 #import <Foundation/Foundation.h>
+#import <TargetConditionals.h>
+#if TARGET_OS_IPHONE
+#include <roothide.h>
+#else
+// Host-only Foundation policy tests.
+#define jbroot(path) (path)
+#endif
 // Separate from the CFPreferences domain: cfprefsd must not overwrite this file.
-#define WA_SETTINGS_PATH @"/var/mobile/Library/Preferences/uk.local.waosversion.settings.plist"
+#define WA_SETTINGS_PATH jbroot(@"/var/mobile/Library/Preferences/uk.local.waosversion.settings.plist")
 static inline NSDictionary *WAReadSettings(void) {
     return [NSDictionary dictionaryWithContentsOfFile:WA_SETTINGS_PATH];
 }
-// WhatsApp reads a verified copy within its own data container, not the
-// external Settings file. Never fall back to implicit defaults on read failure.
-#define WA_PROFILE_PATH @"/var/jb/Library/Application Support/WAOSVersion/Profile.plist"
-static inline NSString *WADocumentsDirectoryForContainer(NSString *home) {
-    if (![home isKindOfClass:NSString.class] || !home.length) return nil;
-    return [home stringByAppendingPathComponent:@"Documents"];
-}
-static inline NSString *WASettingsPathForDocuments(NSString *documents) {
-    if (![documents isKindOfClass:NSString.class] || !documents.length) return nil;
-    return [documents stringByAppendingPathComponent:@"WAOSVersion/settings.plist"];
-}
-// Status snapshots are separate from settings and never contain payload values.
-static inline NSString *WAStatusPathForDocuments(NSString *documents) {
-    if (![documents isKindOfClass:NSString.class] || !documents.length) return nil;
-    return [documents stringByAppendingPathComponent:@"WAOSVersion/hook-status.plist"];
+#define WA_PROFILE_PATH jbroot(@"/Library/Application Support/WAOSVersion/Profile.plist")
+// Never construct a path from an arbitrary bundle identifier.
+static inline NSString *WAStatusPath(NSString *identifier) {
+    if ([identifier isEqual:@"net.whatsapp.WhatsApp"])
+        return jbroot(@"/var/mobile/Library/Preferences/uk.local.waosversion.status.plist");
+    if ([identifier isEqual:@"net.whatsapp.WhatsAppSMB"])
+        return jbroot(@"/var/mobile/Library/Preferences/uk.local.waosversion.business.status.plist");
+    return nil;
 }
 static inline NSString *WAStatusGeneration(NSDictionary *settings) {
     id value=settings[@"StatusGeneration"];
     return [value isKindOfClass:NSString.class] && [value length]>0 && [value length]<=64 ? value : @"legacy";
 }
-static inline NSString *WAProcessDocumentsDirectory(void) {
-    return [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES) firstObject];
-}
 static inline NSString *WAProcessSettingsPath(void) {
-    return WASettingsPathForDocuments(WAProcessDocumentsDirectory());
+    return WA_SETTINGS_PATH;
 }
 static inline NSDictionary *WAReadSettingsAtPath(NSString *path, NSError **error) {
     if (!path.length) {
