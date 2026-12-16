@@ -21,7 +21,7 @@ static int setInjection(BOOL on) {
     char *args[]={(char *)exe,(char *)(on?"on":"off"),NULL};
     pid_t pid; int status=0;
     int error=posix_spawn(&pid,exe,NULL,NULL,args,environ);
-    if (error) return error;
+    if (error) return -error;
     pid_t result; do { result=waitpid(pid,&status,0); } while (result<0 && errno==EINTR);
     if (result<0 || !WIFEXITED(status)) return -1;
     return WEXITSTATUS(status);
@@ -364,7 +364,23 @@ static NSDictionary *WABundledFirmware(void) {
         int result=setInjection([value boolValue]);
         [self reloadSpecifiers];
         if (result || injectionEnabled()!=[value boolValue]) {
-            [self showMessage:[NSString stringWithFormat:@"Injection change failed (code %d). The switch shows the actual dylib state.",result]];
+            NSString *reason = result < 0 ? @"Unable to run the control helper" : @"Injection change failed";
+            switch (result) {
+                case 0: reason = @"Settings could not confirm the switch state"; break;
+                case 73: reason = @"Control lock unavailable"; break;
+                case 77: reason = @"Control helper lacks required privileges"; break;
+                case 80: reason = @"Access denied while checking the files"; break;
+                case 81: reason = @"Could not read file information"; break;
+                case 82: reason = @"Unexpected file type or symbolic link"; break;
+                case 83: reason = @"Unexpected file owner"; break;
+                case 84: reason = @"Both tweak files are missing"; break;
+                case 85: reason = @"Both enabled and disabled files exist"; break;
+                case 86: reason = @"Permission denied while renaming the file"; break;
+                case 87: reason = @"The filesystem is read-only"; break;
+                case 88: reason = @"Could not rename the tweak file"; break;
+                case 89: reason = @"Could not verify the file after renaming"; break;
+            }
+            [self showMessage:[NSString stringWithFormat:@"%@ (code %d).", reason, result]];
         } else {
             [self showMessage:@"Injection file changed. Respring, then fully close and reopen WhatsApp. An already running process keeps its loaded code until it exits."];
         }

@@ -20,8 +20,9 @@ with tempfile.TemporaryDirectory() as tmp:
         assert subprocess.run([str(exe),'off'],timeout=2).returncode==73
         assert active.exists() and not inactive.exists()
     inactive.write_bytes(b'ambiguous')
-    assert run('off')!=0 and active.exists()
+    assert run('off')==85 and active.exists()
     inactive.unlink(); active.unlink()
+    assert run('on')==84
     outside=d/'outside'; outside.write_bytes(b'untouched'); active.symlink_to(outside)
-    assert run('off')!=0 and outside.read_bytes()==b'untouched'
+    assert run('off')==82 and outside.read_bytes()==b'untouched'
 print('Physical injection control: PASS')

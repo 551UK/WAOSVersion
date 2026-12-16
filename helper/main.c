@@ -21,8 +21,9 @@ static uid_t owner(void) {
 }
 static int regular(const char *p) {
     struct stat s;
-    if (lstat(p,&s)) return errno==ENOENT ? 0 : -1;
-    return S_ISREG(s.st_mode) && s.st_uid==owner() ? 1 : -1;
+    if (lstat(p,&s)) return errno==ENOENT ? 0 : (errno==EACCES || errno==EPERM ? -80 : -81);
+    if (!S_ISREG(s.st_mode)) return -82;
+    return s.st_uid==owner() ? 1 : -83;
 }
 int main(int argc,char **argv) {
     if (argc!=2 || (strcmp(argv[1],"on") && strcmp(argv[1],"off"))) return 64;
@@ -35,10 +36,17 @@ int main(int argc,char **argv) {
     const char *active=jbroot(WA_DIR "/WAOSVersion.dylib");
     const char *inactive=jbroot(WA_DIR "/WAOSVersion.dylib.disabled");
     int a=regular(active), b=regular(inactive);
-    if (a<0 || b<0 || a+b!=1) return 74;
+    if (a<0) return -a;
+    if (b<0) return -b;
+    if (!a && !b) return 84;
+    if (a && b) return 85;
     int on=!strcmp(argv[1],"on");
     if ((on && b) || (!on && a)) {
-        if (rename(on?inactive:active,on?active:inactive)) return 74;
+        if (rename(on?inactive:active,on?active:inactive)) {
+            if (errno==EACCES || errno==EPERM) return 86;
+            if (errno==EROFS) return 87;
+            return 88;
+        }
     }
-    return regular(on?active:inactive)==1 && regular(on?inactive:active)==0 ? 0 : 74;
+    return regular(on?active:inactive)==1 && regular(on?inactive:active)==0 ? 0 : 89;
 }

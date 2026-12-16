@@ -1,6 +1,6 @@
 Package: uk.local.waosversion
 Name: WAOSVersion (RootHide)
-Version: 0.3.88+roothide1
+Version: 0.3.88+roothide2
 Architecture: iphoneos-arm64e
 Description: Experimental jailbreak tweak that spoofs iOS version identifiers within WhatsApp to help maintain compatibility on older iOS versions.
 Maintainer: 551UK
