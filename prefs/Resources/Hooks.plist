@@ -26,7 +26,7 @@
 			<key>label</key>
 			<string>Spoof Update-Required Banner</string>
 			<key>waDescription</key>
-			<string>Spoofs WhatsApp's own update-required decision: reports the platform as supported and the banner as not eligible, and forces off its deprecation-banner flags, so the app never decides to build the "iOS update required" banner. This is the spoof, not a hide — if it works the banner never appears. Off by default so you can confirm it in isolation.</string>
+			<string>Makes WhatsApp rule the banner ineligible and the OS supported, so it never builds it.</string>
 			<key>waSubtitle</key>
 			<string>Decision-level spoof</string>
 		</dict>
@@ -44,7 +44,7 @@
 			<key>label</key>
 			<string>Hide Update-Required Banner</string>
 			<key>waDescription</key>
-			<string>Hides the rendered "iOS update required" banner view at the top of your chats, whatever made WhatsApp draw it. Turn this off to test whether the spoof alone keeps the banner away.</string>
+			<string>Hides the rendered update-required banner view, whatever made WhatsApp draw it.</string>
 			<key>waSubtitle</key>
 			<string>Chat list reminder</string>
 		</dict>
