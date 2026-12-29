@@ -731,6 +731,30 @@ static void WAPublishExtensionSettings(NSDictionary *settings, BOOL business) {
         withIntermediateDirectories:YES attributes:nil error:NULL];
     [settings writeToFile:path atomically:YES];
 }
+// The "iOS update required / unsupported OS" chat-list banner is drawn when
+// WhatsApp's own A/B flags say so: ios_deprecation_banner_enabled and the
+// fpm_unsupported_os_notice flags on WAABProperties. On a real old OS the
+// server can set these even though the local WAIsPlatformDeprecated() check
+// (iOS >= 15.5) is satisfied, so the OS spoof alone need not clear them. Force
+// the gates off directly, the same way the legacy-camera flag is overridden.
+static BOOL reportBannerDisabled(id receiver, SEL selector) { return NO; }
+static void installUpdateBannerProperties(void) {
+    if (!hookEnabled(@"HookUpdateBannerProperties")) return;
+    Class cls=NSClassFromString(@"WAABProperties");
+    if (!cls) return;
+    NSArray *flags=@[@"ios_deprecation_banner_enabled",
+                     @"ios_fpm_unsupported_os_notice_enabled",
+                     @"ios_fpm_unsupported_os_notice_enabled_prechatd"];
+    for (NSString *name in flags) {
+        SEL sel=NSSelectorFromString(name);
+        Method method=class_getInstanceMethod(cls,sel);
+        if (!method || method_getNumberOfArguments(method)!=2) continue;
+        char ret[16]={0};
+        method_getReturnType(method,ret,sizeof(ret));
+        if (strcmp(ret,"B") && strcmp(ret,"c")) continue;  // boolean getters only
+        class_replaceMethod(cls,sel,(IMP)reportBannerDisabled,method_getTypeEncoding(method));
+    }
+}
 static void installReportedOSStrings(void) {
     if (!enabled || !version.length) return;
     // Darwin kernel release reported by uname(); approximate, so it is opt-in.
@@ -881,5 +905,6 @@ __attribute__((constructor)) static void initialize(void) {
         installByName();
         installOptionalReporting();
         installReportedOSStrings();
+        installUpdateBannerProperties();
     }
 }

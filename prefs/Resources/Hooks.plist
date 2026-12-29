@@ -18,6 +18,24 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
+			<string>HookUpdateBannerProperties</string>
+			<key>label</key>
+			<string>Hide Update-Required Banner</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>ios_deprecation_banner_enabled</string>
+			<key>waDescription</key>
+			<string>Forces off WhatsApp's own flags that draw the "iOS update required" banner and unsupported-OS notice.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
 			<string>HookPayloadVersion</string>
 			<key>label</key>
 			<string>App Payload Version</string>
