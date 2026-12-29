@@ -126,19 +126,8 @@ jobs:
           name: WAOSVersion-rootless
           path: packages/*.deb
           if-no-files-found: error
-      - name: Publish extension beta
-        if: github.ref_name == 'extension-and-uname-spoofing' && contains(github.event.head_commit.message, '[publish beta]')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          package=$(ls packages/*.deb)
-          version=$(dpkg-deb -f "$package" Version)
-          tag="v${version/\~/-}"
-          gh release create "$tag" "$package" --target "$GITHUB_SHA" --prerelease --latest=false --title "WAOSVersion $version (Rootless)" --notes "Extension and uname spoofing beta for rootless jailbreaks."
-          gh release view "$tag" --json assets,isDraft,isPrerelease | jq -e --arg file "$(basename "$package")" '.isPrerelease and (.isDraft == false) and any(.assets[]; .name == $file and .size > 0 and .state == "uploaded")'
       - name: Publish versioned release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || (github.ref_name == 'extension-and-uname-spoofing' && contains(github.event.head_commit.message, '[publish release]'))
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -168,7 +157,7 @@ jobs:
           jq -e --arg asset "$(basename "$package")" '.draft == false and any(.assets[]; .name == $asset and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
           echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
       - name: Verify release discoverability
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || (github.ref_name == 'extension-and-uname-spoofing' && contains(github.event.head_commit.message, '[publish release]'))
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
