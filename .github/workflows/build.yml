@@ -49,56 +49,14 @@ jobs:
           done
           echo "::error::Release is published but GitHub still omits it from the release list."
           exit 1
-  host-tests:
-    continue-on-error: true
-    permissions:
-      contents: read
-    if: ${{ !inputs.repair_release && !contains(github.event.head_commit.message, '[repair release]') }}
-    runs-on: macos-15-intel
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check sysctl buffer contract
-        run: python3 tests/test_sysctl_contract.py
-      - name: Check low-level hook safety
-        run: python3 tests/test_hook_safety.py
-      - name: Check scoped file hook safety
-        run: python3 tests/test_file_policy.py
-      - name: Check device firmware matching
-        run: python3 tests/test_device_matching.py
-      - name: Check startup safety
-        run: python3 tests/test_startup_safety.py
-      - name: Check OS-only hook scope
-        run: python3 tests/test_os_only_scope.py
-      - name: Check physical injection control
-        run: python3 tests/test_injection_control.py
-      - name: Check individual hook switches
-        run: python3 tests/test_hook_switches.py
-      - name: Check all-OFF safety and real preference semantics
-        run: |
-          python3 tests/test_safe_off.py
-          clang -fobjc-arc -framework Foundation -I. tests/settings_policy.m -o /tmp/wa-settings-policy
-          /tmp/wa-settings-policy
-          python3 tests/test_install_matrix.py
-      - name: Check default-off status-only diagnostics
-        run: python3 tests/test_no_logging.py
-      - name: Check restored sysctlbyname and import rebinding
-        run: |
-          python3 tests/test_sysctlbyname.py
-          python3 tests/test_rebinding.py
-      - name: Check OS deprecation controls and shared exports
-        run: python3 tests/test_deprecation.py
-      - name: Check experimental reporting controls
-        run: python3 tests/test_experimental_reporting.py
-      - name: Check build-expiry controls
-        run: python3 tests/test_build_expiry.py
-      - name: Check HTTP user-agent iOS field
-        run: python3 tests/test_http_user_agent.py
-      - name: Check reporting callbacks
-        run: |
-          python3 tests/test_optional.py
   build:
+    # The Settings/Preferences bundle must ship a real arm64e slice (Preferences is
+    # an arm64e system process). Only Apple's Xcode linker stamps the versioned
+    # arm64e ABI that iOS authenticates; Linux cross-toolchains (ld64-609) emit an
+    # unversioned "preview" arm64e that crashes on load. So this job MUST run on
+    # macOS. Do not move it back to a Linux runner.
     if: ${{ !inputs.repair_release && !contains(github.event.head_commit.message, '[repair release]') }}
-    runs-on: ubuntu-24.04
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Run portable contract tests
@@ -107,14 +65,30 @@ jobs:
           for test in sysctl_contract hook_safety file_policy device_matching startup_safety os_only_scope injection_control hook_switches safe_off no_logging sysctlbyname experimental_reporting; do
             python3 "tests/test_$test.py"
           done
-      - name: Install Theos and Linux iOS toolchain
-        uses: Randomblock1/theos-action@184d67154adbc25eb9b11694b9a51fdb55dee51d
-        timeout-minutes: 8
-      - name: Build rootless package
+      - name: Run host-linked contract tests (Foundation)
         run: |
+          set -eu
+          clang -fobjc-arc -framework Foundation -I. tests/settings_policy.m -o "$RUNNER_TEMP/wa-settings-policy"
+          "$RUNNER_TEMP/wa-settings-policy"
+          for test in install_matrix optional rebinding deprecation build_expiry http_user_agent; do
+            python3 "tests/test_$test.py"
+          done
+      - name: Install build tooling
+        run: brew install ldid dpkg make
+      - name: Set up Theos and the iOS 16.5 SDK
+        run: |
+          set -eu
+          git clone --quiet --recursive https://github.com/theos/theos.git "$HOME/theos"
+          git clone --quiet --depth 1 https://github.com/theos/sdks.git "$HOME/sdks"
+          cp -R "$HOME/sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
+          rm -rf "$HOME/sdks"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+      - name: Build rootless package (Xcode toolchain)
+        run: |
+          set -eu
           test -d "$THEOS/sdks/iPhoneOS16.5.sdk"
-          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
-      - name: Brand package filename
+          gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+      - name: Brand package filename and verify slices
         shell: bash
         run: |
           set -euo pipefail
@@ -130,13 +104,12 @@ jobs:
           dpkg-deb -x "$package" "$RUNNER_TEMP/inspect"
           binary="$RUNNER_TEMP/inspect/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
           file "$binary" | grep -i arm64
-          objdump=$(find /usr/lib/llvm-*/bin -name llvm-objdump -print -quit 2>/dev/null || true)
-          if [[ -z "$objdump" ]]; then
-            sudo apt-get update -qq
-            sudo apt-get install -y llvm-18
-            objdump=/usr/bin/llvm-objdump-18
-          fi
-          "$objdump" --macho --dylibs-used "$binary"
+          otool -L "$binary"
+          # The preference bundle loads into the arm64e Preferences process, so it
+          # MUST carry an arm64e slice. Fail the build if it does not.
+          prefs="$RUNNER_TEMP/inspect/var/jb/Library/PreferenceBundles/WAOSVersionPrefs.bundle/WAOSVersionPrefs"
+          lipo -archs "$prefs"
+          lipo -archs "$prefs" | tr ' ' '\n' | grep -qx arm64e
           mv "$package" "packages/551uk.waosversion_${version}_${architecture}.deb"
       - uses: actions/upload-artifact@v4
         with:
