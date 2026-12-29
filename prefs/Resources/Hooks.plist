@@ -28,7 +28,7 @@
 			<key>waDescription</key>
 			<string>Makes WhatsApp rule the banner ineligible and the OS supported, so it never builds it.</string>
 			<key>waSubtitle</key>
-			<string>Decision-level spoof</string>
+			<string>WADeprecationBanner.supportedPlatform</string>
 		</dict>
 		<dict>
 			<key>cell</key>
