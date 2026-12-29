@@ -230,7 +230,7 @@
 			<key>label</key>
 			<string>EXTENSIONS</string>
 			<key>footerText</key>
-			<string>Also spoof inside WhatsApp's app extensions, such as the Notification Service that receives messages in the background. These report the OS to WhatsApp's servers even when the app is closed. Off by default: enable it, then watch that notifications still arrive. Reopen WhatsApp after changing this.</string>
+			<string>Also spoof inside WhatsApp's app extensions, such as the Notification Service that receives messages in the background. These report the OS to WhatsApp's servers even when the app is closed. Reopen WhatsApp after changing this.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
