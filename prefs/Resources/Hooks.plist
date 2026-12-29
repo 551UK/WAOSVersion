@@ -46,7 +46,7 @@
 			<key>waDescription</key>
 			<string>Hides the rendered update-required banner view, whatever made WhatsApp draw it.</string>
 			<key>waSubtitle</key>
-			<string>Chat list reminder</string>
+			<string>UIView.didMoveToWindow</string>
 		</dict>
 		<dict>
 			<key>cell</key>
