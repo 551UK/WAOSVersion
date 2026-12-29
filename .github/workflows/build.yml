@@ -73,15 +73,14 @@ jobs:
           for test in install_matrix optional rebinding deprecation build_expiry http_user_agent; do
             python3 "tests/test_$test.py"
           done
-      - name: Install build tooling
-        run: brew install ldid dpkg make
-      - name: Set up Theos and the iOS 16.5 SDK
+      - name: Install Theos and packaging tools
         run: |
           set -eu
-          git clone --quiet --recursive https://github.com/theos/theos.git "$HOME/theos"
-          git clone --quiet --depth 1 https://github.com/theos/sdks.git "$HOME/sdks"
-          cp -R "$HOME/sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
-          rm -rf "$HOME/sdks"
+          brew install ldid dpkg make
+          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/ios-sdks"
+          git -C "$RUNNER_TEMP/ios-sdks" sparse-checkout set iPhoneOS16.5.sdk
+          cp -R "$RUNNER_TEMP/ios-sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
       - name: Build rootless package (Xcode toolchain)
         run: |
