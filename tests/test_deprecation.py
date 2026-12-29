@@ -80,7 +80,8 @@ assert ctor.index('if (!settings || !anyHook) return;') < ctor.index('installDep
 resolver=s.split('static void *deprecationImportTarget(const char *name) {',1)[1].split('\n}',1)[0]
 assert 'dladdr(' in resolver and '/SharedModules.framework/SharedModules' in resolver
 assert 'WAHookTargetSupported' not in resolver
-installer=s[s.index('static void installDeprecationImports('):s.index('__attribute__((constructor))')]
+installer_start=s.index('static void installDeprecationImports(')
+installer=s[installer_start:s.index('\n}',installer_start)+2]
 program=r'''
 #import <Foundation/Foundation.h>
 #import "WASettings.h"
