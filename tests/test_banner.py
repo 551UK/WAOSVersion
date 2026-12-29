@@ -183,7 +183,18 @@ int main(void) { @autoreleasepool {
     notice.hidden=NO;
     UITableViewCell *cell=[UITableViewCell new]; cell.subviews=@[notice];
     chats.viewIfLoaded=cell; label.text=@"iOS Update Required";
+    // The periodic layout walk still skips cells for speed, so it does not
+    // hide a banner nested inside one.
     [chats viewDidLayoutSubviews]; assert(!notice.hidden);
+    // But a banner inside a cell IS caught by walking up responders when it
+    // enters the window: the cell no longer bails the search (only nav/tab
+    // bars do). This is the path that hides WhatsApp's cell-hosted banner.
+    notice.nextResponder=cell; cell.nextResponder=chats; notice.window=notice;
+    [notice didMoveToWindow]; assert(notice.hidden);
+    // A nav bar in the responder chain still suppresses hiding.
+    notice.hidden=NO; UINavigationBar *bar=[UINavigationBar new];
+    notice.nextResponder=bar; bar.nextResponder=chats; notice.window=notice;
+    [notice didMoveToWindow]; assert(!notice.hidden);
 } return 0; }
 '''
 with tempfile.TemporaryDirectory() as directory:

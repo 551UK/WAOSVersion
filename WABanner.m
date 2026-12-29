@@ -133,7 +133,10 @@ static BOOL isAcknowledgement(NSString *title) {
 }
 
 static BOOL containsUpdateMessage(UIView *view, NSUInteger depth) {
-    if (depth > 8 || skipContent(view)) return NO;
+    // The root may itself be a banner cell; only skip nested cells so the walk
+    // does not recurse into every chat row.
+    if (!view || depth > 10) return NO;
+    if (depth > 0 && skipContent(view)) return NO;
     NSString *text=nil;
     if ([view isKindOfClass:UILabel.class]) text=((UILabel *)view).text;
     else if ([view isKindOfClass:UITextView.class]) text=((UITextView *)view).text;
@@ -154,6 +157,10 @@ static BOOL isChatList(UIViewController *controller) {
 }
 
 static void updateBanners(UIView *view, NSUInteger depth) {
+    // The periodic chat-list walk still skips cells for speed (it would other-
+    // wise traverse every chat row on each layout). Cell-hosted banners are
+    // instead caught by the event-driven didMoveToWindow path below, which
+    // starts at the banner view itself.
     if (!view || depth > 12 || skipContent(view)) return;
     if (isNoticeView(view)) {
         BOOL owned=objc_getAssociatedObject(view,&hiddenByWAOSVersion)!=nil;
@@ -173,6 +180,7 @@ static void updateBanners(UIView *view, NSUInteger depth) {
 }
 
 static BOOL bannerIneligible(id receiver, SEL command) { return NO; }
+static BOOL bannerPlatformSupported(id receiver, SEL command) { return YES; }
 static void ignoreExpiryWarning(id receiver, SEL command, id sender) {}
 static void ignoreDatedExpiryWarning(id receiver, SEL command, id sender, id date) {}
 
@@ -197,7 +205,17 @@ void WAInstallExpiryWarningFilter(void) {
 
 // Run after the chat list lays out its notices, including notices added after launch.
 void WAInstallChatListBannerFilter(void) {
-    installNoticeMethod(NSClassFromString(@"WADeprecationBanner"),NSSelectorFromString(@"isEligible"),(IMP)bannerIneligible,2,YES);
+    // Neutralise the banner model's eligibility directly. The deprecation
+    // banner reports an unsupported platform from a cached server flag, which
+    // the OS spoof cannot clear, so force supportedPlatform YES (platform is
+    // fine) and isEligible / isNotifiable NO. The green chat-list banner is a
+    // sibling class, so cover both by name.
+    for (NSString *name in @[@"WADeprecationBanner",@"WABannersMain.GreenAlertBanner"]) {
+        Class cls=NSClassFromString(name);
+        installNoticeMethod(cls,NSSelectorFromString(@"isEligible"),(IMP)bannerIneligible,2,YES);
+        installNoticeMethod(cls,NSSelectorFromString(@"isNotifiable"),(IMP)bannerIneligible,2,YES);
+        installNoticeMethod(cls,NSSelectorFromString(@"supportedPlatform"),(IMP)bannerPlatformSupported,2,YES);
+    }
     SEL attached=@selector(didMoveToWindow);
     Method move=class_getInstanceMethod(UIView.class,attached);
     IMP previous=method_getImplementation(move);
@@ -205,7 +223,10 @@ void WAInstallChatListBannerFilter(void) {
         ((void (*)(id,SEL))previous)(view,attached);
         if (!view.window || !isNoticeView(view)) return;
         for (UIResponder *parent=view.nextResponder;parent;parent=parent.nextResponder) {
-            if ([parent isKindOfClass:UIView.class] && skipContent((UIView *)parent)) return;
+            // Bail inside a nav/tab bar, but NOT inside a cell: the chat-list
+            // update banner lives in a cell, and bailing there was why a
+            // dynamically-added banner was never hidden.
+            if ([parent isKindOfClass:UINavigationBar.class] || [parent isKindOfClass:UITabBar.class]) return;
             if ([parent isKindOfClass:UIViewController.class]) {
                 if (isChatList((UIViewController *)parent)) updateBanners(view,0);
                 return;
