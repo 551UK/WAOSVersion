@@ -7,6 +7,16 @@ static inline NSDictionary *WAReadSettings(void) {
 // WhatsApp reads a verified copy within its own data container, not the
 // external Settings file. Never fall back to implicit defaults on read failure.
 #define WA_PROFILE_PATH @"/var/jb/Library/Application Support/WAOSVersion/Profile.plist"
+// App extensions (Notification/Service/Share/…) have their own data containers that
+// the preferences helper cannot reach. The main app publishes the active settings,
+// with the firmware profile already embedded, into the shared App Group container
+// that both the app and its extensions are entitled to; the extension reads it there.
+static inline NSString *WAGroupActivePath(BOOL business) {
+    NSString *group=business ? @"group.net.whatsapp.WhatsAppSMB.shared" : @"group.net.whatsapp.WhatsApp.shared";
+    NSURL *url=[NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:group];
+    if (![url isKindOfClass:NSURL.class] || !url.isFileURL) return nil;
+    return [url.path stringByAppendingPathComponent:@"WAOSVersion/active.plist"];
+}
 static inline NSString *WADocumentsDirectoryForContainer(NSString *home) {
     if (![home isKindOfClass:NSString.class] || !home.length) return nil;
     return [home stringByAppendingPathComponent:@"Documents"];
@@ -115,7 +125,7 @@ static inline NSArray *WANoticeKeys(void) {
     return @[@"HookExpiryScreen"];
 }
 static inline NSArray *WAExtraLocalKeys(void) {
-    return @[@"HookNumericVersion",@"HookVersionFile",@"HookVersionURL",@"HookVersionFopen",@"HookVersionStream"];
+    return @[@"HookNumericVersion",@"HookVersionFile",@"HookVersionURL",@"HookVersionFopen",@"HookVersionStream",@"HookUname"];
 }
 static inline NSArray *WALocalKeys(void) {
     return [@[@"HookDeviceVersion",@"HookProcessVersion",@"HookNamedProductVersion",
@@ -181,7 +191,7 @@ static inline NSArray *WAPrimaryHookKeys(void) {
 static inline NSDictionary *WAActiveSettings(NSDictionary *settings) {
     if (![settings isKindOfClass:NSDictionary.class]) return nil;
     NSMutableDictionary *active=[NSMutableDictionary dictionary];
-    NSArray *keys=[WAHookKeys() arrayByAddingObjectsFromArray:@[@"LocalEnabled",@"ApplicationEnabled",@"IncludeBusiness",@"DeviceSpecificVersion",@"ManualFirmware",@"StatusDiagnostics",@"StatusGeneration"]];
+    NSArray *keys=[WAHookKeys() arrayByAddingObjectsFromArray:@[@"LocalEnabled",@"ApplicationEnabled",@"ExtensionsEnabled",@"IncludeBusiness",@"DeviceSpecificVersion",@"ManualFirmware",@"StatusDiagnostics",@"StatusGeneration"]];
     for (NSString *key in keys) {
         id value=settings[key];
         if (value) active[key]=value;

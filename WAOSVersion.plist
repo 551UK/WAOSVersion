@@ -8,6 +8,12 @@
 		<array>
 			<string>net.whatsapp.WhatsApp</string>
 			<string>net.whatsapp.WhatsAppSMB</string>
+			<string>net.whatsapp.WhatsApp.ServiceExtension</string>
+			<string>net.whatsapp.WhatsApp.NotificationExtension</string>
+			<string>net.whatsapp.WhatsApp.ShareExtension</string>
+			<string>net.whatsapp.WhatsAppSMB.ServiceExtension</string>
+			<string>net.whatsapp.WhatsAppSMB.NotificationExtension</string>
+			<string>net.whatsapp.WhatsAppSMB.ShareExtension</string>
 		</array>
 	</dict>
 </dict>

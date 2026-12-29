@@ -82,6 +82,8 @@
 	<true/>
 	<key>ApplicationEnabled</key>
 	<true/>
+	<key>ExtensionsEnabled</key>
+	<false/>
 	<key>HookNumericVersion</key>
 	<true/>
 	<key>HookVersionFile</key>
@@ -92,5 +94,7 @@
 	<true/>
 	<key>HookVersionStream</key>
 	<true/>
+	<key>HookUname</key>
+	<false/>
 </dict>
 </plist>

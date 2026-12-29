@@ -8,6 +8,7 @@
 #include <mach-o/dyld.h>
 #include <mach-o/getsect.h>
 #include <sys/sysctl.h>
+#include <sys/utsname.h>
 #include <errno.h>
 #include <string.h>
 #include <unistd.h>
@@ -699,19 +700,80 @@ static void installDeprecationImports(void) {
     if (count) wa_rebind_symbols(bindings,count);
 }
 
+// Additional OS-version *reporting* surfaces, kept strictly to values the app
+// discloses (in logs, telemetry and request metadata). Availability gates such
+// as -isOperatingSystemAtLeastVersion: and _availability_version_check are left
+// truthful on purpose, so the app never calls an API the installed OS lacks.
+static int (*originalUname)(struct utsname *);
+static int spoofedUname(struct utsname *out) {
+    int result=originalUname ? originalUname(out) : -1;
+    if (result==0 && enabled && out) {
+        // Map the target iOS major to its Darwin kernel major where known.
+        long major=targetVersion.majorVersion, darwin=0;
+        if (major>=26) darwin=major-1;              // iOS 26 -> Darwin 25, and up.
+        else if (major>=13 && major<=18) darwin=major+6; // iOS 13-18 -> Darwin 19-24.
+        if (darwin>0) {
+            char release[sizeof(out->release)];
+            int n=snprintf(release,sizeof(release),"%ld.%ld.0",darwin,(long)targetVersion.minorVersion);
+            if (n>0 && (size_t)n<sizeof(release)) memcpy(out->release,release,(size_t)n+1);
+        }
+    }
+    return result;
+}
+// Mirror the active settings (profile embedded) into the shared App Group so the
+// app's extensions can read the same configuration. Best-effort and idempotent.
+static void WAPublishExtensionSettings(NSDictionary *settings, BOOL business) {
+    if (![settings isKindOfClass:NSDictionary.class]) return;
+    NSString *path=WAGroupActivePath(business);
+    if (!path.length) return;
+    if ([WAReadSettingsAtPath(path,NULL) isEqualToDictionary:settings]) return;
+    [NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent
+        withIntermediateDirectories:YES attributes:nil error:NULL];
+    [settings writeToFile:path atomically:YES];
+}
+static void installReportedOSStrings(void) {
+    if (!enabled || !version.length) return;
+    // Darwin kernel release reported by uname(); approximate, so it is opt-in.
+    if (hookEnabled(@"HookUname")) {
+        originalUname=dlsym(RTLD_DEFAULT,"uname");
+        if (originalUname && originalUname!=spoofedUname) {
+            struct wa_rebinding binding={"uname",(void *)spoofedUname};
+            wa_rebind_symbols(&binding,1);
+        }
+    }
+}
+
 __attribute__((constructor)) static void initialize(void) {
     @autoreleasepool {
         NSString *bundleID=NSBundle.mainBundle.bundleIdentifier;
-        BOOL business=[bundleID isEqual:@"net.whatsapp.WhatsAppSMB"];
-        if (![bundleID isEqual:@"net.whatsapp.WhatsApp"] && !business) return;
+        BOOL mainApp=[bundleID isEqual:@"net.whatsapp.WhatsApp"];
+        BOOL smbApp=[bundleID isEqual:@"net.whatsapp.WhatsAppSMB"];
+        // App extensions carry a suffixed bundle id (e.g. .ServiceExtension).
+        BOOL waExtension=!mainApp && [bundleID hasPrefix:@"net.whatsapp.WhatsApp."];
+        BOOL smbExtension=!smbApp && [bundleID hasPrefix:@"net.whatsapp.WhatsAppSMB."];
+        if (!mainApp && !smbApp && !waExtension && !smbExtension) return;
+        BOOL extension=waExtension || smbExtension;
+        BOOL business=smbApp || smbExtension;
         // Physical loader state is authoritative. Old Enabled preferences are ignored.
         // This guard also protects against a loader that cached the old filename.
         NSDictionary *settings=WAReadSettingsAtPath(WAProcessSettingsPath(),NULL);
+        // Extensions cannot see the per-container copy; they read the active copy
+        // (settings with the firmware profile embedded) that the main app publishes
+        // into the shared App Group container both processes are entitled to.
+        if (!settings && extension) settings=WAReadSettingsAtPath(WAGroupActivePath(business),NULL);
         hookSettings=[settings copy];
         BOOL anyHook=NO;
         for (NSString *key in WAHookKeys()) if (WAHookEnabled(settings,key)) anyHook=YES;
         if (access("/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib.disabled",F_OK)==0) return;
         if (business && !WASettingBool(settings,@"IncludeBusiness")) return;
+        // Extension spoofing is opt-in: it is off unless explicitly enabled.
+        if (extension && !WASettingBool(settings,@"ExtensionsEnabled")) return;
+        // In the main app, mirror the active settings to the App Group so extensions
+        // can pick them up. Off the launch path, and only when extensions are enabled.
+        if (!extension && WASettingBool(settings,@"ExtensionsEnabled")) {
+            NSDictionary *published=settings;
+            dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{ WAPublishExtensionSettings(published,business); });
+        }
         // Missing settings or all switches OFF must install no hooks.
         if (!settings || !anyHook) return;
         if (!WAHasHookConfiguration(settings)) return;
@@ -746,9 +808,11 @@ __attribute__((constructor)) static void initialize(void) {
                 WAExpiryDiagSet(7,WAExpiryRequested);
             } else WAExpiryDiagSet(7,WAExpiryUnavailable);
         } else if (hookEnabled(@"HookAppExpiryDate")) WAExpiryDiagSet(7,WAExpiryUnavailable);
-        WAInstallUpdateAlertFilter(hookEnabled(@"HookUpdateAlert"),hookEnabled(@"HookExpiryScreen"));
-        if (hookEnabled(@"HookHideUpdateBanner")) WAInstallChatListBannerFilter();
-        if (hookEnabled(@"HookExpiryWarning")) WAInstallExpiryWarningFilter();
+        // User-facing banner, alert and expiry-screen filters have no role in an
+        // extension process; only the version and reporting hooks run there.
+        if (!extension) WAInstallUpdateAlertFilter(hookEnabled(@"HookUpdateAlert"),hookEnabled(@"HookExpiryScreen"));
+        if (!extension && hookEnabled(@"HookHideUpdateBanner")) WAInstallChatListBannerFilter();
+        if (!extension && hookEnabled(@"HookExpiryWarning")) WAInstallExpiryWarningFilter();
         BOOL anyLegacyHook=NO;
         for (NSString *key in WALegacyHookKeys()) if (WAHookEnabled(settings,key)) anyLegacyHook=YES;
         // OS deprecation controls do not depend on a valid spoofed firmware profile.
@@ -816,5 +880,6 @@ __attribute__((constructor)) static void initialize(void) {
         if (hookEnabled(@"HookVersionURL")) installVersionDictionary(NSDictionary.class,NSSelectorFromString(@"dictionaryWithContentsOfURL:"));
         installByName();
         installOptionalReporting();
+        installReportedOSStrings();
     }
 }

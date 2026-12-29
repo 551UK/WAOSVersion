@@ -196,6 +196,24 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookUname</string>
+			<key>label</key>
+			<string>Kernel Version (uname)</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>uname · kernel release</string>
+			<key>waDescription</key>
+			<string>Reports a Darwin kernel release consistent with the target iOS version. Approximate, so off by default.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>QUICK CONTROLS</string>
