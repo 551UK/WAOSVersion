@@ -51,7 +51,7 @@ jobs:
           exit 1
   build:
     if: ${{ !inputs.repair_release && !contains(github.event.head_commit.message, '[repair release]') }}
-    runs-on: macos-26
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Check sysctl buffer contract
