@@ -135,8 +135,11 @@ int main(void) { @autoreleasepool {
     WADeprecationBanner *banner=[WADeprecationBanner new];
     WARootViewController *root=[WARootViewController new];
     assert(banner.isEligible);
-    WAInstallChatListBannerFilter();
+    // The decision-level spoof is a separate function (separate toggle) from
+    // the view-hide filter, so hide and spoof can be tested independently.
+    WAInstallBannerEligibilitySpoof();
     assert(!banner.isEligible);
+    WAInstallChatListBannerFilter();
     [root showWarningIfBuildExpiredFrom:nil];
     [root showWarningIfBuildExpiredFrom:nil appExpirationDate:nil];
     assert(reminders==2);

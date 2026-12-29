@@ -203,19 +203,27 @@ void WAInstallExpiryWarningFilter(void) {
     installNoticeMethod(root,NSSelectorFromString(@"showWarningIfBuildExpiredFrom:appExpirationDate:"),(IMP)ignoreDatedExpiryWarning,4,NO);
 }
 
-// Run after the chat list lays out its notices, including notices added after launch.
-void WAInstallChatListBannerFilter(void) {
-    // Neutralise the banner model's eligibility directly. The deprecation
-    // banner reports an unsupported platform from a cached server flag, which
-    // the OS spoof cannot clear, so force supportedPlatform YES (platform is
-    // fine) and isEligible / isNotifiable NO. The green chat-list banner is a
-    // sibling class, so cover both by name.
+// Decision-level spoof (gated by its own toggle, separate from the view hide
+// below). Make WhatsApp's own banner model report that the platform is
+// supported and the banner is not eligible, so its code never decides to build
+// the "iOS update required" banner in the first place. The deprecation banner
+// reports an unsupported platform from a cached server flag the OS spoof cannot
+// clear, so force supportedPlatform YES (platform is fine) and isEligible /
+// isNotifiable NO. The green chat-list banner is a sibling class, so cover both
+// by name. This is spoofing the decision, not hiding the rendered view.
+void WAInstallBannerEligibilitySpoof(void) {
     for (NSString *name in @[@"WADeprecationBanner",@"WABannersMain.GreenAlertBanner"]) {
         Class cls=NSClassFromString(name);
         installNoticeMethod(cls,NSSelectorFromString(@"isEligible"),(IMP)bannerIneligible,2,YES);
         installNoticeMethod(cls,NSSelectorFromString(@"isNotifiable"),(IMP)bannerIneligible,2,YES);
         installNoticeMethod(cls,NSSelectorFromString(@"supportedPlatform"),(IMP)bannerPlatformSupported,2,YES);
     }
+}
+
+// Run after the chat list lays out its notices, including notices added after
+// launch. This path ONLY hides the rendered banner view; the decision-level
+// spoof above is separate and gated by a different toggle.
+void WAInstallChatListBannerFilter(void) {
     SEL attached=@selector(didMoveToWindow);
     Method move=class_getInstanceMethod(UIView.class,attached);
     IMP previous=method_getImplementation(move);

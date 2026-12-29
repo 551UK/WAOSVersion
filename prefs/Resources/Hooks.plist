@@ -20,15 +20,15 @@
 			<key>key</key>
 			<string>HookUpdateBannerProperties</string>
 			<key>label</key>
-			<string>Hide Update-Required Banner</string>
+			<string>Spoof Update-Required Banner</string>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
 			<false/>
 			<key>waSubtitle</key>
-			<string>ios_deprecation_banner_enabled</string>
+			<string>Decision-level spoof</string>
 			<key>waDescription</key>
-			<string>Forces off WhatsApp's own flags that draw the "iOS update required" banner and unsupported-OS notice. Off by default: leave it off so the banner stays a signal of whether the spoof is working, and turn it on only to hide a banner you cannot otherwise clear.</string>
+			<string>Spoofs WhatsApp's own update-required decision: reports the platform as supported and the banner as not eligible, and forces off its deprecation-banner flags, so the app never decides to build the "iOS update required" banner. This is the spoof, not a hide — if it works the banner never appears. Off by default so you can confirm it in isolation.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
@@ -362,7 +362,7 @@
 			<key>key</key>
 			<string>HookHideUpdateBanner</string>
 			<key>label</key>
-			<string>Hide iOS Update Banner</string>
+			<string>Hide Update-Required Banner</string>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
@@ -370,7 +370,7 @@
 			<key>waSubtitle</key>
 			<string>Chat list reminder</string>
 			<key>waDescription</key>
-			<string>Hides the iOS update reminder at the top of your chats.</string>
+			<string>Hides the rendered "iOS update required" banner view at the top of your chats, whatever made WhatsApp draw it. Turn this off to test whether the spoof alone keeps the banner away.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
