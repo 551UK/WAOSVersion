@@ -137,7 +137,8 @@ assert len(grouped['Application-Level OS Reporting (Network & Compatibility)'])=
 assert 'loadSpecifiersFromPlistName:@"LocalHooks"' in prefs
 assert prefs.count('for (NSString *key in [self pageHookKeys])')==2
 assert 'SecondaryHooks' not in prefs+h
-assert ordered[-19:]==recommended[10:29]
+assert ordered[-18:]==[k for k in recommended[10:29] if k!='HookHideUpdateBanner']
+assert ordered.index('HookHideUpdateBanner')==ordered.index('HookUpdateBannerProperties')+1
 assert len(re.findall(r'installAgentMethod\(@"',s))==2
 print('40 hook switches, groups and defaults: PASS')
 optional=re.findall(r'@"(Hook\w+)"',h.split('WAOptionalKeys(void) {')[1].split('}')[0])
