@@ -98,7 +98,7 @@ assert 'HookCFStream' not in h
 
 main_keys=[x.get('key') for x in root_items]
 assert main_keys.index('IncludeBusiness')==main_keys.index('Enabled')+1
-assert list(sections)==['GENERAL','MANUAL FIRMWARE','System-Level OS Spoofing (Local)','Application-Level OS Reporting (Network & Compatibility)','DEVICE COMPATIBILITY','EXTENSIONS','DIAGNOSTICS']
+assert list(sections)==['GENERAL','MANUAL FIRMWARE','System-Level OS Spoofing (Local)','Application-Level OS Reporting (Network & Compatibility)','EXTENSIONS','DEVICE COMPATIBILITY','DIAGNOSTICS']
 assert [x.get('key') for x in sections['GENERAL']]==['Enabled','IncludeBusiness']
 assert sections['GENERAL'][1]['default'] is True
 assert plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())['IncludeBusiness'] is True

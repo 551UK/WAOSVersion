@@ -2,105 +2,103 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>title</key>
-	<string>WAOSVersion</string>
 	<key>items</key>
 	<array>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>GENERAL</string>
 			<key>footerText</key>
 			<string>Respring after turning WAOSVersion on or off. If you change Business Support, close and reopen WhatsApp Business.</string>
+			<key>label</key>
+			<string>GENERAL</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>height</key>
+			<integer>56</integer>
 			<key>key</key>
 			<string>Enabled</string>
 			<key>label</key>
 			<string>Enable WAOSVersion</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
 			<key>waSubtitle</key>
 			<string>Turn WAOSVersion on or off for both apps.</string>
-			<key>height</key>
-			<integer>56</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>height</key>
+			<integer>56</integer>
 			<key>key</key>
 			<string>IncludeBusiness</string>
 			<key>label</key>
 			<string>WhatsApp Business Support</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
 			<key>waSubtitle</key>
 			<string>Use your hook settings in WhatsApp Business too.</string>
-			<key>height</key>
-			<integer>56</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>MANUAL FIRMWARE</string>
 			<key>footerText</key>
 			<string>Choose the iOS version and build WhatsApp sees. Saving, applying or restoring a target turns off Automatic Device Matching. Reopen WhatsApp to use it.</string>
+			<key>label</key>
+			<string>MANUAL FIRMWARE</string>
 		</dict>
 		<dict>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>Target iOS Version &amp; Build</string>
 			<key>action</key>
 			<string>editFirmware</string>
-			<key>id</key>
-			<string>editFirmware</string>
-			<key>waIcon</key>
-			<string>pencil</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
 			<key>height</key>
 			<integer>64</integer>
+			<key>id</key>
+			<string>editFirmware</string>
+			<key>label</key>
+			<string>Target iOS Version &amp; Build</string>
+			<key>waIcon</key>
+			<string>pencil</string>
 			<key>waSubtitle</key>
 			<string>Current configuration</string>
 		</dict>
 		<dict>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>Check Latest Firmware</string>
 			<key>action</key>
 			<string>checkLatestFirmware</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>height</key>
+			<integer>56</integer>
 			<key>id</key>
 			<string>checkLatestFirmware</string>
+			<key>label</key>
+			<string>Check Latest Firmware</string>
 			<key>waIcon</key>
 			<string>arrow.clockwise</string>
 			<key>waSubtitle</key>
 			<string>Find a signed iOS release for this iPhone.</string>
-			<key>height</key>
-			<integer>56</integer>
 		</dict>
 		<dict>
-			<key>cell</key>
-			<string>PSButtonCell</string>
-			<key>label</key>
-			<string>Restore Default Target</string>
 			<key>action</key>
 			<string>resetFirmware</string>
+			<key>cell</key>
+			<string>PSButtonCell</string>
+			<key>height</key>
+			<integer>56</integer>
 			<key>id</key>
 			<string>resetFirmware</string>
+			<key>label</key>
+			<string>Restore Default Target</string>
 			<key>waIcon</key>
 			<string>arrow.counterclockwise</string>
 			<key>waSubtitle</key>
 			<string>Use the version and build included with WAOSVersion.</string>
-			<key>height</key>
-			<integer>56</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -111,36 +109,36 @@
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>height</key>
+			<integer>94</integer>
 			<key>key</key>
 			<string>LocalEnabled</string>
 			<key>label</key>
 			<string>Enable Local Spoofing</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>System APIs</string>
 			<key>waDescription</key>
 			<string>Controls local version reads without changing your individual switches.</string>
-			<key>height</key>
-			<integer>94</integer>
+			<key>waSubtitle</key>
+			<string>System APIs</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>
-			<key>label</key>
-			<string>Local Hooks</string>
 			<key>detail</key>
 			<string>WALocalHooks</string>
+			<key>height</key>
+			<integer>56</integer>
 			<key>isController</key>
 			<true/>
+			<key>label</key>
+			<string>Local Hooks</string>
 			<key>waIcon</key>
 			<string>slider.horizontal.3</string>
 			<key>waSubtitle</key>
 			<string>Select which system version queries to change.</string>
-			<key>height</key>
-			<integer>56</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -151,102 +149,102 @@
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
+			<key>default</key>
+			<true/>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>height</key>
+			<integer>94</integer>
 			<key>key</key>
 			<string>ApplicationEnabled</string>
 			<key>label</key>
 			<string>Enable Application Reporting</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<true/>
-			<key>waSubtitle</key>
-			<string>Network &amp; compatibility</string>
 			<key>waDescription</key>
 			<string>Controls app reporting, expiry checks and warnings. Keeps individual choices.</string>
-			<key>height</key>
-			<integer>94</integer>
+			<key>waSubtitle</key>
+			<string>Network &amp; compatibility</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>
-			<key>label</key>
-			<string>Application Hooks</string>
 			<key>detail</key>
 			<string>WAHooks</string>
+			<key>height</key>
+			<integer>56</integer>
 			<key>isController</key>
 			<true/>
+			<key>label</key>
+			<string>Application Hooks</string>
 			<key>waIcon</key>
 			<string>slider.horizontal.3</string>
 			<key>waSubtitle</key>
 			<string>Configure reporting, expiry checks and warnings.</string>
-			<key>height</key>
-			<integer>56</integer>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>DEVICE COMPATIBILITY</string>
-			<key>footerText</key>
-			<string>With this on, WhatsApp sees iOS 15 on an iPhone 7, iOS 16 on an iPhone 8 or X, and iOS 18 on an iPhone XR. Your phone stays on its current iOS. Turn this off to choose the version yourself.</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>DeviceSpecificVersion</string>
-			<key>label</key>
-			<string>Automatic Device Matching</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>Match the version WhatsApp sees to your iPhone model.</string>
-			<key>height</key>
-			<integer>56</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>key</key>
-			<string>HookLegacyCamera</string>
-			<key>label</key>
-			<string>Fix Legacy Camera</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
-			<key>waSubtitle</key>
-			<string>enable_calling_optic_camera_ios</string>
-			<key>waDescription</key>
-			<string>Disables the Optic video call camera on iOS 15 and 16. May help with upside-down video.</string>
-			<key>height</key>
-			<integer>94</integer>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSGroupCell</string>
-			<key>label</key>
-			<string>EXTENSIONS</string>
 			<key>footerText</key>
 			<string>Also spoof inside WhatsApp's app extensions, such as the Notification Service that receives messages in the background. These report the OS to WhatsApp's servers even when the app is closed. Reopen WhatsApp after changing this.</string>
+			<key>label</key>
+			<string>EXTENSIONS</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>height</key>
+			<integer>56</integer>
 			<key>key</key>
 			<string>ExtensionsEnabled</string>
 			<key>label</key>
 			<string>Spoof App Extensions</string>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>default</key>
-			<false/>
 			<key>waSubtitle</key>
 			<string>Notification Service and other extensions.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>footerText</key>
+			<string>With this on, WhatsApp sees iOS 15 on an iPhone 7, iOS 16 on an iPhone 8 or X, and iOS 18 on an iPhone XR. Your phone stays on its current iOS. Turn this off to choose the version yourself.</string>
+			<key>label</key>
+			<string>DEVICE COMPATIBILITY</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
 			<key>height</key>
 			<integer>56</integer>
+			<key>key</key>
+			<string>DeviceSpecificVersion</string>
+			<key>label</key>
+			<string>Automatic Device Matching</string>
+			<key>waSubtitle</key>
+			<string>Match the version WhatsApp sees to your iPhone model.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>height</key>
+			<integer>94</integer>
+			<key>key</key>
+			<string>HookLegacyCamera</string>
+			<key>label</key>
+			<string>Fix Legacy Camera</string>
+			<key>waDescription</key>
+			<string>Disables the Optic video call camera on iOS 15 and 16. May help with upside-down video.</string>
+			<key>waSubtitle</key>
+			<string>enable_calling_optic_camera_ios</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -257,15 +255,17 @@
 		<dict>
 			<key>cell</key>
 			<string>PSLinkCell</string>
-			<key>label</key>
-			<string>Diagnostics</string>
 			<key>detail</key>
 			<string>WAStatusPage</string>
 			<key>isController</key>
 			<true/>
+			<key>label</key>
+			<string>Diagnostics</string>
 			<key>waIcon</key>
 			<string>stethoscope</string>
 		</dict>
 	</array>
+	<key>title</key>
+	<string>WAOSVersion</string>
 </dict>
 </plist>
