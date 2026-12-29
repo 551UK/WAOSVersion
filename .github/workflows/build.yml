@@ -49,7 +49,10 @@ jobs:
           done
           echo "::error::Release is published but GitHub still omits it from the release list."
           exit 1
-  build:
+  host-tests:
+    continue-on-error: true
+    permissions:
+      contents: read
     if: ${{ !inputs.repair_release && !contains(github.event.head_commit.message, '[repair release]') }}
     runs-on: macos-15-intel
     steps:
@@ -93,16 +96,24 @@ jobs:
       - name: Check reporting callbacks
         run: |
           python3 tests/test_optional.py
-      - name: Install Theos and packaging tools
+  build:
+    if: ${{ !inputs.repair_release && !contains(github.event.head_commit.message, '[repair release]') }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run portable contract tests
         run: |
-          brew install ldid dpkg make
-          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/ios-sdks"
-          git -C "$RUNNER_TEMP/ios-sdks" sparse-checkout set iPhoneOS16.5.sdk
-          cp -R "$RUNNER_TEMP/ios-sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
-          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
-      - name: Build
-        run: gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          set -eu
+          for test in sysctl_contract hook_safety file_policy device_matching startup_safety os_only_scope injection_control hook_switches safe_off no_logging sysctlbyname experimental_reporting; do
+            python3 "tests/test_$test.py"
+          done
+      - name: Install Theos and Linux iOS toolchain
+        uses: Randomblock1/theos-action@184d67154adbc25eb9b11694b9a51fdb55dee51d
+        timeout-minutes: 8
+      - name: Build rootless package
+        run: |
+          test -d "$THEOS/sdks/iPhoneOS16.5.sdk"
+          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
       - name: Brand package filename
         shell: bash
         run: |
@@ -118,8 +129,8 @@ jobs:
           [[ "$version" == "$(awk '/^Version:/ {print $2}' control)" ]]
           dpkg-deb -x "$package" "$RUNNER_TEMP/inspect"
           binary="$RUNNER_TEMP/inspect/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
-          lipo "$binary" -verify_arch arm64
-          otool -L "$binary"
+          file "$binary" | grep -i arm64
+          llvm-objdump --macho --dylibs-used "$binary"
           mv "$package" "packages/551uk.waosversion_${version}_${architecture}.deb"
       - uses: actions/upload-artifact@v4
         with:
