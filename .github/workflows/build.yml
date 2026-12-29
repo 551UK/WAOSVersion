@@ -1,7 +1,7 @@
 name: Build rootless package
 on:
   push:
-    branches: [main, verify-reporting]
+    branches: [main, verify-reporting, extension-and-uname-spoofing]
     paths-ignore: ["README.md"]
   workflow_dispatch:
     inputs:
@@ -10,7 +10,7 @@ on:
         type: boolean
         default: false
 concurrency:
-  group: waosversion-release
+  group: waosversion-release-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: write
@@ -126,6 +126,17 @@ jobs:
           name: WAOSVersion-rootless
           path: packages/*.deb
           if-no-files-found: error
+      - name: Publish extension beta
+        if: github.ref_name == 'extension-and-uname-spoofing' && contains(github.event.head_commit.message, '[publish beta]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          package=$(ls packages/*.deb)
+          version=$(dpkg-deb -f "$package" Version)
+          tag="v${version/\~/-}"
+          gh release create "$tag" "$package" --target "$GITHUB_SHA" --prerelease --latest=false --title "WAOSVersion $version (Rootless)" --notes "Extension and uname spoofing beta for rootless jailbreaks."
+          gh release view "$tag" --json assets,isDraft,isPrerelease | jq -e --arg file "$(basename "$package")" '.isPrerelease and (.isDraft == false) and any(.assets[]; .name == $file and .size > 0 and .state == "uploaded")'
       - name: Publish versioned release
         if: github.ref == 'refs/heads/main'
         env:
