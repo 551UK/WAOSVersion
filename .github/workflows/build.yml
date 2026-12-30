@@ -159,7 +159,7 @@ jobs:
           if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then
             gh release upload "$tag" "$package" --repo "$GH_REPO" --clobber
           else
-            gh release create "$tag" "$package" --repo "$GH_REPO" --verify-tag --draft --title "WAOSVersion $version" --notes ""
+            gh release create "$tag" "$package" --repo "$GH_REPO" --verify-tag --draft --title "WAOSVersion $version" --notes-file RELEASE_NOTES.md
           fi
           gh release edit "$tag" --repo "$GH_REPO" --draft=false --prerelease=false --latest
           release="$(gh api "repos/$GH_REPO/releases/tags/$tag")"
