@@ -838,11 +838,11 @@ __attribute__((constructor)) static void initialize(void) {
         for (NSString *key in WAHookKeys()) if (WAHookEnabled(settings,key)) anyHook=YES;
         if (access("/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib.disabled",F_OK)==0) return;
         if (business && !WASettingBool(settings,@"IncludeBusiness")) return;
-        // Extension spoofing is opt-in: it is off unless explicitly enabled.
-        if (extension && !WASettingBool(settings,@"ExtensionsEnabled")) return;
+        // Extension spoofing defaults ON: only an explicit <false/> turns it off.
+        if (extension && !WAExtensionsEnabled(settings)) return;
         // In the main app, mirror the active settings to the App Group so extensions
         // can pick them up. Off the launch path, and only when extensions are enabled.
-        if (!extension && WASettingBool(settings,@"ExtensionsEnabled")) {
+        if (!extension && WAExtensionsEnabled(settings)) {
             NSDictionary *published=settings;
             dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{ WAPublishExtensionSettings(published,business); });
         }

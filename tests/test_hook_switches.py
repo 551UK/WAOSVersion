@@ -55,6 +55,14 @@ assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
 assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','IncludeBusiness','DeviceSpecificVersion','HookLegacyCamera','LocalEnabled','ApplicationEnabled','ExtensionsEnabled'}
+# Extension spoofing defaults ON so the Notification Service extension reports the same
+# spoofed OS as the main app. The UI switch, the fresh-install seed, and the runtime
+# helper (absent key -> on) must all agree.
+ext_switch=next(x for x in root_items if x.get('key')=='ExtensionsEnabled')
+assert ext_switch['default'] is True
+assert defaults['ExtensionsEnabled'] is True
+assert 'static inline BOOL WAExtensionsEnabled(' in h and re.search(r'WAExtensionsEnabled\(NSDictionary \*settings\)\s*\{[^}]*return YES;', h, re.S)
+assert 'WAExtensionsEnabled(settings)' in s and 'WASettingBool(settings,@"ExtensionsEnabled")' not in s
 assert not any(x.get('cellClass')=='WABrandCell' for x in root_items)
 assert {x['detail'] for x in root_items if x.get('cell')=='PSLinkCell'}=={'WALocalHooks','WAHooks','WAStatusPage'}
 prefs=(root/'prefs/WAPreferences.m').read_text()

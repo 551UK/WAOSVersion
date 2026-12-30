@@ -83,7 +83,7 @@
 	<key>ApplicationEnabled</key>
 	<true/>
 	<key>ExtensionsEnabled</key>
-	<false/>
+	<true/>
 	<key>HookUpdateBannerProperties</key>
 	<true/>
 	<key>HookDropUpdateBanner</key>

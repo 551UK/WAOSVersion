@@ -58,6 +58,15 @@ static inline BOOL WASettingBool(NSDictionary *settings, NSString *key) {
     id value=settings[key];
     return [value isKindOfClass:NSNumber.class] && [value boolValue];
 }
+// Extension spoofing now defaults ON: only an explicit <false/> disables it. An install
+// that never stored the key (e.g. upgraded before this key existed) picks it up without
+// a re-seed, so the Notification Service extension reports the same spoofed OS as the
+// main app instead of leaking the real iOS on its own server connection.
+static inline BOOL WAExtensionsEnabled(NSDictionary *settings) {
+    id value=settings[@"ExtensionsEnabled"];
+    if ([value isKindOfClass:NSNumber.class]) return [value boolValue];
+    return YES;
+}
 
 // Automatic matching is opt-in; explicit choices survive upgrades.
 static inline BOOL WADeviceMatchingEnabled(NSDictionary *settings) {
