@@ -31,4 +31,3 @@ with tempfile.TemporaryDirectory() as d:
  subprocess.run(['clang','-I'+str(r),str(app/'main.c'),str(app/'Rebind.dylib'),'-o',str(app/'Test')],check=True)
  subprocess.run([str(app/'Test'),str(app/'late.dylib')],check=True)
 print('Real import rebinding and late-loaded app image: PASS')
-
