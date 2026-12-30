@@ -25,4 +25,3 @@ with tempfile.TemporaryDirectory() as tmp:
     outside=d/'outside'; outside.write_bytes(b'untouched'); active.symlink_to(outside)
     assert run('off')!=0 and outside.read_bytes()==b'untouched'
 print('Physical injection control: PASS')
-
