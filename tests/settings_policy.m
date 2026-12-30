@@ -66,7 +66,7 @@ int main(void) {
         for (NSString *key in WAHookKeys()) {
             assert(!WAHookEnabled(nil,key));
             assert(!WAHookEnabled(off,key));
-            assert(WAHookEnabled(@{},key)==(![WANoticeKeys() containsObject:key] && ![key isEqual:@"HookLegacyCamera"] && ![key isEqual:@"HookHideUpdateBanner"] && ![key isEqual:@"HookExpiryWarning"] && ![WAAdditionalExpiryKeys() containsObject:key] && ![[WABuildExpiryHookKeys() arrayByAddingObjectsFromArray:WADeprecationImportKeys()] containsObject:key]));
+            assert(WAHookEnabled(@{},key)==(![WANoticeKeys() containsObject:key] && ![key isEqual:@"HookLegacyCamera"] && ![key isEqual:@"HookHideUpdateBanner"] && ![key isEqual:@"HookAvailabilityVersion"] && ![key isEqual:@"HookExpiryWarning"] && ![WAAdditionalExpiryKeys() containsObject:key] && ![[WABuildExpiryHookKeys() arrayByAddingObjectsFromArray:WADeprecationImportKeys()] containsObject:key]));
             assert(WAHookEnabled(@{key:@YES},key));
             assert(!WAHookEnabled(@{key:@"invalid"},key));
         }
