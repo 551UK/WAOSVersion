@@ -66,12 +66,12 @@ int main(void) {
         for (NSString *key in WAHookKeys()) {
             assert(!WAHookEnabled(nil,key));
             assert(!WAHookEnabled(off,key));
-            assert(WAHookEnabled(@{},key)==(![WANoticeKeys() containsObject:key] && ![key isEqual:@"HookLegacyCamera"] && ![key isEqual:@"HookHideUpdateBanner"] && ![key isEqual:@"HookAvailabilityVersion"] && ![key isEqual:@"HookExpiryWarning"] && ![WAAdditionalExpiryKeys() containsObject:key] && ![[WABuildExpiryHookKeys() arrayByAddingObjectsFromArray:WADeprecationImportKeys()] containsObject:key]));
+            assert(WAHookEnabled(@{},key)==(![WANoticeKeys() containsObject:key] && ![key isEqual:@"HookLegacyCamera"] && ![key isEqual:@"HookHideUpdateBanner"] && ![key isEqual:@"HookAvailabilityGate"] && ![key isEqual:@"HookExpiryWarning"] && ![WAAdditionalExpiryKeys() containsObject:key] && ![[WABuildExpiryHookKeys() arrayByAddingObjectsFromArray:WADeprecationImportKeys()] containsObject:key]));
             assert(WAHookEnabled(@{key:@YES},key));
             assert(!WAHookEnabled(@{key:@"invalid"},key));
         }
-        assert(WAPrimaryHookKeys().count==44 && WAHookKeys().count==44);
-        assert(WALocalKeys().count==12);
+        assert(WAPrimaryHookKeys().count==45 && WAHookKeys().count==45);
+        assert(WALocalKeys().count==13);
         assert(WASectionEnabled(@{},@"LocalEnabled") && WASectionEnabled(@{},@"ApplicationEnabled"));
         assert(!WASectionEnabled(@{@"LocalEnabled":@"bad"},@"LocalEnabled"));
         assert(WAApplicationKeys().count==31);
@@ -92,7 +92,7 @@ int main(void) {
                 assert(!WAHookEnabled(mixed,key));
                 mixed[key]=@YES;
             }
-            assert(count==((mask&1)?12:0)+((mask&2)?31:0)+1);
+            assert(count==((mask&1)?13:0)+((mask&2)?31:0)+1);
         }
         NSMutableDictionary *choices=[NSMutableDictionary dictionary];
         for (NSString *key in WAHookKeys()) choices[key]=@NO;

@@ -722,15 +722,17 @@ static int spoofedUname(struct utsname *out) {
     }
     return result;
 }
-// EXPERIMENTAL, opt-in (HookAvailabilityVersion), OFF by default. The deprecation
-// banner and some server-serialised OS fields (e.g. CanonicalOsVersion) read the OS
-// through Swift's availability path — _swift_stdlib_operatingSystemVersion and the
-// compiler-lowered @available gate _availability_version_check — which the reporting
-// hooks deliberately leave truthful. Spoofing them makes those gates believe the
-// target OS is present, which can make the app call APIs the installed OS lacks and
-// crash; that is why it is a separate, defaulted-off control. To cap the blast radius
-// we only vouch for iOS queries at or below the target and defer everything else to
-// the real check.
+// Swift reads the OS through two low-level symbols the Objective-C reporting hooks
+// above do not cover:
+//   - _swift_stdlib_operatingSystemVersion backs Swift's ProcessInfo.operatingSystemVersion
+//     and the server-serialised CanonicalOsVersion. It is a REPORTING read: Swift will not
+//     let the app call a newer API gated only on it (the compiler demands @available), so
+//     spoofing it to the target firmware cannot unlock an unavailable API and cannot cause
+//     the availability crash. HookSwiftOSVersion (default on) spoofs it.
+//   - _availability_version_check backs the compiler-lowered @available gate. This is a real
+//     feature gate: forcing it true makes the app call APIs the installed OS lacks and crash.
+//     HookAvailabilityGate (default OFF) spoofs it, capped to iOS queries at or below the
+//     target, and is the only control that can crash WhatsApp.
 typedef struct { intptr_t major, minor, patch; } WASwiftOSVersion;
 static WASwiftOSVersion (*originalSwiftOSVersion)(void);
 static WASwiftOSVersion spoofedSwiftOSVersion(void) {
@@ -751,14 +753,20 @@ static bool spoofedAvailabilityCheck(uint32_t count, WAAvailabilityQuery *querie
     return true;
 }
 static void installAvailabilitySpoof(void) {
-    if (!hookEnabled(@"HookAvailabilityVersion")) return;
-    originalAvailabilityCheck=(bool (*)(uint32_t,WAAvailabilityQuery *))dlsym(RTLD_DEFAULT,"_availability_version_check");
-    originalSwiftOSVersion=(WASwiftOSVersion (*)(void))dlsym(RTLD_DEFAULT,"_swift_stdlib_operatingSystemVersion");
     struct wa_rebinding bindings[2];
     size_t count=0;
-    bindings[count++]=(struct wa_rebinding){"_availability_version_check",(void *)spoofedAvailabilityCheck,NULL};
-    bindings[count++]=(struct wa_rebinding){"_swift_stdlib_operatingSystemVersion",(void *)spoofedSwiftOSVersion,NULL};
-    wa_rebind_symbols(bindings,count);
+    // Safe: spoof Swift's OS reporting read (ProcessInfo.operatingSystemVersion and
+    // CanonicalOsVersion). Leaves @available gates untouched, so no missing-API crash.
+    if (hookEnabled(@"HookSwiftOSVersion")) {
+        originalSwiftOSVersion=(WASwiftOSVersion (*)(void))dlsym(RTLD_DEFAULT,"_swift_stdlib_operatingSystemVersion");
+        bindings[count++]=(struct wa_rebinding){"_swift_stdlib_operatingSystemVersion",(void *)spoofedSwiftOSVersion,NULL};
+    }
+    // Opt-in and crash-prone: spoof the compiler-lowered @available gate itself.
+    if (hookEnabled(@"HookAvailabilityGate")) {
+        originalAvailabilityCheck=(bool (*)(uint32_t,WAAvailabilityQuery *))dlsym(RTLD_DEFAULT,"_availability_version_check");
+        bindings[count++]=(struct wa_rebinding){"_availability_version_check",(void *)spoofedAvailabilityCheck,NULL};
+    }
+    if (count) wa_rebind_symbols(bindings,count);
 }
 // Mirror the active settings (profile embedded) into the shared App Group so the
 // app's extensions can read the same configuration. Best-effort and idempotent.
@@ -927,9 +935,9 @@ __attribute__((constructor)) static void initialize(void) {
         WADiagSet(WADiagProcess,WADiagInstalled);
         // Availability must describe the installed OS, even if Foundation delegates
         // its check to the version getter above. Preserve the pre-hook OS snapshot,
-        // unless the experimental availability spoof is on, in which case this gate
-        // answers against the target OS to match _availability_version_check.
-        NSOperatingSystemVersion availabilityRef=hookEnabled(@"HookAvailabilityVersion") ? targetVersion : actual;
+        // unless the opt-in availability gate is on, in which case this gate answers
+        // against the target OS to match _availability_version_check.
+        NSOperatingSystemVersion availabilityRef=hookEnabled(@"HookAvailabilityGate") ? targetVersion : actual;
         m=class_getInstanceMethod(NSProcessInfo.class,@selector(isOperatingSystemAtLeastVersion:));
         class_replaceMethod(NSProcessInfo.class,@selector(isOperatingSystemAtLeastVersion:),imp_implementationWithBlock(^BOOL(id receiver, NSOperatingSystemVersion q) {
             if (availabilityRef.majorVersion!=q.majorVersion) return availabilityRef.majorVersion>q.majorVersion;

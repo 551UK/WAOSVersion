@@ -8,7 +8,7 @@ def page(name):
 local=page('LocalHooks.plist')
 app=page('Hooks.plist')
 main=page('Root.plist')
-for rows,count in ((local,12),(app,31)):
+for rows,count in ((local,13),(app,31)):
     assert sum(x['cell']=='PSSwitchCell' for x in rows)==count
     assert {x['action'] for x in rows if x['cell']=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 camera=next(x for x in main if x.get('key')=='HookLegacyCamera')
@@ -18,11 +18,11 @@ for key,detail in [('LocalEnabled','WALocalHooks'),('ApplicationEnabled','WAHook
     assert main[i]['default'] and main[i-1]['cell']=='PSGroupCell' and main[i+1]['detail']==detail
 items=[camera]+local+app
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
-assert len(switches)==44
+assert len(switches)==45
 defaults=plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
 ui_defaults={item['key']:item['default'] for item in items if item.get('cell')=='PSSwitchCell'}
 assert ui_defaults=={key:value for key,value in defaults.items() if key.startswith('Hook')}
-recommended=["HookPayloadVersion","HookPayloadBuild","HookProcessVersion","HookNamedOSBuild","HookNamedSupportVersion","HookNamedProductVersion","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookHTTPUserAgent","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookHideUpdateBanner","HookExpiryWarning","HookUpdateAlert","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]+['HookNumericVersion', 'HookVersionFile', 'HookVersionURL', 'HookMetaVersion', 'HookVersionFormatter', 'HookFOALoggedOut', 'HookFOAProperties']+["HookVersionFopen","HookVersionStream"]+["HookUpdateBannerProperties","HookDropUpdateBanner"]
+recommended=["HookPayloadVersion","HookPayloadBuild","HookProcessVersion","HookNamedOSBuild","HookNamedSupportVersion","HookNamedProductVersion","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookHTTPUserAgent","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookHideUpdateBanner","HookExpiryWarning","HookUpdateAlert","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]+['HookNumericVersion', 'HookVersionFile', 'HookVersionURL', 'HookMetaVersion', 'HookVersionFormatter', 'HookFOALoggedOut', 'HookFOAProperties']+["HookVersionFopen","HookVersionStream","HookSwiftOSVersion"]+["HookUpdateBannerProperties","HookDropUpdateBanner"]
 assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
@@ -42,7 +42,7 @@ assert 'wa_rebind_symbols(&binding,1)' in s
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert len(ordered)==len(set(ordered))==44
+assert len(ordered)==len(set(ordered))==45
 grouped={}
 group='standalone'
 grouped[group]=[]
@@ -116,12 +116,12 @@ assert query_rows['HookNamedSupportVersion']['waSubtitle']=='sysctlbyname · ker
 
 assert 'propertyForKey:@"waDescription"' in prefs
 assert 'title.numberOfLines=warning.length ? 6 : (description.length ? 5 : 2);' in prefs
-assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==44
+assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==45
 
 # Every version-reporting description identifies the configured target firmware.
-assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==20
+assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==21
 non_reporting = {"HookExpiryScreen", "HookLegacyCamera", "HookInitializationBuildExpired", "HookRootBuildExpired", "HookInitializationServerExpiry", "HookDelegateServerExpiry", "HookPlatformDeprecated", "HookDeprecationCutoffPassed", "HookDeprecationCutoffDate", "HookDeprecationNags"}
-non_reporting.update({"HookHideUpdateBanner","HookExpiryWarning","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookUpdateAlert","HookPlatformDeprecatedImport", "HookDeprecationNagsImport", "HookDeprecationCutoffDateImport", "HookDeprecationCutoffPassedImport","HookUpdateBannerProperties","HookDropUpdateBanner","HookAvailabilityVersion"})
+non_reporting.update({"HookHideUpdateBanner","HookExpiryWarning","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookUpdateAlert","HookPlatformDeprecatedImport", "HookDeprecationNagsImport", "HookDeprecationCutoffDateImport", "HookDeprecationCutoffPassedImport","HookUpdateBannerProperties","HookDropUpdateBanner","HookAvailabilityGate"})
 assert all(('target iOS' in x['waDescription']) == (x['key'] not in non_reporting) for x in items if x.get('cell')=='PSSwitchCell')
 
 # Shared expiry controls are grouped after direct reporting; their popup effect is unconfirmed.
@@ -132,11 +132,12 @@ if sys.platform == 'darwin':
     subprocess.run([sys.executable, str(root/'tests/test_banner.py')], check=True)
 
 assert grouped['standalone']==['HookLegacyCamera']
-assert set(grouped['System-Level OS Spoofing (Local)'])=={'HookVersionFopen','HookVersionStream','HookNumericVersion','HookVersionFile','HookVersionURL','HookProcessVersion','HookDeviceVersion','HookNamedOSBuild','HookNamedSupportVersion','HookNamedProductVersion','HookUname'}
-# The experimental availability spoof has its own section, with all three hooks named in the footer.
-assert grouped['EXPERIMENTAL']==['HookAvailabilityVersion']
+assert set(grouped['System-Level OS Spoofing (Local)'])=={'HookVersionFopen','HookVersionStream','HookNumericVersion','HookVersionFile','HookVersionURL','HookProcessVersion','HookDeviceVersion','HookNamedOSBuild','HookNamedSupportVersion','HookNamedProductVersion','HookUname','HookSwiftOSVersion'}
+# The opt-in @available gate (the only crash-prone control) has its own section; both of
+# its gate symbols are named in the footer. The safe Swift OS read lives in System-Level.
+assert grouped['EXPERIMENTAL']==['HookAvailabilityGate']
 experimental_footer=next(x['footerText'] for x in local if x.get('cell')=='PSGroupCell' and x.get('label')=='EXPERIMENTAL')
-assert all(sym in experimental_footer for sym in ('_availability_version_check','_swift_stdlib_operatingSystemVersion','isOperatingSystemAtLeastVersion:'))
+assert all(sym in experimental_footer for sym in ('_availability_version_check','isOperatingSystemAtLeastVersion:'))
 assert len(grouped['Application-Level OS Reporting (Network & Compatibility)'])==31
 assert 'loadSpecifiersFromPlistName:@"LocalHooks"' in prefs
 assert prefs.count('for (NSString *key in [self pageHookKeys])')==2

@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>System-Level OS Spoofing (Local)</string>
 			<key>footerText</key>
-			<string>Uses your selected firmware for local version queries. Availability checks use the installed OS unless you enable OS Availability spoofing below.</string>
+			<string>Uses your selected firmware for local version queries, including Swift’s OS read. @available feature gates stay on the installed iOS unless you enable the experimental gate below.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -214,32 +214,47 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookSwiftOSVersion</string>
+			<key>label</key>
+			<string>Swift OS Version</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<true/>
+			<key>waSubtitle</key>
+			<string>_swift_stdlib_operatingSystemVersion</string>
+			<key>waDescription</key>
+			<string>Reports the target iOS version to Swift’s operatingSystemVersion read, including the CanonicalOsVersion value sent to the server. @available gates stay on the real iOS, so the app never calls missing APIs.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>label</key>
 			<string>EXPERIMENTAL</string>
 			<key>footerText</key>
 			<string>⚠️ EXPERIMENTAL — may crash WhatsApp.
 
-Spoofs three low-level iOS availability checks to your target firmware:
+Forces the compiler @available feature gate to your target firmware:
 
 •  _availability_version_check
    Every @available check in the app.
 
-•  _swift_stdlib_operatingSystemVersion
-   Swift OS reads, including the value reported to the server.
-
 •  -[NSProcessInfo isOperatingSystemAtLeastVersion:]
    The “is iOS at least X” check.
 
-Once the app believes a newer iOS is present, it may call APIs your real iOS lacks and crash. Off by default — turn it off if WhatsApp misbehaves.</string>
+This is the one control that can crash WhatsApp: once a gate passes, the app may call an API your real iOS lacks. Leave off unless you are testing. The safe Swift OS read is spoofed separately above.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
-			<string>HookAvailabilityVersion</string>
+			<string>HookAvailabilityGate</string>
 			<key>label</key>
-			<string>OS Availability Checks</string>
+			<string>@available Gates</string>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
 			<key>default</key>
@@ -249,7 +264,7 @@ Once the app believes a newer iOS is present, it may call APIs your real iOS lac
 			<key>waWarning</key>
 			<string>⚠️ EXPERIMENTAL — may crash WhatsApp</string>
 			<key>waDescription</key>
-			<string>Spoofs @available OS gates, so the app may call APIs your real iOS lacks. Off by default.</string>
+			<string>Forces @available and isOperatingSystemAtLeastVersion: checks to pass. The app may then call APIs your real iOS lacks and crash. Off by default.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>

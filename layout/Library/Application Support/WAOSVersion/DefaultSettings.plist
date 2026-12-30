@@ -100,7 +100,9 @@
 	<true/>
 	<key>HookUname</key>
 	<false/>
-	<key>HookAvailabilityVersion</key>
+	<key>HookSwiftOSVersion</key>
+	<true/>
+	<key>HookAvailabilityGate</key>
 	<false/>
 </dict>
 </plist>

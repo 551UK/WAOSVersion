@@ -125,7 +125,7 @@ static inline NSArray *WANoticeKeys(void) {
     return @[@"HookExpiryScreen"];
 }
 static inline NSArray *WAExtraLocalKeys(void) {
-    return @[@"HookNumericVersion",@"HookVersionFile",@"HookVersionURL",@"HookVersionFopen",@"HookVersionStream",@"HookUname",@"HookAvailabilityVersion"];
+    return @[@"HookNumericVersion",@"HookVersionFile",@"HookVersionURL",@"HookVersionFopen",@"HookVersionStream",@"HookUname",@"HookSwiftOSVersion",@"HookAvailabilityGate"];
 }
 static inline NSArray *WALocalKeys(void) {
     return [@[@"HookDeviceVersion",@"HookProcessVersion",@"HookNamedProductVersion",
@@ -142,7 +142,7 @@ static inline BOOL WAHookSelected(NSDictionary *settings, NSString *key) {
     return ![WANoticeKeys() containsObject:key] &&
            ![key isEqual:@"HookLegacyCamera"] &&
            ![key isEqual:@"HookHideUpdateBanner"] &&
-           ![key isEqual:@"HookAvailabilityVersion"] &&
+           ![key isEqual:@"HookAvailabilityGate"] &&
            ![key isEqual:@"HookExpiryWarning"] &&
            ![WAAdditionalExpiryKeys() containsObject:key] &&
            ![WABuildExpiryHookKeys() containsObject:key] &&
