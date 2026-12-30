@@ -77,4 +77,3 @@ with tempfile.TemporaryDirectory() as d:
     p.write_text(program)
     subprocess.run(['clang','-fblocks','-fobjc-arc','-framework','Foundation','-I'+str(root),str(p),'-o',d+'/optional'],check=True)
     subprocess.run([d+'/optional'],check=True)
-
