@@ -29,4 +29,3 @@ assert '#import "../WASettings.h"' in (root/'prefs/WAPreferences.m').read_text()
 plist=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())
 assert next(x for x in plist['items'] if x.get('key')=='Enabled')['default'] is True
 print('Startup safety invariants: PASS')
-
