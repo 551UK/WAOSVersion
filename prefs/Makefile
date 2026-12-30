@@ -9,4 +9,3 @@ WAOSVersionPrefs_PRIVATE_FRAMEWORKS = Preferences
 WAOSVersionPrefs_INSTALL_PATH = /Library/PreferenceBundles
 WAOSVersionPrefs_CFLAGS = -fobjc-arc
 include $(THEOS_MAKE_PATH)/bundle.mk
-
