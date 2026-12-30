@@ -20,3 +20,4 @@ if [ -f "$base/WAOSVersion.dylib.disabled" ]; then
     mv -f "$base/WAOSVersion.dylib" "$base/WAOSVersion.dylib.disabled"
 fi
 exit 0
+

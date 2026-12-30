@@ -6,3 +6,4 @@ if [ "${1:-}" = remove ] || [ "${1:-}" = purge ]; then
     rmdir /var/jb/var/lib/waosversion 2>/dev/null || true
 fi
 exit 0
+

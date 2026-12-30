@@ -16,3 +16,4 @@ static inline NSString *WAHTTPUserAgentWithVersion(NSString *agent, NSString *ta
     NSRange value=NSMakeRange(token.location+4,token.length-4);
     return [agent stringByReplacingCharactersInRange:value withString:target];
 }
+

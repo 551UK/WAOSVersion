@@ -73,3 +73,4 @@ with tempfile.TemporaryDirectory() as d:
  subprocess.run(['cc','-I'+str(r),'-Wall','-Wextra','-Wno-unused-parameter',str(p/'test.c'),'-o',str(p/'test')],check=True)
  subprocess.run([str(p/'test')],check=True)
 print('sysctlbyname: independent switches, buffers, passthrough and missing original: PASS')
+

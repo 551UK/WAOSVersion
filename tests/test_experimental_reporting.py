@@ -20,3 +20,4 @@ assert 'installInternalVersionImport();' in s
 assert 'isOperatingSystemAtLeastVersion:' in s
 assert 'os_upgrade_required' not in s
 print('Default-on reporting controls, exact import, runtime compatibility: PASS')
+

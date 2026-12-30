@@ -42,3 +42,4 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run(['cc','-Wall','-Wextra','-Werror','-I'+str(r),str(f),'-o',str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
 print('Hook safety guard: PASS')
+

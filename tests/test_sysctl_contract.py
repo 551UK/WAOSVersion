@@ -26,3 +26,4 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run(['cc','-Wall','-Wextra','-Werror',str(p/'test.c'),'-o',str(p/'test')],check=True)
     subprocess.run([str(p/'test')],check=True)
 print('sysctl response contract: PASS')
+

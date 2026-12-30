@@ -180,3 +180,4 @@ assert layout.index('[super viewDidLayoutSubviews]') < layout.index('CGRectGetWi
 assert 'CGRectGetMaxY(self.versionHero.frame)+10' in layout
 assert 'CGSizeMake(width,top+height+4)' in layout
 assert 'if (changed) table.tableHeaderView=header;' in layout
+

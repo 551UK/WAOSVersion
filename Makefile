@@ -11,3 +11,4 @@ include $(THEOS_MAKE_PATH)/tweak.mk
 
 SUBPROJECTS += prefs helper
 include $(THEOS_MAKE_PATH)/aggregate.mk
+

@@ -995,3 +995,4 @@ __attribute__((constructor)) static void initialize(void) {
         installUpdateBannerProperties();
     }
 }
+

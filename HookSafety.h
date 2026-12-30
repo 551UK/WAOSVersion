@@ -40,3 +40,4 @@ static inline bool WAHookTargetSupported(const void *target) {
 #endif
 }
 #endif
+

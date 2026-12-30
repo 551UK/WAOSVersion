@@ -648,3 +648,4 @@ static NSDictionary *WABundledFirmware(void) {
     [self showMessage:removed?@"Results cleared. Fully close and reopen WhatsApp to collect new results.":@"Old results are invalidated, but a report file could not be removed. Reopen WhatsApp to collect new results."];
 }
 @end
+

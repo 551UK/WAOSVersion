@@ -5,3 +5,4 @@ Keep your jailbreak. Choose the iOS version and build number WhatsApp sees, with
 Supports **rootless jailbreaks on iOS 15.1+**, with optional WhatsApp Business support.
 
 Install, open **Settings → WAOSVersion**, choose your settings, then fully close and reopen WhatsApp. Respring after changing the master switch.
+

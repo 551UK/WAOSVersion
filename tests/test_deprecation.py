@@ -132,3 +132,4 @@ with tempfile.TemporaryDirectory() as d:
     p.write_text(program)
     subprocess.run(['clang','-fblocks','-framework','Foundation','-I'+str(r),str(p),'-o',str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
+

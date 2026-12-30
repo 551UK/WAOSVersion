@@ -24,3 +24,4 @@ static inline void WAExpiryDiagSet(unsigned index, unsigned state) {
     if (waDiagEnabled && index<WAExpiryInstallCount)
         atomic_store_explicit(&waExpiryInstallState[index],state,memory_order_relaxed);
 }
+
