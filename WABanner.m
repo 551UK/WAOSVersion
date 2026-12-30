@@ -301,4 +301,3 @@ void WAInstallUpdateAlertFilter(BOOL alerts, BOOL screens) {
         ((void (*)(id,SEL,id,BOOL,void (^)(void)))original)(sender,present,target,animated,completion);
     }));
 }
-
