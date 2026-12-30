@@ -206,4 +206,3 @@ with tempfile.TemporaryDirectory() as directory:
     exe = path.with_suffix('')
     subprocess.run(['clang', '-fblocks', '-framework', 'Foundation', str(path), '-o', str(exe)], check=True)
     subprocess.run([str(exe)], check=True)
-
