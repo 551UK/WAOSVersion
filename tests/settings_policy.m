@@ -22,17 +22,7 @@ int main(void) {
         error=nil;
         assert(!WAReadSettingsAtPath(path,&error) && error);
         [NSFileManager.defaultManager removeItemAtPath:tmp error:NULL];
-        assert(!WADeviceMatchingEnabled(@{}));
-        assert(WADeviceMatchingEnabled(@{@"DeviceSpecificVersion":@YES}));
-        assert(!WADeviceMatchingEnabled(@{@"DeviceSpecificVersion":@NO}));
-        assert(!WADeviceMatchingEnabled(nil));
-        assert(!WADeviceMatchingEnabled(@{@"DeviceSpecificVersion":@"invalid"}));
-        NSDictionary *sampleFirmware=@{@"Models":@[@"iPhone12,1",@"iPhone15,3"],@"ProductVersion":@"27.2.1",@"ProductBuildVersion":@"24B156"};
-        NSDictionary *sampleProfile=@{@"DeviceFirmware":@[sampleFirmware]};
-        assert([WADeviceFirmware(sampleProfile,@"iPhone12,1") isEqual:sampleFirmware]);
-        assert([WADeviceFirmware(sampleProfile,@"iPhone15,3") isEqual:sampleFirmware]);
-        assert(!WADeviceFirmware(sampleProfile,@"iPhone999,1"));
-        assert(!WADeviceFirmware(sampleProfile,nil));
+        NSDictionary *sampleFirmware=@{@"ProductVersion":@"27.2.1",@"ProductBuildVersion":@"24B156"};
         NSDictionary *manual=@{@"ProductVersion":@"28.0",@"ProductBuildVersion":@"25A123"};
         assert(WAFirmwarePairValid(manual));
         assert(!WAFirmwarePairValid((@{@"ProductVersion":@"28.0\n",@"ProductBuildVersion":@"25A123"})));
@@ -53,7 +43,7 @@ int main(void) {
                                 @"DeviceSpecificVersion":@NO,@"UnknownKey":@YES};
         NSDictionary *clean=WAActiveSettings(legacy);
         assert(([clean isEqualToDictionary:@{@"IncludeBusiness":@YES,@"HookDeviceVersion":@NO,
-                                             @"ManualFirmware":manual,@"DeviceSpecificVersion":@NO}]));
+                                             @"ManualFirmware":manual}]));
         assert(!WAActiveSettings(nil));
         assert([WAActiveSettings(@{}) count]==0);
         assert([WAStatusGeneration(@{}) isEqual:@"legacy"]);
@@ -70,8 +60,8 @@ int main(void) {
             assert(WAHookEnabled(@{key:@YES},key));
             assert(!WAHookEnabled(@{key:@"invalid"},key));
         }
-        assert(WAPrimaryHookKeys().count==45 && WAHookKeys().count==45);
-        assert(WALocalKeys().count==13);
+        assert(WAPrimaryHookKeys().count==46 && WAHookKeys().count==46);
+        assert(WALocalKeys().count==14);
         assert(WASectionEnabled(@{},@"LocalEnabled") && WASectionEnabled(@{},@"ApplicationEnabled"));
         assert(!WASectionEnabled(@{@"LocalEnabled":@"bad"},@"LocalEnabled"));
         assert(WAApplicationKeys().count==31);
@@ -92,7 +82,7 @@ int main(void) {
                 assert(!WAHookEnabled(mixed,key));
                 mixed[key]=@YES;
             }
-            assert(count==((mask&1)?13:0)+((mask&2)?31:0)+1);
+            assert(count==((mask&1)?14:0)+((mask&2)?31:0)+1);
         }
         NSMutableDictionary *choices=[NSMutableDictionary dictionary];
         for (NSString *key in WAHookKeys()) choices[key]=@NO;

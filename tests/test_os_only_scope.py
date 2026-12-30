@@ -13,7 +13,11 @@ status=source.split('static void WAWriteStatus(void) {',1)[1].split('static void
 assert version_read in status
 assert source.count(version_read)==1
 assert 'CFBundleShortVersionString' not in source.replace(version_read,'')
-assert 'CFBundleVersion' not in source
+# The CFNetwork user-agent hook reads CFNetwork's OWN framework version via
+# kCFBundleVersionKey, guarded by the com.apple.CFNetwork identifier. WhatsApp's
+# own app CFBundleVersion is never read or replaced.
+assert source.count('CFBundleVersion')==source.count('kCFBundleVersionKey')
+assert 'CFEqual(identifier,CFSTR("com.apple.CFNetwork"))' in source
 assert 'installStringGetter(NSBundle' not in source
 assert set(re.findall(r'installFunction\("([^"\n]+)"',source)) == {
     'WASystemVersion'

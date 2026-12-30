@@ -73,7 +73,7 @@ jobs:
       - name: Run portable contract tests
         run: |
           set -eu
-          for test in sysctl_contract hook_safety file_policy device_matching startup_safety os_only_scope injection_control hook_switches safe_off no_logging sysctlbyname experimental_reporting; do
+          for test in sysctl_contract hook_safety file_policy firmware_config startup_safety os_only_scope injection_control hook_switches safe_off no_logging sysctlbyname experimental_reporting; do
             python3 "tests/test_$test.py"
           done
       - name: Run host-linked contract tests (Foundation)

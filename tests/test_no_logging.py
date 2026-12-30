@@ -30,7 +30,7 @@ assert '[report writeToFile:path atomically:YES]' in source
 assert 'WAStatusGeneration(current) isEqual:generation' in source
 assert 'UIApplicationDidEnterBackgroundNotification' in source
 assert '@"states":states,@"calls":calls' in source
-assert 'WAProfileNoMatch' in source and 'WAProfileInvalid' in source
+assert 'WAProfileNoHooks' in source and 'WAProfileInvalid' in source
 assert 'UIPasteboard.generalPasteboard.string=WAStatusResultsText()' in prefs
 assert 'WAStatusGeneration(settings)' in prefs
 assert 'O_RDONLY|O_NOFOLLOW|O_NONBLOCK' in prefs

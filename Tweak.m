@@ -34,14 +34,17 @@ static void (*hookFunction)(void *, void *, void **);
 static NSString *(*originalWASystemVersion)(void);
 static NSString *(*originalHTTPUserAgent)(void);
 static char selectedVersionC[32], selectedBuildC[32];
-static BOOL namedProductEnabled, namedBuildEnabled, namedSupportEnabled;
+// Darwin kernel release string (e.g. "27.0.0") derived once from the target iOS,
+// shared by the uname and kern.osrelease reporting paths so they never disagree.
+static char selectedDarwinC[32];
+static BOOL namedProductEnabled, namedBuildEnabled, namedSupportEnabled, cfNetworkEnabled;
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 
 static BOOL hookEnabled(NSString *key) {
     return WAHookEnabled(hookSettings,key);
 }
 // Small local snapshots. Never perform file I/O in a hook callback.
-enum WAProfileStatus { WAProfilePending, WAProfileValid, WAProfileNoMatch, WAProfileInvalid, WAProfileNoHooks };
+enum WAProfileStatus { WAProfilePending, WAProfileValid, WAProfileInvalid, WAProfileNoHooks };
 static _Atomic unsigned waProfileStatus;
 static _Atomic unsigned optionalCalls;
 static void optionalSeen(unsigned bit) {
@@ -135,6 +138,11 @@ static int byName(const char *name,void *out,size_t *size,void *in,size_t inSize
                 return result;
             }
         }
+        // Darwin kernel release, so the default CFNetwork user agent carries a
+        // Darwin version matching the reported iOS instead of the real device.
+        if (!strcmp(name,"kern.osrelease") && cfNetworkEnabled && selectedDarwinC[0]) {
+            return respond(selectedDarwinC,out,size);
+        }
     }
     if (originalByName) return originalByName(name,out,size,in,inSize);
     errno=ENOSYS; return -1;
@@ -143,7 +151,8 @@ static void installByName(void) {
     namedProductEnabled=hookEnabled(@"HookNamedProductVersion");
     namedBuildEnabled=hookEnabled(@"HookNamedOSBuild");
     namedSupportEnabled=hookEnabled(@"HookNamedSupportVersion");
-    if (!namedProductEnabled && !namedBuildEnabled && !namedSupportEnabled) return;
+    cfNetworkEnabled=hookEnabled(@"HookCFNetwork");
+    if (!namedProductEnabled && !namedBuildEnabled && !namedSupportEnabled && !cfNetworkEnabled) return;
     originalByName=dlsym(RTLD_NEXT,"sysctlbyname");
     if (!originalByName || originalByName==byName) {
         originalByName=NULL;
@@ -160,11 +169,11 @@ typedef struct {
     size_t count;
     const char *value;
 } VersionQuery;
-static VersionQuery queries[3];
+static VersionQuery queries[4];
 static int (*systemQuery)(int *,unsigned,void *,size_t *,void *,size_t);
 static int queryVersion(int *path,unsigned count,void *out,size_t *size,void *input,size_t length) {
     if (path && count && count<=CTL_MAXNAME && !input && !length) {
-        for (unsigned i=0;i<3;i++) {
+        for (unsigned i=0;i<4;i++) {
             const VersionQuery *q=&queries[i];
             if (q->count==count && !memcmp(q->path,path,count*sizeof(int)))
                 return respond(q->value,out,size);
@@ -176,15 +185,20 @@ static int queryVersion(int *path,unsigned count,void *out,size_t *size,void *in
 }
 
 static void installVersionQueries(void) {
-    if (!hookEnabled(@"HookNumericVersion")) return;
-    const char *names[]={"kern.osproductversion","kern.iossupportversion","kern.osversion"};
+    BOOL numeric=hookEnabled(@"HookNumericVersion");
+    // The Darwin kernel release feeds the default CFNetwork user agent; it is
+    // derived from the target iOS and gated by its own CFNetwork switch.
+    BOOL darwin=hookEnabled(@"HookCFNetwork") && selectedDarwinC[0];
+    if (!numeric && !darwin) return;
+    const char *names[]={"kern.osproductversion","kern.iossupportversion","kern.osversion","kern.osrelease"};
     systemQuery=dlsym(RTLD_NEXT,"sysctl");
     if (!systemQuery || systemQuery==queryVersion) return;
     BOOL found=NO;
-    for (unsigned i=0;i<3;i++) {
+    for (unsigned i=0;i<4;i++) {
+        if (i<3 ? !numeric : !darwin) continue;
         size_t count=CTL_MAXNAME;
         if (sysctlnametomib(names[i],queries[i].path,&count) || !count || count>CTL_MAXNAME) continue;
-        queries[i].value=i==2 ? selectedBuildC : selectedVersionC;
+        queries[i].value=i==3 ? selectedDarwinC : (i==2 ? selectedBuildC : selectedVersionC);
         queries[i].count=count;
         found=YES;
     }
@@ -709,16 +723,9 @@ static void installDeprecationImports(void) {
 static int (*originalUname)(struct utsname *);
 static int spoofedUname(struct utsname *out) {
     int result=originalUname ? originalUname(out) : -1;
-    if (result==0 && enabled && out) {
-        // Map the target iOS major to its Darwin kernel major where known.
-        long major=targetVersion.majorVersion, darwin=0;
-        if (major>=26) darwin=major-1;              // iOS 26 -> Darwin 25, and up.
-        else if (major>=13 && major<=18) darwin=major+6; // iOS 13-18 -> Darwin 19-24.
-        if (darwin>0) {
-            char release[sizeof(out->release)];
-            int n=snprintf(release,sizeof(release),"%ld.%ld.0",darwin,(long)targetVersion.minorVersion);
-            if (n>0 && (size_t)n<sizeof(release)) memcpy(out->release,release,(size_t)n+1);
-        }
+    if (result==0 && enabled && out && selectedDarwinC[0]) {
+        size_t n=strlen(selectedDarwinC);
+        if (n<sizeof(out->release)) memcpy(out->release,selectedDarwinC,n+1);
     }
     return result;
 }
@@ -805,14 +812,46 @@ static void installUpdateBannerProperties(void) {
 }
 static void installReportedOSStrings(void) {
     if (!enabled || !version.length) return;
-    // Darwin kernel release reported by uname(); approximate, so it is opt-in.
-    if (hookEnabled(@"HookUname")) {
+    // Darwin kernel release reported by uname(). Opt-in on its own switch, but also
+    // installed for the CFNetwork user agent, which reads the Darwin release this way.
+    if (hookEnabled(@"HookUname") || hookEnabled(@"HookCFNetwork")) {
         originalUname=dlsym(RTLD_DEFAULT,"uname");
         if (originalUname && originalUname!=spoofedUname) {
             struct wa_rebinding binding={"uname",(void *)spoofedUname};
             wa_rebind_symbols(&binding,1);
         }
     }
+}
+// CFNetwork builds the default system user agent ("<app>/<build> CFNetwork/<v> Darwin/<d>")
+// from its OWN framework bundle version, which maps one-to-one to an iOS release. Left
+// alone it still reports the real device iOS on any request that uses the system default
+// agent, so spoof CFNetwork's own bundle version (and, above, the Darwin release) to match
+// the target iOS. Only com.apple.CFNetwork's version is touched; the app's is never read.
+static CFStringRef gFakeCFNetworkVersion;
+static CFTypeRef (*originalCFBundleInfoValue)(CFBundleRef, CFStringRef);
+static CFTypeRef spoofedCFBundleInfoValue(CFBundleRef bundle, CFStringRef key) {
+    if (gFakeCFNetworkVersion && bundle && key && CFEqual(key,kCFBundleVersionKey)) {
+        CFStringRef identifier=CFBundleGetIdentifier(bundle);
+        if (identifier && CFEqual(identifier,CFSTR("com.apple.CFNetwork"))) return gFakeCFNetworkVersion;
+    }
+    return originalCFBundleInfoValue ? originalCFBundleInfoValue(bundle,key) : NULL;
+}
+// CFNetwork framework build shipping with the reported iOS line. Exactness is not
+// validated by the server (it is a fingerprint), but it must belong to the reported
+// family; an unrecognised target leaves CFNetwork's version untouched.
+static const char *cfNetworkVersionForTarget(void) {
+    if (targetVersion.majorVersion==27) return targetVersion.minorVersion>=2 ? "3896.200.52" : "3896.100.1";
+    return NULL;
+}
+static void installCFNetwork(void) {
+    if (!enabled || !hookEnabled(@"HookCFNetwork") || !hookFunction) return;
+    const char *cfVersion=cfNetworkVersionForTarget();
+    if (!cfVersion) return;
+    gFakeCFNetworkVersion=CFStringCreateWithCString(NULL,cfVersion,kCFStringEncodingUTF8);
+    if (!gFakeCFNetworkVersion) return;
+    void *target=dlsym(RTLD_DEFAULT,"CFBundleGetValueForInfoDictionaryKey");
+    if (!target || target==(void *)spoofedCFBundleInfoValue) { CFRelease(gFakeCFNetworkVersion); gFakeCFNetworkVersion=NULL; return; }
+    hookFunction(target,(void *)spoofedCFBundleInfoValue,(void **)&originalCFBundleInfoValue);
 }
 
 __attribute__((constructor)) static void initialize(void) {
@@ -894,23 +933,7 @@ __attribute__((constructor)) static void initialize(void) {
         enabled=YES;
         id profileValue=settings[@"WAOSVersionProfile"];
         NSDictionary *profile=[profileValue isKindOfClass:NSDictionary.class] ? profileValue : nil;
-        BOOL deviceMatching=WADeviceMatchingEnabled(settings);
-        if (deviceMatching) {
-            NSString *deviceModel=nil;
-            char machineBuf[64]={0}; size_t machineLen=sizeof(machineBuf);
-            if (sysctlbyname("hw.machine",machineBuf,&machineLen,NULL,0)==0 &&
-                machineLen>0 && machineLen<=sizeof(machineBuf) && machineBuf[0]!='\0' &&
-                memchr(machineBuf,0,machineLen)) {
-                deviceModel=[NSString stringWithUTF8String:machineBuf];
-            }
-            profile=WADeviceFirmware(profile,deviceModel);
-            if (!profile) {
-                atomic_store(&waProfileStatus,WAProfileNoMatch);
-                enabled=NO;
-                return;
-            }
-        }
-        if (!deviceMatching) profile=WAManualFirmware(settings,profile);
+        profile=WAManualFirmware(settings,profile);
         if (!WAFirmwarePairValid(profile)) {
             atomic_store(&waProfileStatus,WAProfileInvalid);
             enabled=NO;
@@ -923,6 +946,15 @@ __attribute__((constructor)) static void initialize(void) {
         if (strlen(version.UTF8String)>=sizeof(selectedVersionC) || strlen(build.UTF8String)>=sizeof(selectedBuildC)) { atomic_store(&waProfileStatus,WAProfileInvalid); enabled=NO; return; }
         atomic_store(&waProfileStatus,WAProfileValid);
         strcpy(selectedVersionC,version.UTF8String); strcpy(selectedBuildC,build.UTF8String);
+        // Darwin kernel major matches the target iOS major for the year-based releases
+        // (iOS 26 -> Darwin 26, iOS 27 -> Darwin 27) and is iOS-major + 6 for iOS 13-18.
+        // Shared by the uname and kern.osrelease reporting paths. Unknown majors stay empty.
+        {
+            long dmajor=targetVersion.majorVersion, darwin=0;
+            if (dmajor>=26) darwin=dmajor;
+            else if (dmajor>=13 && dmajor<=18) darwin=dmajor+6;
+            if (darwin>0) snprintf(selectedDarwinC,sizeof(selectedDarwinC),"%ld.%ld.0",darwin,(long)targetVersion.minorVersion);
+        }
         if (hookEnabled(@"HookDeviceVersion")) installStringGetter(UIDevice.class,@selector(systemVersion),version);
         if (hookEnabled(@"HookProcessVersion")) {
         Method m=class_getInstanceMethod(NSProcessInfo.class,@selector(operatingSystemVersion));
@@ -959,6 +991,7 @@ __attribute__((constructor)) static void initialize(void) {
         installByName();
         installOptionalReporting();
         installReportedOSStrings();
+        installCFNetwork();
         installUpdateBannerProperties();
     }
 }

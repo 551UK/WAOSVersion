@@ -4,8 +4,6 @@
 <dict>
 	<key>StatusDiagnostics</key>
 	<false/>
-	<key>DeviceSpecificVersion</key>
-	<false/>
 	<key>IncludeBusiness</key>
 	<true/>
 	<key>HookPayloadVersion</key>
@@ -101,6 +99,8 @@
 	<key>HookUname</key>
 	<false/>
 	<key>HookSwiftOSVersion</key>
+	<true/>
+	<key>HookCFNetwork</key>
 	<true/>
 	<key>HookAvailabilityGate</key>
 	<false/>

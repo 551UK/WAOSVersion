@@ -8,7 +8,7 @@ def page(name):
 local=page('LocalHooks.plist')
 app=page('Hooks.plist')
 main=page('Root.plist')
-for rows,count in ((local,13),(app,31)):
+for rows,count in ((local,14),(app,31)):
     assert sum(x['cell']=='PSSwitchCell' for x in rows)==count
     assert {x['action'] for x in rows if x['cell']=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 camera=next(x for x in main if x.get('key')=='HookLegacyCamera')
@@ -18,11 +18,11 @@ for key,detail in [('LocalEnabled','WALocalHooks'),('ApplicationEnabled','WAHook
     assert main[i]['default'] and main[i-1]['cell']=='PSGroupCell' and main[i+1]['detail']==detail
 items=[camera]+local+app
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
-assert len(switches)==45
+assert len(switches)==46
 defaults=plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
 ui_defaults={item['key']:item['default'] for item in items if item.get('cell')=='PSSwitchCell'}
 assert ui_defaults=={key:value for key,value in defaults.items() if key.startswith('Hook')}
-recommended=["HookPayloadVersion","HookPayloadBuild","HookProcessVersion","HookNamedOSBuild","HookNamedSupportVersion","HookNamedProductVersion","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookHTTPUserAgent","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookHideUpdateBanner","HookExpiryWarning","HookUpdateAlert","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]+['HookNumericVersion', 'HookVersionFile', 'HookVersionURL', 'HookMetaVersion', 'HookVersionFormatter', 'HookFOALoggedOut', 'HookFOAProperties']+["HookVersionFopen","HookVersionStream","HookSwiftOSVersion"]+["HookUpdateBannerProperties","HookDropUpdateBanner"]
+recommended=["HookPayloadVersion","HookPayloadBuild","HookProcessVersion","HookNamedOSBuild","HookNamedSupportVersion","HookNamedProductVersion","HookInternalVersionImport","HookWAInternalVersion","HookDeviceVersion","HookHTTPUserAgent","HookInitializationBuildExpired","HookRootBuildExpired","HookInitializationServerExpiry","HookDelegateServerExpiry","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookHideUpdateBanner","HookExpiryWarning","HookUpdateAlert","HookPlatformDeprecatedImport","HookPlatformDeprecated","HookDeprecationCutoffPassedImport","HookDeprecationCutoffPassed","HookDeprecationCutoffDateImport","HookDeprecationCutoffDate","HookDeprecationNagsImport","HookDeprecationNags"]+['HookNumericVersion', 'HookVersionFile', 'HookVersionURL', 'HookMetaVersion', 'HookVersionFormatter', 'HookFOALoggedOut', 'HookFOAProperties']+["HookVersionFopen","HookVersionStream","HookSwiftOSVersion","HookCFNetwork"]+["HookUpdateBannerProperties","HookDropUpdateBanner"]
 assert all(x['default']==(x['key'] in recommended) for x in items if x.get('cell')=='PSSwitchCell')
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',h))
 assert switches==set(re.findall(r'@"(Hook[A-Za-z]+)"',s))
@@ -42,7 +42,7 @@ assert 'wa_rebind_symbols(&binding,1)' in s
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert len(ordered)==len(set(ordered))==45
+assert len(ordered)==len(set(ordered))==46
 grouped={}
 group='standalone'
 grouped[group]=[]
@@ -54,7 +54,7 @@ for item in items:
 assert all(x.get('footerText') for x in items if x.get('cell')=='PSGroupCell')
 assert {x['action'] for x in items if x.get('cell')=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 root_items=plistlib.loads((root/'prefs/Resources/Root.plist').read_bytes())['items']
-assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','IncludeBusiness','DeviceSpecificVersion','HookLegacyCamera','LocalEnabled','ApplicationEnabled','ExtensionsEnabled'}
+assert {x['key'] for x in root_items if x.get('cell')=='PSSwitchCell'}=={'Enabled','IncludeBusiness','HookLegacyCamera','LocalEnabled','ApplicationEnabled','ExtensionsEnabled'}
 # Extension spoofing defaults ON so the Notification Service extension reports the same
 # spoofed OS as the main app. The UI switch, the fresh-install seed, and the runtime
 # helper (absent key -> on) must all agree.
@@ -85,8 +85,8 @@ for item in root_items:
     elif current:
         sections[current].append(item)
 assert [x.get('action') for x in sections['MANUAL FIRMWARE']]==['editFirmware','checkLatestFirmware','resetFirmware']
-assert [x.get('key') for x in sections['DEVICE COMPATIBILITY']]==['DeviceSpecificVersion','HookLegacyCamera']
-assert sections['DEVICE COMPATIBILITY'][0]['default'] is False
+assert [x.get('key') for x in sections['LEGACY CAMERA']]==['HookLegacyCamera']
+assert sections['LEGACY CAMERA'][0]['default'] is False
 assert 'edit.text=@"Edit ›";' in prefs and 'cell.accessoryView=edit;' in prefs
 assert 'NSDictionary *pair=WAManualFirmware(WAReadSettings(),WABundledFirmware());' in prefs
 
@@ -106,7 +106,7 @@ assert 'HookCFStream' not in h
 
 main_keys=[x.get('key') for x in root_items]
 assert main_keys.index('IncludeBusiness')==main_keys.index('Enabled')+1
-assert list(sections)==['GENERAL','MANUAL FIRMWARE','System-Level OS Spoofing (Local)','Application-Level OS Reporting (Network & Compatibility)','EXTENSIONS','DEVICE COMPATIBILITY','DIAGNOSTICS']
+assert list(sections)==['GENERAL','MANUAL FIRMWARE','System-Level OS Spoofing (Local)','Application-Level OS Reporting (Network & Compatibility)','EXTENSIONS','LEGACY CAMERA','DIAGNOSTICS']
 assert [x.get('key') for x in sections['GENERAL']]==['Enabled','IncludeBusiness']
 assert sections['GENERAL'][1]['default'] is True
 assert plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())['IncludeBusiness'] is True
@@ -124,10 +124,10 @@ assert query_rows['HookNamedSupportVersion']['waSubtitle']=='sysctlbyname · ker
 
 assert 'propertyForKey:@"waDescription"' in prefs
 assert 'title.numberOfLines=warning.length ? 6 : (description.length ? 5 : 2);' in prefs
-assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==45
+assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==46
 
 # Every version-reporting description identifies the configured target firmware.
-assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==21
+assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==22
 non_reporting = {"HookExpiryScreen", "HookLegacyCamera", "HookInitializationBuildExpired", "HookRootBuildExpired", "HookInitializationServerExpiry", "HookDelegateServerExpiry", "HookPlatformDeprecated", "HookDeprecationCutoffPassed", "HookDeprecationCutoffDate", "HookDeprecationNags"}
 non_reporting.update({"HookHideUpdateBanner","HookExpiryWarning","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookUpdateAlert","HookPlatformDeprecatedImport", "HookDeprecationNagsImport", "HookDeprecationCutoffDateImport", "HookDeprecationCutoffPassedImport","HookUpdateBannerProperties","HookDropUpdateBanner","HookAvailabilityGate"})
 assert all(('target iOS' in x['waDescription']) == (x['key'] not in non_reporting) for x in items if x.get('cell')=='PSSwitchCell')
@@ -140,7 +140,7 @@ if sys.platform == 'darwin':
     subprocess.run([sys.executable, str(root/'tests/test_banner.py')], check=True)
 
 assert grouped['standalone']==['HookLegacyCamera']
-assert set(grouped['System-Level OS Spoofing (Local)'])=={'HookVersionFopen','HookVersionStream','HookNumericVersion','HookVersionFile','HookVersionURL','HookProcessVersion','HookDeviceVersion','HookNamedOSBuild','HookNamedSupportVersion','HookNamedProductVersion','HookUname','HookSwiftOSVersion'}
+assert set(grouped['System-Level OS Spoofing (Local)'])=={'HookVersionFopen','HookVersionStream','HookNumericVersion','HookVersionFile','HookVersionURL','HookProcessVersion','HookDeviceVersion','HookNamedOSBuild','HookNamedSupportVersion','HookNamedProductVersion','HookUname','HookSwiftOSVersion','HookCFNetwork'}
 # The opt-in @available gate (the only crash-prone control) has its own section, stays
 # OFF by default, and carries its warning on the switch. The section footer stays short
 # (no symbol list). The safe Swift OS read lives in System-Level.

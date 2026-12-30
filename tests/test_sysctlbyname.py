@@ -11,8 +11,8 @@ pre=r'''
 #include <string.h>
 #include <stddef.h>
 #define MIN(a,b) ((a)<(b)?(a):(b))
-static int calls,namedProductEnabled,namedBuildEnabled,namedSupportEnabled;
-static char selectedVersionC[32]="27.2.1",selectedBuildC[32]="24B156";
+static int calls,namedProductEnabled,namedBuildEnabled,namedSupportEnabled,cfNetworkEnabled;
+static char selectedVersionC[32]="27.2.1",selectedBuildC[32]="24B156",selectedDarwinC[32]="27.0.0";
 static int pass(const char *n,void *o,size_t *s,void *i,size_t l) { calls++; errno=EPERM; return 73; }
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t)=pass;
 '''
@@ -57,6 +57,14 @@ int main(void) {
  assert(byName("kern.iossupportversion",out,&n,out,1)==73);
  namedSupportEnabled=0;
  n=sizeof(out);assert(byName("kern.iossupportversion",out,&n,0,0)==73);
+ /* kern.osrelease (Darwin) is served only when the CFNetwork switch is on. */
+ n=sizeof(out);assert(byName("kern.osrelease",out,&n,0,0)==73);
+ cfNetworkEnabled=1;
+ n=sizeof(out);assert(byName("kern.osrelease",out,&n,0,0)==0 && !strcmp(out,"27.0.0"));
+ n=sizeof(out);assert(byName("kern.osrelease",out,&n,out,1)==73);
+ n=sizeof(out);assert(byName("kern.osproductversion",out,&n,0,0)==73);
+ cfNetworkEnabled=0;
+ n=sizeof(out);assert(byName("kern.osrelease",out,&n,0,0)==73);
  originalByName=0;assert(byName("other",out,&n,0,0)==-1 && errno==ENOSYS);
 }
 '''

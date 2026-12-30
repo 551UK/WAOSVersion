@@ -48,7 +48,7 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>Choose the iOS version and build WhatsApp sees. Saving, applying or restoring a target turns off Automatic Device Matching. Reopen WhatsApp to use it.</string>
+			<string>Choose the iOS version and build WhatsApp sees. Your installed iOS does not change. Reopen WhatsApp after saving.</string>
 			<key>label</key>
 			<string>MANUAL FIRMWARE</string>
 		</dict>
@@ -208,25 +208,9 @@
 			<key>cell</key>
 			<string>PSGroupCell</string>
 			<key>footerText</key>
-			<string>With this on, WhatsApp sees iOS 15 on an iPhone 7, iOS 16 on an iPhone 8 or X, and iOS 18 on an iPhone XR. Your phone stays on its current iOS. Turn this off to choose the version yourself.</string>
+			<string>Only needed on iOS 15 and 16 if video calls show an upside-down camera. Your installed iOS does not change.</string>
 			<key>label</key>
-			<string>DEVICE COMPATIBILITY</string>
-		</dict>
-		<dict>
-			<key>cell</key>
-			<string>PSSwitchCell</string>
-			<key>default</key>
-			<false/>
-			<key>defaults</key>
-			<string>uk.local.waosversion</string>
-			<key>height</key>
-			<integer>56</integer>
-			<key>key</key>
-			<string>DeviceSpecificVersion</string>
-			<key>label</key>
-			<string>Automatic Device Matching</string>
-			<key>waSubtitle</key>
-			<string>Match the version WhatsApp sees to your iPhone model.</string>
+			<string>LEGACY CAMERA</string>
 		</dict>
 		<dict>
 			<key>cell</key>

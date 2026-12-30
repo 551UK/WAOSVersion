@@ -157,7 +157,7 @@ static NSString *WAStatusResultsText(void) {
     for (NSString *key in WAHookKeys()) if (WAHookEnabled(settings,key)) { active=YES; break; }
     if (!active || !WAHasHookConfiguration(settings)) return @"No active hooks. No status report will be collected.";
     NSArray *states=@[@"Not installed",@"Off",@"Class missing",@"Property mismatch",@"Setter mismatch",@"Getter mismatch",@"Installed",@"Rebinding registered (call not yet confirmed)",@"Unavailable"];
-    NSArray *profiles=@[@"Not checked",@"Valid",@"No matching device firmware",@"Missing or invalid firmware",@"No reporting hooks enabled"];
+    NSArray *profiles=@[@"Not checked",@"Valid",@"Missing or invalid firmware",@"No reporting hooks enabled"];
     NSArray *primaryKeys=WAPrimaryHookKeys();
     NSArray *primaryNames=@[@"App Payload Version",@"App Payload Build",@"System Version Numbers",@"Named OS Build",@"iOS Support Version",@"Named Product Version",@"Internal Version Import",@"Internal Version",@"Device Version",@"HTTP User-Agent iOS",@"Startup App Build Expiry",@"Main Screen App Build Expiry",@"Startup Server Build Expiry",@"Delegate Server Build Expiry",@"Saved Server Expiry Date",@"WhatsApp Build Expiry Date",@"Delegate Expiry Check",@"Main Screen Expiry Action",@"Hide iOS Update Banner",@"Hide Build Expiry Reminders",@"Hide iOS Update Alert",@"Platform Deprecation Import",@"Platform Deprecation",@"Deadline Enforcement Import",@"Deadline Enforcement",@"Deprecation Deadline Import",@"Deprecation Deadline",@"Deprecation Warnings Import",@"Deprecation Warnings",@"Meta OS Version",@"OS Version Formatter",@"FOA Logged Out",@"FOA Properties",@"Fix Legacy Camera",@"Expiry Screens",@"Numeric OS Query",@"System Version File",@"System Version URL",@"System File Reader",@"System Stream Reader",@"Kernel Version",@"Update Banner Properties"];
     NSArray *expiryStates=@[@"Not checked",@"Class missing",@"Method missing",@"Signature mismatch",@"Installation verified at startup",@"Installation not verified",@"Unavailable",@"Installation requested (not verified)"];
@@ -456,7 +456,6 @@ static NSDictionary *WABundledFirmware(void) {
     if ([key isEqual:@"LocalEnabled"] || [key isEqual:@"ApplicationEnabled"])
         return @(WASectionEnabled(WAReadSettings(),key));
     if ([WAHookKeys() containsObject:key]) return @(WAHookSelected(WAReadSettings(),key));
-    if ([key isEqual:@"DeviceSpecificVersion"]) return @(WADeviceMatchingEnabled(WAReadSettings()));
     return @(WASettingBool(WAReadSettings(),key));
 }
 - (void)setPreferenceValue:(id)value specifier:(PSSpecifier *)specifier {
@@ -496,7 +495,6 @@ static NSDictionary *WABundledFirmware(void) {
         [self showMessage:@"Extension spoofing changed. Open WhatsApp once so it can apply the change, then its background extensions will follow."];
         return;
     }
-    if ([key isEqual:@"DeviceSpecificVersion"]) [self reloadSpecifiers];
     if ([key isEqual:@"StatusDiagnostics"] && [value boolValue]) [self showMessage:@"Diagnostics enabled. Fully close and reopen WhatsApp, then return to this page."];
 }
 - (void)saveManualFirmware:(NSDictionary *)pair {
@@ -505,7 +503,6 @@ static NSDictionary *WABundledFirmware(void) {
     if (!settings) { [self showMessage:@"Settings are unreadable."]; return; }
     if (pair) settings[@"ManualFirmware"]=pair;
     else [settings removeObjectForKey:@"ManualFirmware"];
-    settings[@"DeviceSpecificVersion"]=@NO;
     settings[@"StatusGeneration"]=NSUUID.UUID.UUIDString;
     BOOL written=[settings writeToFile:WA_SETTINGS_PATH atomically:YES];
     NSDictionary *saved=WAReadSettings();

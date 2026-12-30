@@ -68,23 +68,6 @@ static inline BOOL WAExtensionsEnabled(NSDictionary *settings) {
     return YES;
 }
 
-// Automatic matching is opt-in; explicit choices survive upgrades.
-static inline BOOL WADeviceMatchingEnabled(NSDictionary *settings) {
-    return [settings isKindOfClass:NSDictionary.class] && WASettingBool(settings,@"DeviceSpecificVersion");
-}
-// Exact hardware identifiers only. Unknown hardware has no automatic target.
-static inline NSDictionary *WADeviceFirmware(NSDictionary *profile, NSString *machine) {
-    if (![profile isKindOfClass:NSDictionary.class] || ![machine isKindOfClass:NSString.class] || !machine.length) return nil;
-    id groups=profile[@"DeviceFirmware"];
-    if (![groups isKindOfClass:NSArray.class]) return nil;
-    for (id item in groups) {
-        if (![item isKindOfClass:NSDictionary.class]) continue;
-        id models=item[@"Models"];
-        if ([models isKindOfClass:NSArray.class] && [models containsObject:machine]) return item;
-    }
-    return nil;
-}
-
 // Manual overrides are saved as a single pair; malformed stored values fail closed.
 static inline BOOL WAFirmwarePairValid(id pair) {
     if (![pair isKindOfClass:NSDictionary.class]) return NO;
@@ -134,7 +117,7 @@ static inline NSArray *WANoticeKeys(void) {
     return @[@"HookExpiryScreen"];
 }
 static inline NSArray *WAExtraLocalKeys(void) {
-    return @[@"HookNumericVersion",@"HookVersionFile",@"HookVersionURL",@"HookVersionFopen",@"HookVersionStream",@"HookUname",@"HookSwiftOSVersion",@"HookAvailabilityGate"];
+    return @[@"HookNumericVersion",@"HookVersionFile",@"HookVersionURL",@"HookVersionFopen",@"HookVersionStream",@"HookUname",@"HookSwiftOSVersion",@"HookCFNetwork",@"HookAvailabilityGate"];
 }
 static inline NSArray *WALocalKeys(void) {
     return [@[@"HookDeviceVersion",@"HookProcessVersion",@"HookNamedProductVersion",
@@ -201,7 +184,7 @@ static inline NSArray *WAPrimaryHookKeys(void) {
 static inline NSDictionary *WAActiveSettings(NSDictionary *settings) {
     if (![settings isKindOfClass:NSDictionary.class]) return nil;
     NSMutableDictionary *active=[NSMutableDictionary dictionary];
-    NSArray *keys=[WAHookKeys() arrayByAddingObjectsFromArray:@[@"LocalEnabled",@"ApplicationEnabled",@"ExtensionsEnabled",@"IncludeBusiness",@"DeviceSpecificVersion",@"ManualFirmware",@"StatusDiagnostics",@"StatusGeneration"]];
+    NSArray *keys=[WAHookKeys() arrayByAddingObjectsFromArray:@[@"LocalEnabled",@"ApplicationEnabled",@"ExtensionsEnabled",@"IncludeBusiness",@"ManualFirmware",@"StatusDiagnostics",@"StatusGeneration"]];
     for (NSString *key in keys) {
         id value=settings[key];
         if (value) active[key]=value;

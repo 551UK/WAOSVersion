@@ -26,7 +26,7 @@ pre=r'''
 #include <string.h>
 static NSDictionary *hookSettings;
 static NSMutableSet *installed;
-static BOOL enabled=YES, namedProductEnabled, namedBuildEnabled, namedSupportEnabled;
+static BOOL enabled=YES, namedProductEnabled, namedBuildEnabled, namedSupportEnabled, cfNetworkEnabled;
 static int (*originalByName)(const char *,void *,size_t *,void *,size_t);
 static int byName(const char *a,void *b,size_t *c,void *d,size_t e) { return 0; }
 static NSString *version=@"27.2.1",*build=@"24B156";
