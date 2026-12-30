@@ -236,17 +236,7 @@
 			<key>label</key>
 			<string>EXPERIMENTAL</string>
 			<key>footerText</key>
-			<string>⚠️ EXPERIMENTAL — may crash WhatsApp.
-
-Forces the compiler @available feature gate to your target firmware:
-
-•  _availability_version_check
-   Every @available check in the app.
-
-•  -[NSProcessInfo isOperatingSystemAtLeastVersion:]
-   The “is iOS at least X” check.
-
-This is the one control that can crash WhatsApp: once a gate passes, the app may call an API your real iOS lacks. Leave off unless you are testing. The safe Swift OS read is spoofed separately above.</string>
+			<string>Off by default. Enable only to test.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -264,7 +254,7 @@ This is the one control that can crash WhatsApp: once a gate passes, the app may
 			<key>waWarning</key>
 			<string>⚠️ EXPERIMENTAL — may crash WhatsApp</string>
 			<key>waDescription</key>
-			<string>Forces @available and isOperatingSystemAtLeastVersion: checks to pass. The app may then call APIs your real iOS lacks and crash. Off by default.</string>
+			<string>Forces @available OS checks to pass; the app may call APIs your real iOS lacks.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>

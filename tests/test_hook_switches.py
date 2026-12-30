@@ -133,11 +133,14 @@ if sys.platform == 'darwin':
 
 assert grouped['standalone']==['HookLegacyCamera']
 assert set(grouped['System-Level OS Spoofing (Local)'])=={'HookVersionFopen','HookVersionStream','HookNumericVersion','HookVersionFile','HookVersionURL','HookProcessVersion','HookDeviceVersion','HookNamedOSBuild','HookNamedSupportVersion','HookNamedProductVersion','HookUname','HookSwiftOSVersion'}
-# The opt-in @available gate (the only crash-prone control) has its own section; both of
-# its gate symbols are named in the footer. The safe Swift OS read lives in System-Level.
+# The opt-in @available gate (the only crash-prone control) has its own section, stays
+# OFF by default, and carries its warning on the switch. The section footer stays short
+# (no symbol list). The safe Swift OS read lives in System-Level.
 assert grouped['EXPERIMENTAL']==['HookAvailabilityGate']
+gate=next(x for x in local if x.get('key')=='HookAvailabilityGate')
+assert gate.get('waWarning') and 'may crash' in gate['waWarning'].lower() and gate['default'] is False
 experimental_footer=next(x['footerText'] for x in local if x.get('cell')=='PSGroupCell' and x.get('label')=='EXPERIMENTAL')
-assert all(sym in experimental_footer for sym in ('_availability_version_check','isOperatingSystemAtLeastVersion:'))
+assert '_availability_version_check' not in experimental_footer and len(experimental_footer)<=80
 assert len(grouped['Application-Level OS Reporting (Network & Compatibility)'])==31
 assert 'loadSpecifiersFromPlistName:@"LocalHooks"' in prefs
 assert prefs.count('for (NSString *key in [self pageHookKeys])')==2
