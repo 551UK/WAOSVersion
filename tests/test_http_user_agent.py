@@ -90,4 +90,3 @@ with tempfile.TemporaryDirectory() as tmp:
     src.write_text(harness)
     subprocess.run(['clang','-fno-objc-arc','-framework','Foundation','-I',str(root),str(src),'-o',str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
-
