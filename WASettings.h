@@ -191,4 +191,3 @@ static inline NSDictionary *WAActiveSettings(NSDictionary *settings) {
     }
     return active;
 }
-
