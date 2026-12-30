@@ -186,4 +186,3 @@ int wa_rebind_symbols(struct wa_rebinding rebindings[], size_t rebindings_nel) {
     }
     return retval;
 }
-
