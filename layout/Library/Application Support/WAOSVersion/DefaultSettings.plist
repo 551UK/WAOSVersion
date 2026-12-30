@@ -85,9 +85,9 @@
 	<key>ExtensionsEnabled</key>
 	<false/>
 	<key>HookUpdateBannerProperties</key>
-	<false/>
+	<true/>
 	<key>HookDropUpdateBanner</key>
-	<false/>
+	<true/>
 	<key>HookNumericVersion</key>
 	<true/>
 	<key>HookVersionFile</key>
