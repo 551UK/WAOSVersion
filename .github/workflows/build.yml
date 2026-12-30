@@ -54,9 +54,11 @@ jobs:
     # an arm64e system process). Only Apple's Xcode linker stamps the versioned
     # arm64e ABI that iOS authenticates; Linux cross-toolchains (ld64-609) emit an
     # unversioned "preview" arm64e that crashes on load. So this job MUST run on
-    # macOS. Do not move it back to a Linux runner.
+    # macOS. Do not move it back to a Linux runner. The "verify slices" step below
+    # fails the build if the toolchain ever emits an unversioned arm64e slice.
     if: ${{ !inputs.repair_release && !contains(github.event.head_commit.message, '[repair release]') }}
-    runs-on: macos-15
+    runs-on: macos-14
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Run portable contract tests
@@ -109,6 +111,15 @@ jobs:
           prefs="$RUNNER_TEMP/inspect/var/jb/Library/PreferenceBundles/WAOSVersionPrefs.bundle/WAOSVersionPrefs"
           lipo -archs "$prefs"
           lipo -archs "$prefs" | tr ' ' '\n' | grep -qx arm64e
+          # The arm64e slice MUST carry the versioned pointer-auth ABI. An
+          # unversioned slice passes the lipo check above but crashes Preferences on
+          # load on iOS 16.x. otool -f -v reports "PTR_AUTH_VERSION" only for the
+          # versioned ABI; fail the build if it is absent, whatever runner produced it.
+          otool -f -v "$prefs"
+          if ! otool -f -v "$prefs" | grep -q "PTR_AUTH_VERSION"; then
+            echo "::error::preference bundle has an UNVERSIONED arm64e slice; it would crash on iOS 16. Build rejected."
+            exit 1
+          fi
           mv "$package" "packages/551uk.waosversion_${version}_${architecture}.deb"
       - uses: actions/upload-artifact@v4
         with:
