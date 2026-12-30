@@ -86,4 +86,3 @@ with tempfile.TemporaryDirectory() as d:
         for mask in range(64):
             subprocess.run([str(exe),str(mask),str(mode)],check=True)
 print('Build expiry: 64 combinations, missing classes, incompatible signatures, nil settings and inherited-method isolation PASS')
-
