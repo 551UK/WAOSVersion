@@ -34,4 +34,3 @@ assert 'iphone_jailbroken' not in source
 # The old global stream hook must remain absent.
 for forbidden in ("HookCFStream", "originalFileStream", "fileStream("):
     assert forbidden not in source, forbidden
-
