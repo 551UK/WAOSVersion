@@ -56,4 +56,3 @@ assert '!strcmp(name,"kern.osrelease") && cfNetworkEnabled && selectedDarwinC[0]
 # uname's Darwin release installs under either its own switch or the CFNetwork switch.
 assert 'if (hookEnabled(@"HookUname") || hookEnabled(@"HookCFNetwork"))' in s
 print('Year-aligned Darwin release and gated CFNetwork user-agent spoof: PASS')
-
