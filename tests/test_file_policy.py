@@ -107,4 +107,3 @@ int main(void) { @autoreleasepool {
         p.write_text(fixture)
         subprocess.run(['clang','-fblocks','-framework','Foundation','-framework','CoreFoundation',str(p),'-o',tmp+'/local'],check=True)
         subprocess.run([tmp+'/local'],check=True)
-
