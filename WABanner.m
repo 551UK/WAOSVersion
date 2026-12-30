@@ -220,6 +220,26 @@ void WAInstallBannerEligibilitySpoof(void) {
     }
 }
 
+// Manager-level drop (its own toggle, default off). This is NOT a spoof: by the
+// time WATopBannerManager is handed the banner, WhatsApp has already decided to
+// show it. Intercept addBanner: and refuse the deprecation / green update banner
+// before any cell is built, whatever a cached server flag says. A drop, not a
+// hide of a rendered view and not a decision spoof. Named-class hook only.
+void WAInstallBannerManagerFilter(void) {
+    Class manager=NSClassFromString(@"WATopBannerManager");
+    SEL add=NSSelectorFromString(@"addBanner:");
+    Method method=manager ? class_getInstanceMethod(manager,add) : NULL;
+    if (!method) return;
+    IMP original=method_getImplementation(method);
+    method_setImplementation(method,imp_implementationWithBlock(^(id receiver, id banner) {
+        if (banner) {
+            NSString *name=NSStringFromClass(object_getClass(banner));
+            if ([name isEqualToString:@"WADeprecationBanner"] || [name containsString:@"GreenAlertBanner"]) return;
+        }
+        ((void (*)(id,SEL,id))original)(receiver,add,banner);
+    }));
+}
+
 // Run after the chat list lays out its notices, including notices added after
 // launch. This path ONLY hides the rendered banner view; the decision-level
 // spoof above is separate and gated by a different toggle.

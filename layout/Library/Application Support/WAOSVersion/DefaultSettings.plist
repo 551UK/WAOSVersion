@@ -86,6 +86,8 @@
 	<false/>
 	<key>HookUpdateBannerProperties</key>
 	<false/>
+	<key>HookDropUpdateBanner</key>
+	<false/>
 	<key>HookNumericVersion</key>
 	<true/>
 	<key>HookVersionFile</key>

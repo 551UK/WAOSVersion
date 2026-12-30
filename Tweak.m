@@ -21,6 +21,7 @@
 
 extern void WAInstallChatListBannerFilter(void);
 extern void WAInstallBannerEligibilitySpoof(void);
+extern void WAInstallBannerManagerFilter(void);
 extern void WAInstallExpiryWarningFilter(void);
 extern void WAInstallUpdateAlertFilter(BOOL,BOOL);
 
@@ -838,6 +839,7 @@ __attribute__((constructor)) static void initialize(void) {
         if (!extension) WAInstallUpdateAlertFilter(hookEnabled(@"HookUpdateAlert"),hookEnabled(@"HookExpiryScreen"));
         if (!extension && hookEnabled(@"HookHideUpdateBanner")) WAInstallChatListBannerFilter();
         if (!extension && hookEnabled(@"HookUpdateBannerProperties")) WAInstallBannerEligibilitySpoof();
+        if (!extension && hookEnabled(@"HookDropUpdateBanner")) WAInstallBannerManagerFilter();
         if (!extension && hookEnabled(@"HookExpiryWarning")) WAInstallExpiryWarningFilter();
         BOOL anyLegacyHook=NO;
         for (NSString *key in WALegacyHookKeys()) if (WAHookEnabled(settings,key)) anyLegacyHook=YES;

@@ -52,6 +52,24 @@
 			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>default</key>
+			<false/>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>height</key>
+			<integer>94</integer>
+			<key>key</key>
+			<string>HookDropUpdateBanner</string>
+			<key>label</key>
+			<string>Drop Update-Required Banner</string>
+			<key>waDescription</key>
+			<string>Drops the banner when WhatsApp hands it to the banner manager, before any cell is built.</string>
+			<key>waSubtitle</key>
+			<string>WATopBannerManager.addBanner:</string>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>default</key>
 			<true/>
 			<key>defaults</key>
 			<string>uk.local.waosversion</string>
