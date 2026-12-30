@@ -8,7 +8,7 @@ def page(name):
 local=page('LocalHooks.plist')
 app=page('Hooks.plist')
 main=page('Root.plist')
-for rows,count in ((local,11),(app,31)):
+for rows,count in ((local,12),(app,31)):
     assert sum(x['cell']=='PSSwitchCell' for x in rows)==count
     assert {x['action'] for x in rows if x['cell']=='PSButtonCell'}=={'allHooksOn','allHooksOff'}
 camera=next(x for x in main if x.get('key')=='HookLegacyCamera')
@@ -18,7 +18,7 @@ for key,detail in [('LocalEnabled','WALocalHooks'),('ApplicationEnabled','WAHook
     assert main[i]['default'] and main[i-1]['cell']=='PSGroupCell' and main[i+1]['detail']==detail
 items=[camera]+local+app
 switches={x['key'] for x in items if x.get('cell')=='PSSwitchCell'}
-assert len(switches)==43
+assert len(switches)==44
 defaults=plistlib.loads((root/'layout/Library/Application Support/WAOSVersion/DefaultSettings.plist').read_bytes())
 ui_defaults={item['key']:item['default'] for item in items if item.get('cell')=='PSSwitchCell'}
 assert ui_defaults=={key:value for key,value in defaults.items() if key.startswith('Hook')}
@@ -42,7 +42,7 @@ assert 'wa_rebind_symbols(&binding,1)' in s
 
 # Compact native sections preserve all independent switches and their defaults.
 ordered=[x['key'] for x in items if x.get('cell')=='PSSwitchCell']
-assert len(ordered)==len(set(ordered))==43
+assert len(ordered)==len(set(ordered))==44
 grouped={}
 group='standalone'
 grouped[group]=[]
@@ -115,13 +115,13 @@ assert query_rows['HookNamedSupportVersion']['label']=='iOS Support Version'
 assert query_rows['HookNamedSupportVersion']['waSubtitle']=='sysctlbyname · kern.iossupportversion'
 
 assert 'propertyForKey:@"waDescription"' in prefs
-assert 'title.numberOfLines=description.length ? 5 : 2;' in prefs
-assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==43
+assert 'title.numberOfLines=warning.length ? 6 : (description.length ? 5 : 2);' in prefs
+assert len({x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell'})==44
 
 # Every version-reporting description identifies the configured target firmware.
 assert sum('target iOS' in x['waDescription'] for x in items if x.get('cell')=='PSSwitchCell')==20
 non_reporting = {"HookExpiryScreen", "HookLegacyCamera", "HookInitializationBuildExpired", "HookRootBuildExpired", "HookInitializationServerExpiry", "HookDelegateServerExpiry", "HookPlatformDeprecated", "HookDeprecationCutoffPassed", "HookDeprecationCutoffDate", "HookDeprecationNags"}
-non_reporting.update({"HookHideUpdateBanner","HookExpiryWarning","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookUpdateAlert","HookPlatformDeprecatedImport", "HookDeprecationNagsImport", "HookDeprecationCutoffDateImport", "HookDeprecationCutoffPassedImport","HookUpdateBannerProperties","HookDropUpdateBanner"})
+non_reporting.update({"HookHideUpdateBanner","HookExpiryWarning","HookStoredExpiryDate","HookAppExpiryDate","HookDelegateExpiredRead","HookRootExpireAction","HookUpdateAlert","HookPlatformDeprecatedImport", "HookDeprecationNagsImport", "HookDeprecationCutoffDateImport", "HookDeprecationCutoffPassedImport","HookUpdateBannerProperties","HookDropUpdateBanner","HookAvailabilityVersion"})
 assert all(('target iOS' in x['waDescription']) == (x['key'] not in non_reporting) for x in items if x.get('cell')=='PSSwitchCell')
 
 # Shared expiry controls are grouped after direct reporting; their popup effect is unconfirmed.
@@ -132,7 +132,7 @@ if sys.platform == 'darwin':
     subprocess.run([sys.executable, str(root/'tests/test_banner.py')], check=True)
 
 assert grouped['standalone']==['HookLegacyCamera']
-assert set(grouped['System-Level OS Spoofing (Local)'])=={'HookVersionFopen','HookVersionStream','HookNumericVersion','HookVersionFile','HookVersionURL','HookProcessVersion','HookDeviceVersion','HookNamedOSBuild','HookNamedSupportVersion','HookNamedProductVersion','HookUname'}
+assert set(grouped['System-Level OS Spoofing (Local)'])=={'HookVersionFopen','HookVersionStream','HookNumericVersion','HookVersionFile','HookVersionURL','HookProcessVersion','HookDeviceVersion','HookNamedOSBuild','HookNamedSupportVersion','HookNamedProductVersion','HookUname','HookAvailabilityVersion'}
 assert len(grouped['Application-Level OS Reporting (Network & Compatibility)'])==31
 assert 'loadSpecifiersFromPlistName:@"LocalHooks"' in prefs
 assert prefs.count('for (NSString *key in [self pageHookKeys])')==2

@@ -100,5 +100,7 @@
 	<true/>
 	<key>HookUname</key>
 	<false/>
+	<key>HookAvailabilityVersion</key>
+	<false/>
 </dict>
 </plist>

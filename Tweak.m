@@ -722,6 +722,44 @@ static int spoofedUname(struct utsname *out) {
     }
     return result;
 }
+// EXPERIMENTAL, opt-in (HookAvailabilityVersion), OFF by default. The deprecation
+// banner and some server-serialised OS fields (e.g. CanonicalOsVersion) read the OS
+// through Swift's availability path — _swift_stdlib_operatingSystemVersion and the
+// compiler-lowered @available gate _availability_version_check — which the reporting
+// hooks deliberately leave truthful. Spoofing them makes those gates believe the
+// target OS is present, which can make the app call APIs the installed OS lacks and
+// crash; that is why it is a separate, defaulted-off control. To cap the blast radius
+// we only vouch for iOS queries at or below the target and defer everything else to
+// the real check.
+typedef struct { intptr_t major, minor, patch; } WASwiftOSVersion;
+static WASwiftOSVersion (*originalSwiftOSVersion)(void);
+static WASwiftOSVersion spoofedSwiftOSVersion(void) {
+    if (enabled) return (WASwiftOSVersion){(intptr_t)targetVersion.majorVersion,(intptr_t)targetVersion.minorVersion,(intptr_t)targetVersion.patchVersion};
+    return originalSwiftOSVersion ? originalSwiftOSVersion() : (WASwiftOSVersion){0,0,0};
+}
+typedef struct { uint32_t platform; uint32_t version; } WAAvailabilityQuery;
+static bool (*originalAvailabilityCheck)(uint32_t, WAAvailabilityQuery *);
+static bool spoofedAvailabilityCheck(uint32_t count, WAAvailabilityQuery *queries) {
+    if (!enabled || !queries) return originalAvailabilityCheck ? originalAvailabilityCheck(count,queries) : true;
+    uint32_t target=((uint32_t)targetVersion.majorVersion<<16)|((uint32_t)targetVersion.minorVersion<<8)|(uint32_t)targetVersion.patchVersion;
+    for (uint32_t i=0;i<count;i++) {
+        // Platform 2 == iOS. Only vouch for iOS queries within the target version;
+        // anything else stays truthful so unavailable APIs are not unlocked.
+        if (queries[i].platform!=2 || queries[i].version>target)
+            return originalAvailabilityCheck ? originalAvailabilityCheck(count,queries) : true;
+    }
+    return true;
+}
+static void installAvailabilitySpoof(void) {
+    if (!hookEnabled(@"HookAvailabilityVersion")) return;
+    originalAvailabilityCheck=(bool (*)(uint32_t,WAAvailabilityQuery *))dlsym(RTLD_DEFAULT,"_availability_version_check");
+    originalSwiftOSVersion=(WASwiftOSVersion (*)(void))dlsym(RTLD_DEFAULT,"_swift_stdlib_operatingSystemVersion");
+    struct wa_rebinding bindings[2];
+    size_t count=0;
+    bindings[count++]=(struct wa_rebinding){"_availability_version_check",(void *)spoofedAvailabilityCheck,NULL};
+    bindings[count++]=(struct wa_rebinding){"_swift_stdlib_operatingSystemVersion",(void *)spoofedSwiftOSVersion,NULL};
+    wa_rebind_symbols(bindings,count);
+}
 // Mirror the active settings (profile embedded) into the shared App Group so the
 // app's extensions can read the same configuration. Best-effort and idempotent.
 static void WAPublishExtensionSettings(NSDictionary *settings, BOOL business) {
@@ -888,12 +926,15 @@ __attribute__((constructor)) static void initialize(void) {
         }),method_getTypeEncoding(m));
         WADiagSet(WADiagProcess,WADiagInstalled);
         // Availability must describe the installed OS, even if Foundation delegates
-        // its check to the version getter above. Preserve the pre-hook OS snapshot.
+        // its check to the version getter above. Preserve the pre-hook OS snapshot,
+        // unless the experimental availability spoof is on, in which case this gate
+        // answers against the target OS to match _availability_version_check.
+        NSOperatingSystemVersion availabilityRef=hookEnabled(@"HookAvailabilityVersion") ? targetVersion : actual;
         m=class_getInstanceMethod(NSProcessInfo.class,@selector(isOperatingSystemAtLeastVersion:));
         class_replaceMethod(NSProcessInfo.class,@selector(isOperatingSystemAtLeastVersion:),imp_implementationWithBlock(^BOOL(id receiver, NSOperatingSystemVersion q) {
-            if (actual.majorVersion!=q.majorVersion) return actual.majorVersion>q.majorVersion;
-            if (actual.minorVersion!=q.minorVersion) return actual.minorVersion>q.minorVersion;
-            return actual.patchVersion>=q.patchVersion;
+            if (availabilityRef.majorVersion!=q.majorVersion) return availabilityRef.majorVersion>q.majorVersion;
+            if (availabilityRef.minorVersion!=q.minorVersion) return availabilityRef.minorVersion>q.minorVersion;
+            return availabilityRef.patchVersion>=q.patchVersion;
         }),method_getTypeEncoding(m));
         }
         // Never enumerate the runtime class list: this realizes unrelated Swift
@@ -904,6 +945,7 @@ __attribute__((constructor)) static void initialize(void) {
         installFunction("WASystemVersion",(void *)reportedWASystemVersion,(void **)&originalWASystemVersion);
         installVersionQueries();
         installVersionReaders();
+        installAvailabilitySpoof();
         if (hookEnabled(@"HookVersionFile")) installVersionDictionary(NSDictionary.class,NSSelectorFromString(@"dictionaryWithContentsOfFile:"));
         if (hookEnabled(@"HookVersionURL")) installVersionDictionary(NSDictionary.class,NSSelectorFromString(@"dictionaryWithContentsOfURL:"));
         installByName();

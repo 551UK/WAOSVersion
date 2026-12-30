@@ -70,8 +70,8 @@ int main(void) {
             assert(WAHookEnabled(@{key:@YES},key));
             assert(!WAHookEnabled(@{key:@"invalid"},key));
         }
-        assert(WAPrimaryHookKeys().count==43 && WAHookKeys().count==43);
-        assert(WALocalKeys().count==11);
+        assert(WAPrimaryHookKeys().count==44 && WAHookKeys().count==44);
+        assert(WALocalKeys().count==12);
         assert(WASectionEnabled(@{},@"LocalEnabled") && WASectionEnabled(@{},@"ApplicationEnabled"));
         assert(!WASectionEnabled(@{@"LocalEnabled":@"bad"},@"LocalEnabled"));
         assert(WAApplicationKeys().count==31);
@@ -92,7 +92,7 @@ int main(void) {
                 assert(!WAHookEnabled(mixed,key));
                 mixed[key]=@YES;
             }
-            assert(count==((mask&1)?11:0)+((mask&2)?31:0)+1);
+            assert(count==((mask&1)?12:0)+((mask&2)?31:0)+1);
         }
         NSMutableDictionary *choices=[NSMutableDictionary dictionary];
         for (NSString *key in WAHookKeys()) choices[key]=@NO;

@@ -37,7 +37,10 @@ assert 'strcpy(selectedVersionC,version.UTF8String); strcpy(selectedBuildC,build
 assert 'NSArray *values=@[version,build];' in s
 assert 'return targetVersion;' in s
 assert 'return respond(selectedVersionC,out,size);' in s
-assert 'return actual.patchVersion>=q.patchVersion;' in s
+# Availability is truthful by default; only the opt-in HookAvailabilityVersion switch
+# answers these gates against the target OS.
+assert 'NSOperatingSystemVersion availabilityRef=hookEnabled(@"HookAvailabilityVersion") ? targetVersion : actual;' in s
+assert 'return availabilityRef.patchVersion>=q.patchVersion;' in s
 print('Shared firmware configuration and truthful API availability: PASS')
 
 # Skip hardware lookup unless automatic matching is enabled.

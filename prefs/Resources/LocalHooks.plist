@@ -12,7 +12,7 @@
 			<key>label</key>
 			<string>System-Level OS Spoofing (Local)</string>
 			<key>footerText</key>
-			<string>Uses your selected firmware for local version queries. Availability checks use the installed OS.</string>
+			<string>Uses your selected firmware for local version queries. Availability checks use the installed OS unless you enable OS Availability spoofing below.</string>
 		</dict>
 		<dict>
 			<key>cell</key>
@@ -209,6 +209,26 @@
 			<string>uname · kernel release</string>
 			<key>waDescription</key>
 			<string>Reports a Darwin kernel release consistent with the target iOS version. Approximate, so off by default.</string>
+			<key>height</key>
+			<integer>94</integer>
+		</dict>
+		<dict>
+			<key>cell</key>
+			<string>PSSwitchCell</string>
+			<key>key</key>
+			<string>HookAvailabilityVersion</string>
+			<key>label</key>
+			<string>OS Availability Checks</string>
+			<key>defaults</key>
+			<string>uk.local.waosversion</string>
+			<key>default</key>
+			<false/>
+			<key>waSubtitle</key>
+			<string>_availability_version_check</string>
+			<key>waWarning</key>
+			<string>⚠️ EXPERIMENTAL — may crash WhatsApp</string>
+			<key>waDescription</key>
+			<string>Spoofs @available OS gates, so the app may call APIs your real iOS lacks. Off by default.</string>
 			<key>height</key>
 			<integer>94</integer>
 		</dict>
