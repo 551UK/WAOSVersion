@@ -1,3 +1,12 @@
+# CI reliability notes (learned the hard way):
+#  * runs-on MUST be macos-15. macos-14 never provisions a runner for this repo —
+#    jobs on it get cancelled in ~1s with no runner assigned. Do not switch it.
+#  * concurrency.cancel-in-progress MUST stay false. With it true, a second push (or
+#    any re-run) cancels the build still waiting in the macOS queue, so nothing ever
+#    builds. The slow/cancelled builds were caused by this plus auto-reruns, NOT by a
+#    slow runner image and NOT by anything "normal" about GitHub load.
+#  * Never auto-rerun a cancelled build from a watcher. Push once, let it queue, and
+#    poll read-only. Rapid serial pushes just cancel each other here.
 name: Build rootless package
 on:
   push:
