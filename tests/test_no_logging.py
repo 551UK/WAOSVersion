@@ -44,4 +44,3 @@ assert '@"expiryInstall":expiry' in source and '@"primary":primary' in source
 assert 'Installation verified at startup' in prefs and 'Enabled (installation not measured)' in prefs
 assert 'App version:' in prefs
 print('Default-off, on-device status-only diagnostics: PASS')
-
