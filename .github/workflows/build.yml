@@ -1,71 +1,26 @@
-# CI reliability notes (learned the hard way):
-#  * runs-on MUST be macos-15. macos-14 never provisions a runner for this repo —
-#    jobs on it get cancelled in ~1s with no runner assigned. Do not switch it.
-#  * concurrency.cancel-in-progress MUST stay false. With it true, a second push (or
-#    any re-run) cancels the build still waiting in the macOS queue, so nothing ever
-#    builds. The slow/cancelled builds were caused by this plus auto-reruns, NOT by a
-#    slow runner image and NOT by anything "normal" about GitHub load.
-#  * Never auto-rerun a cancelled build from a watcher. Push once, let it queue, and
-#    poll read-only. Rapid serial pushes just cancel each other here.
-name: Build rootless package
+# CI reliability notes (same hard-won rules as the rootless workflow on main):
+#  * runs-on MUST be macos-15. macos-14 never provisions a runner for this repo.
+#  * concurrency.cancel-in-progress MUST stay false, or a second push cancels the
+#    build still waiting in the macOS queue and nothing ever builds.
+#  * Never auto-rerun a cancelled build from a watcher. Push once, let it queue, poll.
+name: Build RootHide package
 on:
   push:
-    branches: [main, verify-reporting, extension-and-uname-spoofing]
+    branches: [roothide]
     paths-ignore: ["README.md"]
   workflow_dispatch:
-    inputs:
-      repair_release:
-        description: Republish the existing release without rebuilding
-        type: boolean
-        default: false
 concurrency:
-  group: waosversion-release-${{ github.ref }}
+  group: waosversion-roothide-${{ github.ref }}
   cancel-in-progress: false
 permissions:
-  contents: write
+  contents: read
 jobs:
-  repair:
-    if: ${{ inputs.repair_release || contains(github.event.head_commit.message, '[repair release]') }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Repair release discoverability
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          release="$(gh api "repos/$GH_REPO/releases/latest")"
-          tag="$(jq -er .tag_name <<< "$release")"
-          id="$(jq -er .id <<< "$release")"
-          jq -e '.draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
-          gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null
-          listed() {
-            gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" | jq -e --arg tag "$tag" 'flatten | any(.[]; .tag_name == $tag and .draft == false)' >/dev/null
-          }
-          if listed; then echo "Release is already discoverable."; exit 0; fi
-          # Preserve the release ID and attached package. Re-publish to refresh the listing.
-          publish() {
-            gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=false -F prerelease=false -f make_latest=true >/dev/null
-          }
-          trap 'publish || true' EXIT
-          gh api --method PATCH "repos/$GH_REPO/releases/$id" -F draft=true >/dev/null
-          publish
-          trap - EXIT
-          for attempt in 1 2 3 4 5 6; do
-            if listed; then echo "Release is visible in the repository release list."; exit 0; fi
-            sleep 5
-          done
-          echo "::error::Release is published but GitHub still omits it from the release list."
-          exit 1
   build:
-    # The Settings/Preferences bundle must ship a real arm64e slice (Preferences is
-    # an arm64e system process). Only Apple's Xcode linker stamps the versioned
-    # arm64e ABI that iOS authenticates; Linux cross-toolchains (ld64-609) emit an
-    # unversioned "preview" arm64e that crashes on load. So this job MUST run on
-    # macOS. Do not move it back to a Linux runner. The "verify slices" step below
-    # fails the build if the toolchain ever emits an unversioned arm64e slice.
-    if: ${{ !inputs.repair_release && !contains(github.event.head_commit.message, '[repair release]') }}
+    # The Settings/Preferences bundle must ship a real, versioned arm64e slice, which
+    # only Apple's Xcode linker stamps, so this job MUST run on macOS. RootHide packages
+    # resolve the bootstrap through jbroot() at runtime and carry no /var/jb prefix; the
+    # verify step below rejects the build if a /var/jb path survives.
+    if: github.ref == 'refs/heads/roothide'
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -84,20 +39,20 @@ jobs:
           for test in install_matrix optional rebinding deprecation build_expiry http_user_agent; do
             python3 "tests/test_$test.py"
           done
-      - name: Install Theos and packaging tools
+      - name: Install RootHide Theos and packaging tools
         run: |
           set -eu
           brew install ldid dpkg make
-          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          git clone --recursive https://github.com/roothide/theos.git "$HOME/theos"
           git clone --depth 1 --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/ios-sdks"
           git -C "$RUNNER_TEMP/ios-sdks" sparse-checkout set iPhoneOS16.5.sdk
           cp -R "$RUNNER_TEMP/ios-sdks/iPhoneOS16.5.sdk" "$HOME/theos/sdks/"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
-      - name: Build rootless package (Xcode toolchain)
+      - name: Build RootHide package (Xcode toolchain)
         run: |
           set -eu
           test -d "$THEOS/sdks/iPhoneOS16.5.sdk"
-          gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=roothide
       - name: Brand package filename and verify slices
         shell: bash
         run: |
@@ -109,34 +64,60 @@ jobs:
           version="$(dpkg-deb -f "$package" Version)"
           architecture="$(dpkg-deb -f "$package" Architecture)"
           [[ "$(dpkg-deb -f "$package" Package)" == "uk.local.waosversion" ]]
-          [[ "$architecture" == "iphoneos-arm64" ]]
+          [[ "$architecture" == "iphoneos-arm64e" ]]
           [[ "$version" == "$(awk '/^Version:/ {print $2}' control)" ]]
           dpkg-deb -x "$package" "$RUNNER_TEMP/inspect"
-          binary="$RUNNER_TEMP/inspect/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
+          root="$RUNNER_TEMP/inspect"
+          # RootHide packages must NOT carry a /var/jb prefix; the bootstrap is resolved
+          # at runtime through jbroot().
+          test ! -e "$root/var/jb"
+          binary="$root/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
           file "$binary" | grep -i arm64
           otool -L "$binary"
-          # The preference bundle loads into the arm64e Preferences process, so it
-          # MUST carry an arm64e slice. Fail the build if it does not.
-          prefs="$RUNNER_TEMP/inspect/var/jb/Library/PreferenceBundles/WAOSVersionPrefs.bundle/WAOSVersionPrefs"
+          # The preference bundle loads into the arm64e Preferences process, so it MUST
+          # carry an arm64e slice with the versioned pointer-auth ABI; an unversioned
+          # slice passes lipo but crashes Preferences on load on iOS 16.x.
+          prefs="$root/Library/PreferenceBundles/WAOSVersionPrefs.bundle/WAOSVersionPrefs"
           lipo -archs "$prefs"
           lipo -archs "$prefs" | tr ' ' '\n' | grep -qx arm64e
-          # The arm64e slice MUST carry the versioned pointer-auth ABI. An
-          # unversioned slice passes the lipo check above but crashes Preferences on
-          # load on iOS 16.x. otool -f -v reports "PTR_AUTH_VERSION" only for the
-          # versioned ABI; fail the build if it is absent, whatever runner produced it.
           otool -f -v "$prefs"
           if ! otool -f -v "$prefs" | grep -q "PTR_AUTH_VERSION"; then
             echo "::error::preference bundle has an UNVERSIONED arm64e slice; it would crash on iOS 16. Build rejected."
             exit 1
           fi
-          mv "$package" "packages/551uk.waosversion_${version}_${architecture}.deb"
+          helper="$root/usr/libexec/waosversion-control"
+          otool -L "$helper"
+          dpkg-deb -e "$package" "$root/DEBIAN"
+          for script in postinst postrm; do
+            test -x "$root/DEBIAN/$script"
+            sh -n "$root/DEBIAN/$script"
+          done
+          for data in DefaultSettings Profile; do
+            plutil -lint "$root/Library/Application Support/WAOSVersion/$data.plist"
+          done
+          if LC_ALL=C grep -arlF '/var/jb/' "$root"; then
+            echo "::error::package still references /var/jb; RootHide paths must resolve through jbroot()."
+            exit 1
+          fi
+          mv "$package" "packages/551uk.waosversion-RootHide_${version}_${architecture}.deb"
       - uses: actions/upload-artifact@v4
         with:
-          name: WAOSVersion-rootless
+          name: WAOSVersion-roothide
           path: packages/*.deb
           if-no-files-found: error
-      - name: Publish versioned release
-        if: github.ref == 'refs/heads/main' || (github.ref_name == 'extension-and-uname-spoofing' && contains(github.event.head_commit.message, '[publish release]'))
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/roothide' && github.event_name == 'push' && contains(github.event.head_commit.message, '[publish roothide]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: WAOSVersion-roothide
+          path: packages
+      - name: Publish separate RootHide prerelease
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -144,43 +125,23 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          packages=(packages/*.deb)
-          [[ ${#packages[@]} -eq 1 ]]
-          package="${packages[0]}"
+          deb=(packages/*RootHide*_iphoneos-arm64e.deb)
+          [[ ${#deb[@]} -eq 1 && -s "${deb[0]}" ]]
+          package="${deb[0]}"
           version="$(dpkg-deb -f "$package" Version)"
-          tag="v$version"
-          # Create the tag explicitly before creating the release.
-          if gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
-            actual="$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha)"
-            [[ "$actual" == "$GITHUB_SHA" ]] || { echo "::error::Existing tag points to a different commit; increment the package version."; exit 1; }
-          else
-            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" >/dev/null
-          fi
+          [[ "$version" =~ ^([0-9.]+)\+roothide([0-9]+)$ ]]
+          base="${BASH_REMATCH[1]}"
+          tag="v$base-roothide.${BASH_REMATCH[2]}"
+          title="WAOSVersion $base – RootHide"
+          notes="RootHide build of the final release before the January forced-logout cutoff. iphoneos-arm64e, iOS 15.1+."
+          # Only publish when the roothide branch tip is exactly what we built.
+          [[ "$(gh api "repos/$GH_REPO/commits/roothide" --jq .sha)" == "$GITHUB_SHA" ]]
           if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then
             gh release upload "$tag" "$package" --repo "$GH_REPO" --clobber
           else
-            gh release create "$tag" "$package" --repo "$GH_REPO" --verify-tag --draft --title "WAOSVersion $version" --notes-file RELEASE_NOTES.md
+            gh release create "$tag" "$package" --repo "$GH_REPO" --target "$GITHUB_SHA" \
+              --title "$title" --prerelease --latest=false --notes "$notes"
           fi
-          gh release edit "$tag" --repo "$GH_REPO" --draft=false --prerelease=false --latest
           release="$(gh api "repos/$GH_REPO/releases/tags/$tag")"
-          jq -e --arg asset "$(basename "$package")" '.draft == false and any(.assets[]; .name == $asset and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
-          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
-      - name: Verify release discoverability
-        if: github.ref == 'refs/heads/main' || (github.ref_name == 'extension-and-uname-spoofing' && contains(github.event.head_commit.message, '[publish release]'))
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Do not automatically delete releases or tags: bulk deletion can
-          # leave GitHub's repository release index out of sync.
-          for attempt in 1 2 3 4 5 6; do
-            releases="$(gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100")"
-            if jq -e --arg tag "$RELEASE_TAG" 'flatten | any(.[]; .tag_name == $tag and .draft == false and any(.assets[]; (.name | endswith(".deb")) and .size > 0 and .state == "uploaded"))' <<< "$releases" >/dev/null; then
-              echo "Release is visible in the repository release list."
-              exit 0
-            fi
-            sleep 5
-          done
-          echo "::warning::Package published, but GitHub has not indexed the release. Contact GitHub Support if this persists."
+          jq -e --arg asset "$(basename "$package")" '.prerelease == true and any(.assets[]; .name == $asset and .size > 0 and .state == "uploaded")' <<< "$release" >/dev/null
+          echo "Published $title ($tag)."

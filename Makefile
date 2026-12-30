@@ -1,6 +1,6 @@
 TARGET := iphone:clang:16.5:15.1
 ARCHS = arm64
-THEOS_PACKAGE_SCHEME = rootless
+THEOS_PACKAGE_SCHEME = roothide
 INSTALL_TARGET_PROCESSES = WhatsApp
 include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = WAOSVersion

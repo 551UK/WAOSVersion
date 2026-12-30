@@ -14,11 +14,11 @@
 #include <sys/stat.h>
 #include <unistd.h>
 extern char **environ;
-#define WA_DYLIB @"/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib"
+#define WA_DYLIB jbroot(@"/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib")
 static NSString *const WARelaunchNote=@"Fully close and reopen WhatsApp to apply changes.";
 static BOOL injectionEnabled(void) { return [NSFileManager.defaultManager fileExistsAtPath:WA_DYLIB]; }
 static int setInjection(BOOL on) {
-    const char *exe="/var/jb/usr/libexec/waosversion-control";
+    const char *exe=jbroot("/usr/libexec/waosversion-control");
     char *args[]={(char *)exe,(char *)(on?"on":"off"),NULL};
     pid_t pid; int status=0;
     int error=posix_spawn(&pid,exe,NULL,NULL,args,environ);

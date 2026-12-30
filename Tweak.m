@@ -875,7 +875,7 @@ __attribute__((constructor)) static void initialize(void) {
         hookSettings=[settings copy];
         BOOL anyHook=NO;
         for (NSString *key in WAHookKeys()) if (WAHookEnabled(settings,key)) anyHook=YES;
-        if (access("/var/jb/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib.disabled",F_OK)==0) return;
+        if (access(jbroot("/Library/MobileSubstrate/DynamicLibraries/WAOSVersion.dylib.disabled"),F_OK)==0) return;
         if (business && !WASettingBool(settings,@"IncludeBusiness")) return;
         // Extension spoofing defaults ON: only an explicit <false/> turns it off.
         if (extension && !WAExtensionsEnabled(settings)) return;

@@ -1,12 +1,20 @@
 #import <Foundation/Foundation.h>
+// RootHide installs the bootstrap at a randomised jbroot, so on-device paths must be
+// resolved through jbroot(). Host-only policy tests have no roothide.h: fall back to a
+// passthrough so the same source compiles unchanged off-device.
+#if __has_include(<roothide.h>)
+#include <roothide.h>
+#else
+#define jbroot(path) (path)
+#endif
 // Separate from the CFPreferences domain: cfprefsd must not overwrite this file.
-#define WA_SETTINGS_PATH @"/var/mobile/Library/Preferences/uk.local.waosversion.settings.plist"
+#define WA_SETTINGS_PATH jbroot(@"/var/mobile/Library/Preferences/uk.local.waosversion.settings.plist")
 static inline NSDictionary *WAReadSettings(void) {
     return [NSDictionary dictionaryWithContentsOfFile:WA_SETTINGS_PATH];
 }
 // WhatsApp reads a verified copy within its own data container, not the
 // external Settings file. Never fall back to implicit defaults on read failure.
-#define WA_PROFILE_PATH @"/var/jb/Library/Application Support/WAOSVersion/Profile.plist"
+#define WA_PROFILE_PATH jbroot(@"/Library/Application Support/WAOSVersion/Profile.plist")
 // App extensions (Notification/Service/Share/…) have their own data containers that
 // the preferences helper cannot reach. The main app publishes the active settings,
 // with the firmware profile already embedded, into the shared App Group container
