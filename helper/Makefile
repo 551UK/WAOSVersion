@@ -6,4 +6,3 @@ TOOL_NAME = waosversion-control
 waosversion-control_FILES = main.c
 waosversion-control_INSTALL_PATH = /usr/libexec
 include $(THEOS_MAKE_PATH)/tool.mk
-
