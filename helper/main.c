@@ -41,4 +41,3 @@ int main(int argc,char **argv) {
     }
     return regular(on?active:inactive)==1 && regular(on?inactive:active)==0 ? 0 : 74;
 }
-
