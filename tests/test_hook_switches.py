@@ -132,7 +132,11 @@ if sys.platform == 'darwin':
     subprocess.run([sys.executable, str(root/'tests/test_banner.py')], check=True)
 
 assert grouped['standalone']==['HookLegacyCamera']
-assert set(grouped['System-Level OS Spoofing (Local)'])=={'HookVersionFopen','HookVersionStream','HookNumericVersion','HookVersionFile','HookVersionURL','HookProcessVersion','HookDeviceVersion','HookNamedOSBuild','HookNamedSupportVersion','HookNamedProductVersion','HookUname','HookAvailabilityVersion'}
+assert set(grouped['System-Level OS Spoofing (Local)'])=={'HookVersionFopen','HookVersionStream','HookNumericVersion','HookVersionFile','HookVersionURL','HookProcessVersion','HookDeviceVersion','HookNamedOSBuild','HookNamedSupportVersion','HookNamedProductVersion','HookUname'}
+# The experimental availability spoof has its own section, with all three hooks named in the footer.
+assert grouped['EXPERIMENTAL']==['HookAvailabilityVersion']
+experimental_footer=next(x['footerText'] for x in local if x.get('cell')=='PSGroupCell' and x.get('label')=='EXPERIMENTAL')
+assert all(sym in experimental_footer for sym in ('_availability_version_check','_swift_stdlib_operatingSystemVersion','isOperatingSystemAtLeastVersion:'))
 assert len(grouped['Application-Level OS Reporting (Network & Compatibility)'])==31
 assert 'loadSpecifiersFromPlistName:@"LocalHooks"' in prefs
 assert prefs.count('for (NSString *key in [self pageHookKeys])')==2

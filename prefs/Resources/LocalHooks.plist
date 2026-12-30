@@ -214,6 +214,14 @@
 		</dict>
 		<dict>
 			<key>cell</key>
+			<string>PSGroupCell</string>
+			<key>label</key>
+			<string>EXPERIMENTAL</string>
+			<key>footerText</key>
+			<string>⚠️ EXPERIMENTAL — may crash WhatsApp. Spoofs three low-level OS-availability gates to your target firmware: _availability_version_check (every @available check), _swift_stdlib_operatingSystemVersion (Swift OS reads, incl. the value sent to the server), and -[NSProcessInfo isOperatingSystemAtLeastVersion:]. Because the app then believes a newer iOS is present, it may call APIs your real iOS lacks and crash. Off by default — turn it off if WhatsApp misbehaves.</string>
+		</dict>
+		<dict>
+			<key>cell</key>
 			<string>PSSwitchCell</string>
 			<key>key</key>
 			<string>HookAvailabilityVersion</string>
